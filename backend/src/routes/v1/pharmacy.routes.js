@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 import {
   adjustStock,
   approveSubstitution,
@@ -28,7 +28,7 @@ import {
 
 export const pharmacyRouter = Router();
 
-pharmacyRouter.use(requireAuth);
+pharmacyRouter.use(requireAuth, requireStaff);
 pharmacyRouter.get("/medicines", listMedicines);
 pharmacyRouter.post("/medicines", createMedicine);
 pharmacyRouter.patch("/medicines/:medicineId", updateMedicine);

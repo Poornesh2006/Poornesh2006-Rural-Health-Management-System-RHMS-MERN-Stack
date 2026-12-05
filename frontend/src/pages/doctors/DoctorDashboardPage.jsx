@@ -9,6 +9,7 @@ import { Input } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { tr } from "../../i18n";
 
 export function DoctorDashboardPage() {
   const location = useLocation();
@@ -57,10 +58,10 @@ export function DoctorDashboardPage() {
     const completed = queue.filter((item) => item.status === "completed").length;
 
     return [
-      { label: "Waiting", value: String(waiting), detail: "Ready for call", accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
-      { label: "Called", value: String(called), detail: "Move to consultation", accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
-      { label: "In Consultation", value: String(active), detail: "Current care sessions", accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
-      { label: "Completed", value: String(completed), detail: "Closed today", accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
+      { get label() { return tr("staffDash.waiting"); }, value: String(waiting), get detail() { return tr("staffDash.readyCall"); }, accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
+      { get label() { return tr("staffDash.called"); }, value: String(called), get detail() { return tr("staffDash.moveConsultation"); }, accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
+      { get label() { return tr("staffDash.consultation"); }, value: String(active), get detail() { return tr("staffDash.currentCareSessions"); }, accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
+      { get label() { return tr("staffDash.completed"); }, value: String(completed), get detail() { return tr("staffDash.closedToday"); }, accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
     ];
   }, [queue]);
 
@@ -87,9 +88,9 @@ export function DoctorDashboardPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Doctor-facing queue, consultation start, and consultation completion are now integrated with the live workflow APIs."
-        eyebrow="Doctor Workflow"
-        title="Doctor dashboard"
+        description={tr("staffDash.doctorFacingQueueConsultation")}
+        eyebrow={tr("staffDash.doctorWorkflow")}
+        title={tr("staffDash.doctorDashboard")}
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -100,7 +101,7 @@ export function DoctorDashboardPage() {
 
       <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <Card>
-          <CardHeader eyebrow="Current Patient" title={currentPatient ? currentPatient.patientName : "No active patient"} />
+          <CardHeader eyebrow={tr("staffDash.currentPatient")} title={currentPatient ? currentPatient.patientName : tr("staffDash.noActivePatient")} />
           <CardContent className="space-y-3">
             {currentPatient ? (
               <>
@@ -114,7 +115,7 @@ export function DoctorDashboardPage() {
                     size="sm"
                     type="button"
                   >
-                    Call
+                    {tr("staffDash.call")}
                   </Button>
                   <Button
                     onClick={async () => {
@@ -126,45 +127,45 @@ export function DoctorDashboardPage() {
                     type="button"
                     variant="secondary"
                   >
-                    Start consultation
+                    {tr("staffDash.startConsultation")}
                   </Button>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-[var(--color-foreground-muted)]">No patient is currently assigned to the doctor workflow.</p>
+              <p className="text-sm text-[var(--color-foreground-muted)]">{tr("staffDash.noPatientCurrentlyAssigned")}</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Consultation Workspace" title="Complete consultation" />
+          <CardHeader eyebrow={tr("staffDash.consultationWorkspace")} title={tr("staffDash.completeConsultation")} />
           <CardContent>
             <form className="space-y-4" onSubmit={submitConsultation}>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Queue entry</span>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("staffDash.queueEntry")}</span>
                 <select
-                  className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                   onChange={(event) => setConsultationForm((current) => ({ ...current, queueEntryId: event.target.value }))}
                   value={consultationForm.queueEntryId}
                 >
-                  <option value="">Select queue entry</option>
+                  <option value="">{tr("staffDash.selectQueueEntry")}</option>
                   {queue.filter((item) => ["called", "in_consultation"].includes(item.status)).map((item) => (
                     <option key={item._id} value={item._id}>{item.displayToken} - {item.patientName}</option>
                   ))}
                 </select>
               </label>
-              <Input label="Complaint" onChange={(event) => setConsultationForm((current) => ({ ...current, complaint: event.target.value }))} value={consultationForm.complaint} />
-              <Input hint="Comma separated" label="Symptoms" onChange={(event) => setConsultationForm((current) => ({ ...current, symptoms: event.target.value }))} value={consultationForm.symptoms} />
-              <Input label="Diagnosis" onChange={(event) => setConsultationForm((current) => ({ ...current, diagnosis: event.target.value }))} value={consultationForm.diagnosis} />
+              <Input label={tr("staffDash.complaint")} onChange={(event) => setConsultationForm((current) => ({ ...current, complaint: event.target.value }))} value={consultationForm.complaint} />
+              <Input hint={tr("staffDash.commaSeparated")} label={tr("staffDash.symptoms")} onChange={(event) => setConsultationForm((current) => ({ ...current, symptoms: event.target.value }))} value={consultationForm.symptoms} />
+              <Input label={tr("staffDash.diagnosis")} onChange={(event) => setConsultationForm((current) => ({ ...current, diagnosis: event.target.value }))} value={consultationForm.diagnosis} />
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Clinical notes</span>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("staffDash.clinicalNotes")}</span>
                 <textarea
-                  className="min-h-28 w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                  className="min-h-28 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                   onChange={(event) => setConsultationForm((current) => ({ ...current, notes: event.target.value }))}
                   value={consultationForm.notes}
                 />
               </label>
-              <Button size="lg" type="submit">Complete consultation</Button>
+              <Button size="lg" type="submit">{tr("staffDash.completeConsultation")}</Button>
             </form>
           </CardContent>
         </Card>

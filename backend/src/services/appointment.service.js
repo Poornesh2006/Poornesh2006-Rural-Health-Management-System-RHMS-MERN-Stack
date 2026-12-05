@@ -13,6 +13,9 @@ import {
   updateAppointmentStatusSchema,
 } from "../validators/appointment.validator.js";
 import { doctorScheduleService } from "./doctor-schedule.service.js";
+import { DateTime } from "luxon";
+import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
+import { escapeRegex } from "../utils/security.js";
 import { auditService } from "./audit.service.js";
 import { notificationService } from "./notification.service.js";
 import { socketService } from "./socket.service.js";
@@ -21,6 +24,28 @@ import { queueService } from "./queue.service.js";
 function generateAppointmentNumber() {
   const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
   return `APT-${stamp}-${String(Date.now()).slice(-6)}`;
+}
+
+const slotKeyOf = (doctorId, date, startTime) => `${doctorId}|${String(date).slice(0, 10)}|${startTime}`;
+const todayIso = () => DateTime.now().setZone(CLINIC_TIMEZONE).toISODate();
+/** Statuses staff may still cancel (not once the consultation has started). */
+const CANCELLABLE = ["scheduled", "confirmed", "checked_in", "waiting"];
+
+function notFound() {
+  const error = new Error("Appointment not found");
+  error.statusCode = 404;
+  return error;
+}
+
+/** Turns a duplicate slotKey (two bookings at once) into a friendly 409. */
+function slotConflict(error) {
+  if (error?.code === 11000 && String(error.message).includes("slotKey")) {
+    const conflict = new Error("Sorry, that time was just booked. Please pick another.");
+    conflict.statusCode = 409;
+    conflict.errors = [{ field: "startTime", message: conflict.message }];
+    return conflict;
+  }
+  return error;
 }
 
 function ensureRoleAllowed(actor, allowedRoles) {
@@ -32,8 +57,9 @@ function ensureRoleAllowed(actor, allowedRoles) {
 }
 
 export const appointmentService = {
-  async createAppointment(payload, actor) {
-    ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "health_worker"]);
+  /** `allowPatient` is only passed by the patient-app booking service (own appointment). */
+  async createAppointment(payload, actor, { allowPatient = false } = {}) {
+    ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "health_worker", ...(allowPatient ? ["patient"] : [])]);
     const parsedPayload = createAppointmentSchema.parse(payload);
 
     const [patient, doctor] = await Promise.all([
@@ -53,14 +79,15 @@ export const appointmentService = {
       throw error;
     }
 
-    const availableSlots = await doctorScheduleService.getAvailableSlots({
-      doctorId: parsedPayload.doctorId,
-      date: parsedPayload.appointmentDate,
-    });
-
-    if (parsedPayload.doctorId && !availableSlots.some((slot) => slot.startTime === parsedPayload.startTime && slot.endTime === parsedPayload.endTime)) {
-      const error = new Error("Selected slot is not available");
-      error.statusCode = 409;
+    const appointmentDate = parsedPayload.appointmentDate.slice(0, 10);
+    let slot = null;
+    if (doctor) {
+      // Checks working day, leave, past times, capacity and that the time is still free.
+      slot = await doctorScheduleService.assertBookable(String(doctor._id), appointmentDate, parsedPayload.startTime);
+    } else if (appointmentDate < todayIso()) {
+      const error = new Error("The appointment date can't be in the past");
+      error.statusCode = 400;
+      error.errors = [{ field: "appointmentDate", message: error.message }];
       throw error;
     }
 
@@ -70,10 +97,11 @@ export const appointmentService = {
       patientId: patient.patientId,
       doctorRef: doctor?._id || null,
       doctorName: parsedPayload.doctorName || doctor?.fullName || "",
-      department: parsedPayload.department,
-      appointmentDate: new Date(parsedPayload.appointmentDate),
+      department: slot?.department || parsedPayload.department,
+      appointmentDate: new Date(`${appointmentDate}T00:00:00.000Z`),
       startTime: parsedPayload.startTime,
-      endTime: parsedPayload.endTime,
+      endTime: slot?.endTime || parsedPayload.endTime,
+      slotKey: doctor ? slotKeyOf(doctor._id, appointmentDate, parsedPayload.startTime) : undefined,
       appointmentType: parsedPayload.appointmentType,
       bookingSource: parsedPayload.bookingSource,
       reason: parsedPayload.reason,
@@ -83,6 +111,8 @@ export const appointmentService = {
       notes: parsedPayload.notes,
       createdBy: actor?.sub || null,
       updatedBy: actor?.sub || null,
+    }).catch((error) => {
+      throw slotConflict(error);
     });
 
     await auditService.record({
@@ -113,6 +143,17 @@ export const appointmentService = {
 
   async listAppointments(query) {
     const parsedQuery = listAppointmentsQuerySchema.parse(query);
+    // Searching by patient name or phone: find those patients first.
+    const patientRefs = parsedQuery.search
+      ? (
+          await Patient.find(
+            { deletedAt: null, $or: [{ fullName: new RegExp(escapeRegex(parsedQuery.search), "i") }, { phone: new RegExp(escapeRegex(parsedQuery.search)) }] },
+            "_id",
+          )
+            .limit(200)
+            .lean()
+        ).map((patient) => patient._id)
+      : [];
     const result = await appointmentRepository.findAll({
       page: parsedQuery.page || 1,
       limit: parsedQuery.limit || 10,
@@ -120,15 +161,26 @@ export const appointmentService = {
       doctorId: parsedQuery.doctorId,
       patientId: parsedQuery.patientId,
       department: parsedQuery.department,
-      status: parsedQuery.status,
-      priority: parsedQuery.priority,
       date: parsedQuery.date,
-      sortBy: parsedQuery.sortBy || "appointmentDate",
+      from: parsedQuery.from || undefined,
+      to: parsedQuery.to || undefined,
+      status: parsedQuery.status || undefined,
+      priority: parsedQuery.priority || undefined,
+      patientRefs,
+      sortBy: ["appointmentDate", "createdAt", "status"].includes(parsedQuery.sortBy) ? parsedQuery.sortBy : "appointmentDate",
       sortOrder: parsedQuery.sortOrder || "asc",
     });
 
+    // Add patient names and phones for the list.
+    const patients = await Patient.find({ _id: { $in: result.items.map((item) => item.patientRef) } }, "fullName phone").lean();
+    const byId = new Map(patients.map((patient) => [String(patient._id), patient]));
+
     return {
-      items: result.items,
+      items: result.items.map((item) => ({
+        ...item,
+        patientName: byId.get(String(item.patientRef))?.fullName || "",
+        patientPhone: byId.get(String(item.patientRef))?.phone || "",
+      })),
       pagination: {
         page: parsedQuery.page || 1,
         limit: parsedQuery.limit || 10,
@@ -203,12 +255,14 @@ export const appointmentService = {
     const parsedPayload = updateAppointmentStatusSchema.parse({ status: "cancelled", reason: payload?.reason || "" });
     const appointment = await appointmentRepository.findById(id);
 
-    if (!appointment) {
-      const error = new Error("Appointment not found");
-      error.statusCode = 404;
+    if (!appointment) throw notFound();
+    if (!CANCELLABLE.includes(appointment.status)) {
+      const error = new Error(`A ${appointment.status.replaceAll("_", " ")} appointment can't be cancelled`);
+      error.statusCode = 409;
       throw error;
     }
 
+    appointment.slotKey = undefined; // frees the slot for someone else
     appointment.status = parsedPayload.status;
     appointment.cancelledAt = new Date();
     appointment.cancellationReason = parsedPayload.reason;
@@ -236,6 +290,7 @@ export const appointmentService = {
     }
 
     appointment.status = "missed";
+    appointment.slotKey = undefined;
     appointment.missedAt = new Date();
     appointment.notes = payload?.reason || appointment.notes;
     appointment.updatedBy = actor?.sub || null;
@@ -262,7 +317,11 @@ export const appointmentService = {
       throw error;
     }
 
+    // Free the old slot first (so moving to a nearby time works), and put it
+    // back if the new booking fails, so a failed move changes nothing.
+    const previous = { status: appointment.status, slotKey: appointment.slotKey };
     appointment.status = "rescheduled";
+    appointment.slotKey = undefined;
     appointment.updatedBy = actor?.sub || null;
     await appointment.save();
 
@@ -283,7 +342,12 @@ export const appointmentService = {
         notes: parsedPayload.reason || appointment.notes,
       },
       actor,
-    );
+    ).catch(async (error) => {
+      appointment.status = previous.status;
+      appointment.slotKey = previous.slotKey;
+      await appointment.save();
+      throw error;
+    });
 
     appointment.rescheduledTo = replacement._id;
     await appointment.save();

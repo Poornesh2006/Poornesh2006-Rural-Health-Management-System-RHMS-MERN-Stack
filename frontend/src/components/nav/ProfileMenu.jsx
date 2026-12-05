@@ -1,47 +1,53 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Badge } from "../ui/Badge";
-import { Card } from "../ui/Card";
+import { FiHelpCircle, FiLogOut, FiSettings } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
+import { ROLE_LABELS } from "../../config/navigation";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ConnectivityStatus } from "./ConnectivityStatus";
+import { FacilitySwitcher } from "./FacilitySwitcher";
 
-export function ProfileMenu() {
+const itemClass = "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-fg hover:bg-surface-hover";
+
+/** Account menu: who is signed in, quick links, and sign out. */
+export function ProfileMenu({ onNavigate }) {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
+  const roleLabel = t(`roles.${user?.role}`, { defaultValue: ROLE_LABELS[user?.role] || user?.role || "" });
 
   return (
-    <Card className="min-w-[260px] p-4">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-brand)] font-semibold text-[var(--color-text-inverse)]">
-          {(user?.fullName || "DA")
-            .split(" ")
-            .slice(0, 2)
-            .map((part) => part.charAt(0))
-            .join("")}
-        </div>
-        <div>
-          <p className="font-semibold text-[var(--color-foreground)]">{user?.fullName || "District Admin"}</p>
-          <p className="text-sm text-[var(--color-foreground-muted)]">{user?.email || "admin@rphc.gov"}</p>
-        </div>
+    <div className="w-72 rounded-xl border border-line bg-surface p-2 shadow-float" role="menu">
+      <div className="border-b border-line px-3 pb-3 pt-2">
+        <p className="truncate font-semibold text-fg">{user?.fullName}</p>
+        <p className="truncate text-sm text-fg-muted">{user?.email}</p>
+        <p className="mt-1 text-xs font-medium text-primary">{roleLabel}</p>
       </div>
-      <div className="mt-4 flex gap-2">
-        <Badge tone="brand">{user?.role || "admin"}</Badge>
-        <Badge tone="success">{t("common.activeSession")}</Badge>
+
+      {/* Controls hidden from the top bar on small screens appear here instead. */}
+      <div className="space-y-2 border-b border-line px-3 py-3 sm:hidden">
+        <LanguageSwitcher />
       </div>
-      <div className="mt-4 space-y-2">
-        <Link className="block rounded-2xl px-3 py-2 text-sm transition hover:bg-[var(--color-surface-hover)]" to="/settings">
+      <div className="space-y-2 border-b border-line px-3 py-3 lg:hidden">
+        <ConnectivityStatus />
+      </div>
+      <div className="border-b border-line px-3 py-3 empty:hidden xl:hidden">
+        <FacilitySwitcher />
+      </div>
+
+      <div className="pt-2">
+        <Link className={itemClass} onClick={onNavigate} role="menuitem" to="/settings">
+          <FiSettings aria-hidden="true" size={16} />
           {t("common.profileSettings")}
         </Link>
-        <Link className="block rounded-2xl px-3 py-2 text-sm transition hover:bg-[var(--color-surface-hover)]" to="/help">
+        <Link className={itemClass} onClick={onNavigate} role="menuitem" to="/help">
+          <FiHelpCircle aria-hidden="true" size={16} />
           {t("common.helpCenter")}
         </Link>
-        <button
-          className="block w-full rounded-2xl px-3 py-2 text-left text-sm transition hover:bg-[var(--color-surface-hover)]"
-          onClick={logout}
-          type="button"
-        >
+        <button className={`${itemClass} text-danger`} onClick={logout} role="menuitem" type="button">
+          <FiLogOut aria-hidden="true" size={16} />
           {t("common.signOut")}
         </button>
       </div>
-    </Card>
+    </div>
   );
 }

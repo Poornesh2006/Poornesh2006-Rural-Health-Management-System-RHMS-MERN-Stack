@@ -1,11 +1,21 @@
 import { createBrowserRouter } from "react-router-dom";
-import { ProtectedRoute, PublicOnlyRoute } from "./components/auth/RouteGuards";
+import { ProtectedRoute, PublicOnlyRoute, RoleGate } from "./components/auth/RouteGuards";
+import { screens } from "./config/navigation";
+import { useAuth } from "./context/AuthContext";
+import { PatientHomePage } from "./pages/patient/PatientHomePage";
+import { PatientSettingsPage } from "./pages/patient/PatientSettingsPage";
+import { RemindersPage } from "./pages/reminders/RemindersPage";
 import { AppShell } from "./layouts/AppShell";
 import { AppointmentsPage } from "./pages/appointments/AppointmentsPage";
 import { QueuePage } from "./pages/appointments/QueuePage";
 import { WaitingQueuePage } from "./pages/appointments/WaitingQueuePage";
 import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
 import { DashboardPage } from "./pages/dashboard/DashboardPage";
+import { DoctorDayPage } from "./pages/dashboard/DoctorDayPage";
+import { PatientRecordPage } from "./pages/patient/PatientRecordPage";
+import { PatientAppointmentsPage } from "./pages/patient/PatientAppointmentsPage";
+import { FamilyPage } from "./pages/patient/FamilyPage";
+import { PatientHealthPage } from "./pages/patient/PatientHealthPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { DoctorDashboardPage } from "./pages/doctors/DoctorDashboardPage";
 import { LaboratoryPage } from "./pages/laboratory/LaboratoryPage";
@@ -38,6 +48,24 @@ import { PatientListPage } from "./pages/patients/PatientListPage";
 import { PatientDetailsPage } from "./pages/patients/PatientDetailsPage";
 import { ReportsPage } from "./pages/reports/ReportsPage";
 import { VaccinationPage } from "./pages/vaccination/VaccinationPage";
+
+/** "/" — patients get their own home, doctors their day, other staff the clinic dashboard. */
+function HomePage() {
+  const { isPatient, user } = useAuth();
+  if (isPatient) return <PatientHomePage />;
+  return user?.role === "doctor" ? <DoctorDayPage /> : <DashboardPage />;
+}
+
+/** Patients get their own settings (reminders); staff get the system settings page. */
+function SettingsRoute() {
+  const { isPatient } = useAuth();
+  return isPatient ? <PatientSettingsPage /> : <SettingsPage />;
+}
+
+/** Wraps a page so only the roles allowed for that screen can open it. */
+function gate(screenKey, element) {
+  return <RoleGate screen={screens[screenKey]}>{element}</RoleGate>;
+}
 
 export const router = createBrowserRouter([
   {
@@ -73,123 +101,147 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <DashboardPage />,
+            element: gate("dashboard", <HomePage />),
           },
           {
             path: "patients/register",
-            element: <RegisterPatientPage />,
+            element: gate("registerPatient", <RegisterPatientPage />),
           },
           {
             path: "patients",
-            element: <PatientListPage />,
+            element: gate("patients", <PatientListPage />),
           },
           {
             path: "patients/:patientId",
-            element: <PatientDetailsPage />,
+            element: gate("patients", <PatientDetailsPage />),
           },
           {
             path: "patients/visits",
-            element: <VisitHistoryPage />,
+            element: gate("visitHistory", <VisitHistoryPage />),
           },
           {
             path: "appointments",
-            element: <AppointmentsPage />,
+            element: gate("appointments", <AppointmentsPage />),
           },
           {
             path: "appointments/calendar",
-            element: <CalendarPage />,
+            element: gate("calendar", <CalendarPage />),
           },
           {
             path: "appointments/queue",
-            element: <QueuePage />,
+            element: gate("queue", <QueuePage />),
           },
           {
             path: "appointments/waiting",
-            element: <WaitingQueuePage />,
+            element: gate("waitingDisplay", <WaitingQueuePage />),
           },
           {
             path: "doctors",
-            element: <DoctorDashboardPage />,
+            element: gate("consultation", <DoctorDashboardPage />),
           },
           {
             path: "pharmacy",
-            element: <PharmacyPage />,
+            element: gate("pharmacy", <PharmacyPage />),
           },
           {
             path: "laboratory",
-            element: <LaboratoryPage />,
+            element: gate("laboratory", <LaboratoryPage />),
           },
           {
             path: "vaccination",
-            element: <VaccinationPage />,
+            element: gate("vaccination", <VaccinationPage />),
           },
           {
             path: "reports",
-            element: <ReportsPage />,
+            element: gate("reports", <ReportsPage />),
           },
           {
             path: "analytics",
-            element: <AnalyticsPage />,
+            element: gate("analytics", <AnalyticsPage />),
           },
           {
             path: "about-project",
-            element: <AboutProjectPage />,
+            element: gate("about", <AboutProjectPage />),
           },
           {
             path: "notifications",
-            element: <NotificationsPage />,
+            element: gate("notifications", <NotificationsPage />),
           },
           {
             path: "settings",
-            element: <SettingsPage />,
+            element: gate("settings", <SettingsRoute />),
           },
           {
             path: "help",
-            element: <HelpCenterPage />,
+            element: gate("help", <HelpCenterPage />),
           },
           {
             path: "platform",
-            element: <PlatformPage />,
+            element: gate("platform", <PlatformPage />),
           },
           {
             path: "referrals",
-            element: <ReferralsPage />,
+            element: gate("referrals", <ReferralsPage />),
           },
           {
             path: "ai-governance",
-            element: <AiGovernancePage />,
+            element: gate("aiGovernance", <AiGovernancePage />),
           },
           {
             path: "devices",
-            element: <DevicesPage />,
+            element: gate("devices", <DevicesPage />),
           },
           {
             path: "outreach",
-            element: <OutreachPage />,
+            element: gate("outreach", <OutreachPage />),
           },
           {
             path: "operations",
-            element: <CommandCenterPage />,
+            element: gate("todayAtPhc", <CommandCenterPage />),
           },
           {
             path: "operations/households",
-            element: <HouseholdsPage />,
+            element: gate("households", <HouseholdsPage />),
           },
           {
             path: "operations/follow-ups",
-            element: <FollowUpBoardPage />,
+            element: gate("followUps", <FollowUpBoardPage />),
           },
           {
             path: "operations/handovers",
-            element: <ShiftHandoverPage />,
+            element: gate("handovers", <ShiftHandoverPage />),
           },
           {
             path: "operations/alerts",
-            element: <AlertCenterPage />,
+            element: gate("alerts", <AlertCenterPage />),
           },
           {
             path: "operations/verification",
-            element: <DocumentVerificationPage />,
+            element: gate("verification", <DocumentVerificationPage />),
+          },
+          {
+            path: "my-record",
+            element: gate("myRecord", <PatientRecordPage />),
+          },
+          {
+            path: "my-health",
+            element: gate("myHealth", <PatientHealthPage />),
+          },
+          {
+            path: "my-appointments",
+            element: gate("myAppointments", <PatientAppointmentsPage />),
+          },
+          {
+            path: "family",
+            element: gate("family", <FamilyPage />),
+          },
+          {
+            path: "doctor-dashboard",
+            element: gate("doctorDashboard", <DoctorDayPage />),
+          },
+          {
+            path: "reminders",
+            element: gate("reminders", <RemindersPage />),
           },
         ],
       },

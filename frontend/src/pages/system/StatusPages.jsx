@@ -1,19 +1,23 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 
 export function NotFoundPage() {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-xl">
         <EmptyState
           action={
             <Link to="/">
-              <Button size="lg" type="button">Return to dashboard</Button>
+              <Button asChild size="lg">
+                {t("statusPages.home")}
+              </Button>
             </Link>
           }
-          description="The page you requested does not exist in the current RHMS navigation map."
-          title="404 - Page not found"
+          description={t("statusPages.notFoundHint")}
+          title={t("statusPages.notFound")}
         />
       </div>
     </div>
@@ -21,28 +25,29 @@ export function NotFoundPage() {
 }
 
 export function AccessDeniedPage() {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <EmptyState
         action={
           <Link to="/">
-            <Button size="lg" type="button">Back to safe workspace</Button>
+            <Button asChild size="lg">
+              {t("statusPages.home")}
+            </Button>
           </Link>
         }
-        description="This role-aware page is reserved for a different permission level."
-        title="Access denied"
+        description={t("statusPages.deniedHint")}
+        title={t("statusPages.denied")}
       />
     </div>
   );
 }
 
 export function LoadingPage() {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
-      <EmptyState
-        description="This loading page is part of the app shell and can be used for route-level suspense states."
-        title="Preparing workspace"
-      />
+      <EmptyState title={t("statusPages.loading")} />
     </div>
   );
 }

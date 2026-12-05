@@ -8,24 +8,25 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { offlineDb } from "../../services/offline-db";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { useLocation } from "react-router-dom";
+import { tr, codeLabel } from "../../i18n";
 
 function QueueSection({ title, items, actions = [] }) {
   return (
     <Card>
-      <CardHeader eyebrow="Live Queue" title={title} />
+      <CardHeader eyebrow={tr("queueStaff.liveQueue")} title={title} />
       <CardContent className="space-y-3">
         {items.length ? (
           items.map((item) => (
-            <div key={item._id} className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
+            <div key={item._id} className="rounded-xl border border-[var(--color-border)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-foreground-muted)]">{item.displayToken}</p>
                   <h4 className="mt-1 text-lg font-semibold text-[var(--color-foreground)]">{item.patientName}</h4>
-                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{item.department} • {item.doctorName || "Doctor pending"}</p>
+                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{item.department} • {item.doctorName || tr("queueStaff.doctorPending")}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Badge tone={item.priority === "emergency" ? "danger" : item.priority === "normal" ? "neutral" : "warning"}>{item.priority}</Badge>
-                  <Badge tone="info">{item.status}</Badge>
+                  <Badge tone={item.priority === "emergency" ? "danger" : item.priority === "normal" ? "neutral" : "warning"}>{codeLabel(item.priority)}</Badge>
+                  <Badge tone="info">{codeLabel(item.status)}</Badge>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -38,7 +39,7 @@ function QueueSection({ title, items, actions = [] }) {
             </div>
           ))
         ) : (
-          <p className="text-sm text-[var(--color-foreground-muted)]">No tokens in this section.</p>
+          <p className="text-sm text-[var(--color-foreground-muted)]">{tr("queueStaff.noTokensSection")}</p>
         )}
       </CardContent>
     </Card>
@@ -81,14 +82,14 @@ export function QueuePage() {
 
   const receptionActions = [
     {
-      label: "Call",
+      get label() { return tr("queueStaff.call"); },
       onClick: async (item) => {
         await api.post(`/queue/${item._id}/status`, { status: "called" });
         loadQueue();
       },
     },
     {
-      label: "Skip",
+      get label() { return tr("queueStaff.skip"); },
       onClick: async (item) => {
         await api.post(`/queue/${item._id}/status`, { status: "skipped" });
         loadQueue();
@@ -96,7 +97,7 @@ export function QueuePage() {
       variant: "ghost",
     },
     {
-      label: "Emergency",
+      get label() { return tr("queueStaff.emergency"); },
       onClick: async (item) => {
         await api.post(`/queue/${item._id}/priority`, { priority: "emergency", emergencyReason: "Manual escalation" });
         loadQueue();
@@ -109,16 +110,16 @@ export function QueuePage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Reception queue is now live with state transitions, priority changes, and real-time refresh."
-        eyebrow="Token Queue"
-        title="Live waiting queue"
+        description={tr("queueStaff.receptionQueueNowLive")}
+        eyebrow={tr("queueStaff.tokenQueue")}
+        title={tr("queueStaff.liveWaitingQueue")}
       />
       <div className="grid gap-6 xl:grid-cols-2">
-        <QueueSection actions={receptionActions} items={grouped.waiting} title="Waiting" />
+        <QueueSection actions={receptionActions} items={grouped.waiting} title={tr("queueStaff.waiting")} />
         <QueueSection
           actions={[
             {
-              label: "Start consultation",
+              get label() { return tr("queueStaff.startConsultation"); },
               onClick: async (item) => {
                 await api.post("/consultations/start", { queueEntryId: item._id });
                 loadQueue();
@@ -126,13 +127,13 @@ export function QueuePage() {
             },
           ]}
           items={grouped.called}
-          title="Called"
+          title={tr("queueStaff.called")}
         />
-        <QueueSection items={grouped.inConsultation} title="Currently Consulting" />
+        <QueueSection items={grouped.inConsultation} title={tr("queueStaff.currentlyConsulting")} />
         <QueueSection
           actions={[
             {
-              label: "Recall",
+              get label() { return tr("queueStaff.recall"); },
               onClick: async (item) => {
                 await api.post(`/queue/${item._id}/status`, { status: "called" });
                 loadQueue();
@@ -140,9 +141,9 @@ export function QueuePage() {
             },
           ]}
           items={grouped.skipped}
-          title="Skipped"
+          title={tr("queueStaff.skipped")}
         />
-        <QueueSection items={grouped.completed} title="Completed" />
+        <QueueSection items={grouped.completed} title={tr("queueStaff.completed")} />
       </div>
     </div>
   );

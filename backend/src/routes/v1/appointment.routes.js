@@ -9,11 +9,11 @@ import {
   markMissedAppointment,
   rescheduleAppointment,
 } from "../../controllers/appointment.controller.js";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 
 export const appointmentRouter = Router();
 
-appointmentRouter.use(requireAuth);
+appointmentRouter.use(requireAuth, requireStaff);
 appointmentRouter.get("/", listAppointments);
 appointmentRouter.post("/", createAppointment);
 appointmentRouter.get("/:appointmentId", getAppointmentById);

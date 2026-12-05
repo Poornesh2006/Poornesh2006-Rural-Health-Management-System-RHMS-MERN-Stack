@@ -1,47 +1,55 @@
 import { forwardRef } from "react";
-import { motion } from "framer-motion";
 import { cn } from "../../lib/cn";
+import { Spinner } from "./Spinner";
 
-const buttonVariants = {
-  primary:
-    "bg-[var(--color-primary)] text-[var(--color-text-inverse)] shadow-[0_20px_48px_rgba(15,108,189,0.18)] hover:bg-[var(--color-primary-hover)]",
-  secondary:
-    "glass-panel text-[var(--color-foreground)] ring-1 ring-[var(--color-border)] hover:bg-[var(--color-surface-hover)]",
-  outline:
-    "bg-transparent text-[var(--color-foreground)] ring-1 ring-[var(--color-border)] hover:bg-[var(--color-surface-hover)]",
-  ghost:
-    "bg-transparent text-[var(--color-foreground-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]",
-  danger:
-    "bg-[var(--color-danger)] text-[var(--color-text-inverse)] shadow-[0_18px_40px_rgba(185,28,28,0.18)] hover:brightness-95",
-  success:
-    "bg-[var(--color-secondary)] text-[var(--color-text-inverse)] shadow-[0_18px_40px_rgba(5,150,105,0.18)] hover:brightness-105",
+/**
+ * The one button used across RHMS.
+ *  variant: primary | secondary | outline | ghost | danger | success
+ *  size:    sm (36px) | md (40px) | lg (44px) | icon (40px square)
+ *  loading: shows a spinner, disables the button and blocks double-submits.
+ */
+const variantClasses = {
+  primary: "bg-primary text-fg-inverse hover:bg-primary-hover",
+  secondary: "border border-line-strong bg-surface text-fg hover:bg-surface-hover",
+  outline: "border border-line-strong bg-transparent text-fg hover:bg-surface-hover",
+  ghost: "bg-transparent text-fg-secondary hover:bg-surface-hover hover:text-fg",
+  danger: "bg-danger text-white hover:opacity-90 [:root[data-theme=dark]_&]:text-fg-inverse",
+  success: "bg-success text-white hover:opacity-90 [:root[data-theme=dark]_&]:text-fg-inverse",
 };
 
-const sizeVariants = {
-  sm: "h-10 rounded-[1rem] px-4 text-sm",
-  md: "h-12 rounded-[1.1rem] px-5 text-sm",
-  lg: "h-14 rounded-[1.25rem] px-6 text-base",
-  icon: "h-12 w-12 rounded-[1.1rem]",
+const sizeClasses = {
+  sm: "h-9 rounded-lg px-3 text-sm",
+  md: "h-10 rounded-lg px-4 text-sm",
+  lg: "h-11 rounded-lg px-5 text-base",
+  icon: "h-10 w-10 rounded-lg",
 };
 
 export const Button = forwardRef(function Button(
-  { className, variant = "primary", size = "md", asChild = false, ...props },
+  { className, variant = "primary", size = "md", asChild = false, loading = false, disabled, children, type = "button", ...props },
   ref,
 ) {
-  const Comp = asChild ? motion.span : motion.button;
+  const classes = cn(
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors duration-150",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg)]",
+    "disabled:cursor-not-allowed disabled:opacity-55",
+    variantClasses[variant] || variantClasses.primary,
+    sizeClasses[size] || sizeClasses.md,
+    className,
+  );
+
+  // asChild: render as a non-interactive span (used inside <Link>) to avoid nested buttons.
+  if (asChild) {
+    return (
+      <span ref={ref} className={classes} {...props}>
+        {children}
+      </span>
+    );
+  }
 
   return (
-    <Comp
-      ref={ref}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 border-0 font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent disabled:cursor-not-allowed disabled:opacity-60",
-        buttonVariants[variant],
-        sizeVariants[size],
-        className,
-      )}
-      whileHover={{ y: -2, scale: 1.01 }}
-      whileTap={{ scale: 0.985 }}
-      {...props}
-    />
+    <button ref={ref} aria-busy={loading || undefined} className={classes} disabled={disabled || loading} type={type} {...props}>
+      {loading ? <Spinner size={16} /> : null}
+      {children}
+    </button>
   );
 });

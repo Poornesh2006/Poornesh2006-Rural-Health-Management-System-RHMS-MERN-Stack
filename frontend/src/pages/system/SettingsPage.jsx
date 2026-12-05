@@ -4,13 +4,16 @@ import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useConnectivity } from "../../context/ConnectivityContext";
 import { useTheme } from "../../context/ThemeContext";
+import { useLanguage } from "../../hooks/useLanguage";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale } from "../../i18n";
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
+  const { setLanguage } = useLanguage();
   const { user } = useAuth();
   const { clearOfflineData, pendingCount, syncPendingMutations, lastSyncAt } = useConnectivity();
   const { themeMode, setThemeMode, reduceMotion, setReduceMotion } = useTheme();
@@ -42,14 +45,10 @@ export function SettingsPage() {
     return <p className="text-sm text-[var(--color-foreground-muted)]">{t("common.loading")}</p>;
   }
 
-  const locale = i18n.language === "ta" ? "ta-IN" : "en-IN";
+  const locale = currentLocale();
 
-  function applyLanguage(nextLanguage) {
-    i18n.changeLanguage(nextLanguage);
-    window.localStorage.setItem("rhms-language", nextLanguage);
-    document.documentElement.lang = nextLanguage === "ta" ? "ta" : "en";
-    document.documentElement.dataset.lang = nextLanguage;
-  }
+  // Switches the app and saves the language to the account.
+  const applyLanguage = (nextLanguage) => setLanguage(nextLanguage);
 
   return (
     <div className="space-y-6">

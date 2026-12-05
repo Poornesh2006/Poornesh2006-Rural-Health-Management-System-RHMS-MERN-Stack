@@ -18,9 +18,8 @@ export const userRepository = {
   async findAll({ search = "", role, page = 1, limit = 10, tenant }) {
     const query = tenantService.scopeQuery({}, tenant);
 
-    if (role) {
-      query.role = role;
-    }
+    // Staff directory: patient app logins are managed from the patient record instead.
+    query.role = role && role !== "patient" ? role : { $ne: "patient" };
 
     if (search) {
       query.$or = [
