@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 import {
   getAppointmentAnalytics,
   getAuditAnalytics,
@@ -18,7 +18,7 @@ import {
 
 export const analyticsRouter = Router();
 
-analyticsRouter.use(requireAuth);
+analyticsRouter.use(requireAuth, requireStaff);
 analyticsRouter.get("/executive", getExecutiveSummary);
 analyticsRouter.get("/patients", getPatientAnalytics);
 analyticsRouter.get("/appointments", getAppointmentAnalytics);

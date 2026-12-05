@@ -14,11 +14,12 @@ import { QuickActions } from "../../components/dashboard/QuickActions";
 import { StatsGrid } from "../../components/dashboard/StatsGrid";
 import { DoctorAvailabilityPanel } from "../dashboard/DoctorAvailabilityPanel";
 import { NotificationsSummary } from "../dashboard/NotificationsSummary";
+import { currentLocale } from "../../i18n";
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const [summary, setSummary] = useState({ metrics: [], recentActivities: [] });
-  const locale = i18n.language === "ta" ? "ta-IN" : "en-IN";
+  const locale = currentLocale();
 
   const formattedDate = useMemo(
     () =>
@@ -45,7 +46,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <section className="section-hero relative overflow-hidden rounded-[2rem] p-6 text-white shadow-[0_28px_90px_rgba(15,108,189,0.26)] md:p-8">
+      <section className="section-hero relative overflow-hidden rounded-xl p-6 text-white shadow-soft md:p-8">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.14),transparent_22%)]" />
         <div className="relative grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
           <div>
@@ -83,7 +84,7 @@ export function DashboardPage() {
 
           <Card className="glass-panel border-white/14 bg-white/10 !text-white shadow-none">
             <CardContent className="mt-0 grid gap-4">
-              <div className="flex items-center justify-between rounded-[1.4rem] bg-white/10 p-4">
+              <div className="flex items-center justify-between rounded-xl bg-white/10 p-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.carePulse")}</p>
                   <p className="ui-stat mt-2 text-3xl font-semibold text-white [text-shadow:0_0_12px_rgba(96,165,250,0.15)]">96%</p>
@@ -91,11 +92,11 @@ export function DashboardPage() {
                 <FiActivity size={24} />
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
-                <div className="rounded-[1.4rem] bg-white/10 p-4">
+                <div className="rounded-xl bg-white/10 p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.queueReadiness")}</p>
                   <p className="mt-2 text-lg font-semibold text-white">{t("dashboard.emergencyPathways")}</p>
                 </div>
-                <div className="rounded-[1.4rem] bg-white/10 p-4">
+                <div className="rounded-xl bg-white/10 p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.currentShift")}</p>
                   <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-white">
                     <FiClock size={18} />

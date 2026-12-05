@@ -1,29 +1,25 @@
-import { motion } from "framer-motion";
-import { Card } from "./Card";
+import { cn } from "../../lib/cn";
 
-export function StatCard({ label, value, detail, accent, icon: Icon }) {
+/**
+ * A single number with a label, e.g. "Patients today: 42".
+ * `accent` (legacy) colours the small dot; `icon` shows in a tinted square.
+ */
+export function StatCard({ label, value, detail, accent, icon: Icon, className }) {
   return (
-    <Card className="overflow-hidden p-0" hover>
-      <div className="h-1.5 w-full" style={{ background: accent }} />
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-medium text-[var(--color-foreground-muted)]">{label}</p>
-          {Icon ? (
-            <span className="flex h-10 w-10 items-center justify-center rounded-[1rem] bg-[var(--color-surface-muted)] text-[var(--color-brand)]">
-              <Icon size={18} />
-            </span>
-          ) : null}
-        </div>
-        <motion.p
-          className="ui-stat mt-4 text-4xl font-semibold tracking-tight text-[var(--color-foreground)]"
-          initial={{ opacity: 0, y: 6 }}
-          viewport={{ once: true }}
-          whileInView={{ opacity: 1, y: 0 }}
-        >
-          {value}
-        </motion.p>
-        <p className="mt-3 text-sm text-[var(--color-brand)]">{detail}</p>
+    <div className={cn("rounded-xl border border-line bg-surface p-4 shadow-soft sm:p-5", className)}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="flex items-center gap-2 text-sm font-medium text-fg-secondary">
+          {!Icon && accent ? <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: accent }} /> : null}
+          {label}
+        </p>
+        {Icon ? (
+          <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-soft text-primary">
+            <Icon size={18} />
+          </span>
+        ) : null}
       </div>
-    </Card>
+      <p className="ui-stat mt-2 text-2xl font-bold text-fg sm:text-3xl">{value ?? "—"}</p>
+      {detail ? <p className="mt-1 text-sm text-fg-muted">{detail}</p> : null}
+    </div>
   );
 }

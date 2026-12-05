@@ -1,33 +1,34 @@
-import { motion } from "framer-motion";
 import { cn } from "../../lib/cn";
 
-export function Card({ children, className, hover = false }) {
+/** Plain white panel: 12px radius, 1px border, soft shadow, 20px padding. */
+export function Card({ children, className, hover = false, as: Tag = "article", ...props }) {
   return (
-    <motion.article
+    <Tag
       className={cn(
-        "surface-card rounded-[2rem] border border-[var(--color-border)] p-6 shadow-[var(--shadow-soft)]",
+        "rounded-xl border border-line bg-surface p-5 shadow-soft",
+        hover && "transition-colors hover:border-line-strong",
         className,
       )}
-      whileHover={hover ? { y: -4, boxShadow: "var(--shadow-float)" } : undefined}
+      {...props}
     >
       {children}
-    </motion.article>
+    </Tag>
   );
 }
 
-export function CardHeader({ eyebrow, title, description, action }) {
+export function CardHeader({ eyebrow, title, description, action, className }) {
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-      <div>
+    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
+      <div className="min-w-0">
         {eyebrow ? <p className="ui-eyebrow">{eyebrow}</p> : null}
-        {title ? <h3 className="ui-heading-sm mt-3">{title}</h3> : null}
-        {description ? <p className="ui-copy mt-2 max-w-2xl">{description}</p> : null}
+        {title ? <h3 className={cn("ui-heading-sm", eyebrow && "mt-1")}>{title}</h3> : null}
+        {description ? <p className="mt-1 max-w-2xl text-sm text-fg-secondary">{description}</p> : null}
       </div>
-      {action ? <div>{action}</div> : null}
+      {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
     </div>
   );
 }
 
 export function CardContent({ children, className }) {
-  return <div className={cn("mt-6", className)}>{children}</div>;
+  return <div className={cn("mt-4", className)}>{children}</div>;
 }

@@ -5,19 +5,29 @@ import { router } from "./router";
 import { AuthProvider } from "./context/AuthContext";
 import { ConnectivityProvider } from "./context/ConnectivityContext";
 import { ThemeProvider, initializeTheme } from "./context/ThemeContext";
-import "./i18n";
+import { ToastProvider } from "./components/ui/Toast";
+import { ConfirmProvider } from "./components/ui/ConfirmDialog";
+import "./fonts";
+import { initLanguage } from "./i18n";
 import "./index.css";
 
 initializeTheme();
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <AuthProvider>
-      <ConnectivityProvider>
-        <ThemeProvider>
-          <RouterProvider router={router} />
-        </ThemeProvider>
-      </ConnectivityProvider>
-    </AuthProvider>
-  </React.StrictMode>,
-);
+// Load the saved language first so the app never flashes in the wrong one.
+initLanguage().finally(() => {
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <AuthProvider>
+        <ConnectivityProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <ConfirmProvider>
+                <RouterProvider router={router} />
+              </ConfirmProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </ConnectivityProvider>
+      </AuthProvider>
+    </React.StrictMode>,
+  );
+});

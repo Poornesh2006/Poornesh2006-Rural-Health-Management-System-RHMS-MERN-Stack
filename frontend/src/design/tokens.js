@@ -1,48 +1,27 @@
+/**
+ * JS mirror of the design tokens for places that need a value in script
+ * (charts, canvas, inline SVG). The source of truth is src/index.css —
+ * prefer `var(--color-…)` strings so light/dark themes keep working.
+ */
 export const colorTokens = {
-  light: {
-    background: "#eef4ef",
-    backgroundElevated: "rgba(255, 255, 255, 0.76)",
-    backgroundStrong: "#ffffff",
-    foreground: "#12261c",
-    foregroundMuted: "#5f7067",
-    border: "rgba(167, 184, 173, 0.34)",
-    brand: "#2E7D32",
-    brandStrong: "#1d5b26",
-    accent: "#00ACC1",
-    warning: "#F9A825",
-    danger: "#E53935",
-    success: "#43A047",
-    info: "#0d8ca2",
-  },
-  dark: {
-    background: "#0b1410",
-    backgroundElevated: "rgba(15, 25, 21, 0.82)",
-    backgroundStrong: "#14211b",
-    foreground: "#f4fbf5",
-    foregroundMuted: "#98ada1",
-    border: "rgba(79, 103, 92, 0.42)",
-    brand: "#62bc68",
-    brandStrong: "#8ce391",
-    accent: "#42cde0",
-    warning: "#f6ca56",
-    danger: "#ff756a",
-    success: "#7ed483",
-    info: "#70d2df",
-  },
+  primary: "var(--color-primary)",
+  primarySoft: "var(--color-primary-soft)",
+  accent: "var(--color-accent)",
+  success: "var(--color-success)",
+  warning: "var(--color-warning)",
+  danger: "var(--color-danger)",
+  info: "var(--color-info)",
+  text: "var(--color-text-primary)",
+  textMuted: "var(--color-text-muted)",
+  border: "var(--color-border)",
+  surface: "var(--color-surface)",
 };
+
+/** Ordered series colours for charts (distinct, AA-contrast on white). */
+export const chartPalette = ["#0f766e", "#0e7490", "#b45309", "#7c3aed", "#be123c", "#15803d", "#475569"];
 
 export const spacingTokens = {
-  section: "clamp(1.5rem, 2vw, 2rem)",
-  panel: "1.5rem",
-  controlY: "0.875rem",
-  controlX: "1rem",
-};
-
-export const typographyTokens = {
-  display: "700 clamp(2.25rem, 4vw, 4.75rem)/1.02 Inter, Segoe UI, sans-serif",
-  heading: "650 clamp(1.25rem, 2vw, 2rem)/1.15 Inter, Segoe UI, sans-serif",
-  title: "600 1.05rem/1.35 Inter, Segoe UI, sans-serif",
-  body: "400 0.95rem/1.65 Inter, Segoe UI, sans-serif",
-  label: "600 0.84rem/1.2 Inter, Segoe UI, sans-serif",
-  mono: "600 0.76rem/1.2 Consolas, Monaco, monospace",
+  page: "1.5rem",
+  card: "1.25rem",
+  gap: "1rem",
 };

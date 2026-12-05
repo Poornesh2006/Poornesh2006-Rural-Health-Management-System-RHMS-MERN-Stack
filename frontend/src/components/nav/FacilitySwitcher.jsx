@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { tr } from "../../i18n";
 
+/** Lets staff with access to several PHCs switch the active facility. Hidden otherwise. */
 export function FacilitySwitcher() {
   const { user } = useAuth();
   const [facilities, setFacilities] = useState([]);
@@ -17,7 +19,7 @@ export function FacilitySwitcher() {
       }
     }
 
-    if (user) {
+    if (user && user.role !== "patient") {
       loadContext();
     }
   }, [user]);
@@ -27,10 +29,10 @@ export function FacilitySwitcher() {
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm text-[var(--color-foreground-muted)]">
-      <span>Facility</span>
+    <label className="flex items-center gap-2 text-sm text-fg-secondary">
+      <span>{tr("systemPages.facility")}</span>
       <select
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-3 py-2 text-sm"
+        className="h-9 max-w-[12rem] rounded-lg border border-line-strong bg-surface px-2 text-sm text-fg"
         onChange={async (event) => {
           const facilityId = event.target.value;
           setValue(facilityId);
@@ -41,7 +43,9 @@ export function FacilitySwitcher() {
         value={value}
       >
         {facilities.map((facility) => (
-          <option key={facility._id} value={facility._id}>{facility.name}</option>
+          <option key={facility._id} value={facility._id}>
+            {facility.name}
+          </option>
         ))}
       </select>
     </label>

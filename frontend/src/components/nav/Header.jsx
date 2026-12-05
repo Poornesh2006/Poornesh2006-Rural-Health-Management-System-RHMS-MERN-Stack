@@ -1,133 +1,160 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { FiBell, FiChevronDown, FiClock, FiCommand, FiMenu, FiSearch, FiSidebar } from "react-icons/fi";
-import { Input } from "../ui/Input";
+import { FiBell, FiMenu, FiSearch } from "react-icons/fi";
 import { ThemeToggle } from "../ui/ThemeToggle";
-import { Button } from "../ui/Button";
+import { CommandPalette } from "../ui/CommandPalette";
 import { ProfileMenu } from "./ProfileMenu";
 import { NotificationPanel } from "./NotificationPanel";
-import { CommandPalette } from "../ui/CommandPalette";
-import { useAuth } from "../../context/AuthContext";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { FacilitySwitcher } from "./FacilitySwitcher";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { FamilySwitcher } from "../family/FamilySwitcher";
+import { useAuth } from "../../context/AuthContext";
+import { useDismiss } from "../../hooks/useDismiss";
+import { api } from "../../services/api";
+import { ROLE_LABELS } from "../../config/navigation";
 
-export function Header({ onOpenMobileNav, onToggleSidebar }) {
-  const { i18n, t } = useTranslation();
-  const location = useLocation();
+const iconButton =
+  "relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg";
+
+function initials(name = "") {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "U"
+  );
+}
+
+/**
+ * Slim top bar: menu (phones), search, connectivity, facility, language,
+ * theme, notifications and the profile menu. Page titles live in each page.
+ */
+export function Header({ onOpenMobileNav }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
-  const [showCommandPalette, setShowCommandPalette] = useState(false);
-  const [now, setNow] = useState(new Date());
+  const location = useLocation();
+  const [openMenu, setOpenMenu] = useState(null); // "notifications" | "profile" | null
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const menusRef = useRef(null);
+  const closeMenus = useCallback(() => setOpenMenu(null), []);
+  useDismiss(menusRef, Boolean(openMenu), closeMenus);
 
+  // Close popovers when navigating.
+  useEffect(() => setOpenMenu(null), [location.pathname]);
+
+  // Unread badge on the bell — refreshed every minute.
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    let cancelled = false;
+    async function loadUnread() {
+      try {
+        const response = await api.get("/notifications", { params: { limit: 1 } });
+        if (!cancelled) setUnreadCount(response.data?.data?.unreadCount || 0);
+      } catch {
+        /* the bell simply shows no badge if this fails */
+      }
+    }
+    loadUnread();
+    const timer = window.setInterval(loadUnread, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, []);
 
-  const breadcrumbs = useMemo(() => getBreadcrumbs(location.pathname, t), [location.pathname, t]);
-  const title = useMemo(() => breadcrumbs.at(-1)?.label || t("header.titleHome"), [breadcrumbs, t]);
-
-  const locale = i18n.language === "ta" ? "ta-IN" : "en-IN";
-
-  const formattedDate = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }).format(now),
-    [locale, now],
-  );
-
-  const formattedTime = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        hour: "numeric",
-        minute: "2-digit",
-        second: "2-digit",
-      }).format(now),
-    [locale, now],
-  );
+  const roleLabel = t(`roles.${user?.role}`, { defaultValue: ROLE_LABELS[user?.role] || user?.role || "" });
 
   return (
     <>
-      <header className="relative flex flex-col gap-4 border-b border-[var(--color-border)] px-4 py-4 md:px-6">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2 lg:hidden">
-                <Button aria-label="Open navigation" onClick={onOpenMobileNav} size="icon" type="button" variant="secondary">
-                  <FiMenu size={18} />
-                </Button>
+      <header className="sticky top-0 z-20 flex h-[var(--topbar-height)] items-center gap-2 border-b border-line bg-surface px-3 sm:px-4 lg:px-6">
+        <button aria-label={t("navigation.openMenu")} className={`${iconButton} md:hidden`} onClick={onOpenMobileNav} type="button">
+          <FiMenu size={20} />
+        </button>
+
+        {/* Search trigger — looks like a field on desktop, an icon on phones */}
+        <button
+          aria-keyshortcuts="Control+K"
+          aria-label={t("header.searchPlaceholder")}
+          className="hidden h-10 w-full min-w-0 max-w-md items-center gap-2 rounded-lg border border-line-strong bg-surface-muted px-3 text-left text-sm text-fg-muted transition-colors hover:border-primary sm:flex"
+          onClick={() => setSearchOpen(true)}
+          type="button"
+        >
+          <FiSearch aria-hidden="true" size={16} />
+          <span className="flex-1 truncate">{t("header.searchPlaceholder")}</span>
+          <kbd className="hidden rounded border border-line bg-surface px-1.5 text-xs text-fg-muted lg:inline">Ctrl K</kbd>
+        </button>
+        <button aria-label={t("common.search")} className={`${iconButton} sm:hidden`} onClick={() => setSearchOpen(true)} type="button">
+          <FiSearch size={20} />
+        </button>
+
+        {/* Patient app: whose record you are looking at (you or a family member). */}
+        <FamilySwitcher />
+
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2" ref={menusRef}>
+          <div className="hidden xl:block">
+            <ConnectivityStatus />
+          </div>
+          <div className="hidden xl:block">
+            <FacilitySwitcher />
+          </div>
+          <div className="hidden sm:block">
+            <LanguageSwitcher compact />
+          </div>
+          <ThemeToggle />
+
+          <div className="relative">
+            <button
+              aria-expanded={openMenu === "notifications"}
+              aria-haspopup="dialog"
+              aria-label={unreadCount ? `${t("common.notifications")} (${unreadCount})` : t("common.notifications")}
+              className={iconButton}
+              onClick={() => setOpenMenu((current) => (current === "notifications" ? null : "notifications"))}
+              type="button"
+            >
+              <FiBell size={20} />
+              {unreadCount ? (
+                <span className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              ) : null}
+            </button>
+            {openMenu === "notifications" ? (
+              <div className="fixed inset-x-3 top-[calc(var(--topbar-height)+0.5rem)] z-30 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12">
+                <NotificationPanel onUnreadChange={setUnreadCount} />
               </div>
-              <div className="hidden lg:flex">
-                <Button aria-label="Toggle sidebar" onClick={onToggleSidebar} size="icon" type="button" variant="secondary">
-                  <FiSidebar size={18} />
-                </Button>
-              </div>
-              <p className="text-sm font-medium text-[var(--color-brand)]">{formattedDate}</p>
-              <div className="glass-panel flex items-center gap-2 rounded-full border border-[var(--color-border)] px-3 py-1 text-xs font-medium text-[var(--color-foreground-muted)]">
-                <FiClock size={14} />
-                <span>{formattedTime}</span>
-              </div>
-              <div className="hidden md:block">
-                <ConnectivityStatus />
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-sm text-[var(--color-foreground-muted)]">
-                {breadcrumbs.map((item) => item.label).join(" / ")}
-              </p>
-              <h2 className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{title}</h2>
-            </div>
+            ) : null}
           </div>
 
-          <div className="flex flex-col gap-3 xl:items-end">
-            <div className="flex w-full flex-col gap-3 md:flex-row md:items-center xl:justify-end">
-              <div className="w-full md:w-80">
-                <Input icon={FiSearch} placeholder={t("header.searchPlaceholder")} type="search" />
+          <div className="relative">
+            <button
+              aria-expanded={openMenu === "profile"}
+              aria-haspopup="menu"
+              aria-label={`${user?.fullName || ""} — ${roleLabel}`}
+              className="flex h-10 items-center gap-2 rounded-lg px-1 hover:bg-surface-hover sm:px-2"
+              onClick={() => setOpenMenu((current) => (current === "profile" ? null : "profile"))}
+              type="button"
+            >
+              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
+                {initials(user?.fullName)}
+              </span>
+              <span className="hidden min-w-0 text-left xl:block">
+                <span className="block max-w-[10rem] truncate text-sm font-semibold text-fg">{user?.fullName}</span>
+                <span className="block text-xs text-fg-muted">{roleLabel}</span>
+              </span>
+            </button>
+            {openMenu === "profile" ? (
+              <div className="absolute right-0 top-12 z-30">
+                <ProfileMenu onNavigate={closeMenus} />
               </div>
-              <Button onClick={() => setShowCommandPalette(true)} size="icon" type="button" variant="secondary">
-                <FiCommand size={18} />
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 xl:justify-end">
-              <div className="md:hidden">
-                <ConnectivityStatus />
-              </div>
-              <FacilitySwitcher />
-              <LanguageSwitcher />
-              <ThemeToggle />
-              <div className="relative">
-                <Button onClick={() => setShowNotifications((current) => !current)} size="icon" type="button" variant="secondary">
-                  <FiBell size={18} />
-                </Button>
-                {showNotifications ? <div className="absolute right-0 top-14 z-20"><NotificationPanel /></div> : null}
-              </div>
-              <div className="relative">
-                <Button className="max-w-[18rem] px-4" onClick={() => setShowProfile((current) => !current)} size="md" type="button" variant="secondary">
-                  <span className="truncate">{user?.fullName || "District Admin"}</span>
-                  <FiChevronDown size={16} />
-                </Button>
-                {showProfile ? <div className="absolute right-0 top-14 z-20"><ProfileMenu /></div> : null}
-              </div>
-            </div>
+            ) : null}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">
-          <span className="rounded-full border border-[var(--color-border)] px-3 py-1">{user?.role || t("header.roleFallback")}</span>
-          <span className="rounded-full border border-[var(--color-border)] px-3 py-1">{t("common.secureAccess")}</span>
-          <span className="rounded-full border border-[var(--color-border)] px-3 py-1">{t("common.offlineSync")}</span>
         </div>
       </header>
-      <CommandPalette onClose={setShowCommandPalette} open={showCommandPalette} />
+      <CommandPalette onClose={setSearchOpen} open={searchOpen} />
     </>
   );
 }

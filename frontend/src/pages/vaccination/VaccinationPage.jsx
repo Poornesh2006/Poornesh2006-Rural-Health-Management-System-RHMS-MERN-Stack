@@ -10,6 +10,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { Tabs } from "../../components/ui/Tabs";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale, tr, codeLabel } from "../../i18n";
 
 function VaccineForm({ onCreated }) {
   const [form, setForm] = useState({ vaccineName: "", diseaseProtected: "", manufacturer: "", route: "IM", dosage: "0.5ml" });
@@ -23,15 +24,15 @@ function VaccineForm({ onCreated }) {
 
   return (
     <Card>
-      <CardHeader eyebrow="Catalogue" title="Add vaccine" />
+      <CardHeader eyebrow={tr("vaccinationPage.catalogue")} title={tr("vaccinationPage.addVaccine")} />
       <CardContent>
         <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit}>
-          <Input label="Vaccine name" onChange={(event) => setForm((current) => ({ ...current, vaccineName: event.target.value }))} value={form.vaccineName} />
-          <Input label="Disease protected" onChange={(event) => setForm((current) => ({ ...current, diseaseProtected: event.target.value }))} value={form.diseaseProtected} />
-          <Input label="Manufacturer" onChange={(event) => setForm((current) => ({ ...current, manufacturer: event.target.value }))} value={form.manufacturer} />
-          <Input label="Route" onChange={(event) => setForm((current) => ({ ...current, route: event.target.value }))} value={form.route} />
+          <Input label={tr("vaccinationPage.vaccineName")} onChange={(event) => setForm((current) => ({ ...current, vaccineName: event.target.value }))} value={form.vaccineName} />
+          <Input label={tr("vaccinationPage.diseaseProtected")} onChange={(event) => setForm((current) => ({ ...current, diseaseProtected: event.target.value }))} value={form.diseaseProtected} />
+          <Input label={tr("vaccinationPage.manufacturer")} onChange={(event) => setForm((current) => ({ ...current, manufacturer: event.target.value }))} value={form.manufacturer} />
+          <Input label={tr("vaccinationPage.route")} onChange={(event) => setForm((current) => ({ ...current, route: event.target.value }))} value={form.route} />
           <div className="md:col-span-2">
-            <Button size="lg" type="submit">Create vaccine</Button>
+            <Button size="lg" type="submit">{tr("vaccinationPage.createVaccine")}</Button>
           </div>
         </form>
       </CardContent>
@@ -85,39 +86,39 @@ function VaccinationWorkspace({ vaccines, schedules, onUpdated }) {
   return (
     <section className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
       <Card>
-        <CardHeader eyebrow="Patient Search" title="Search vaccination profile" />
+        <CardHeader eyebrow={tr("vaccinationPage.patientSearch")} title={tr("vaccinationPage.searchVaccinationProfile")} />
         <CardContent className="space-y-4">
-          <Input label="Patient ID" onChange={(event) => setForm((current) => ({ ...current, patientId: event.target.value }))} value={form.patientId} />
-          <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-            <h4 className="font-semibold text-[var(--color-foreground)]">Due vaccines</h4>
+          <Input label={tr("vaccinationPage.patientId")} onChange={(event) => setForm((current) => ({ ...current, patientId: event.target.value }))} value={form.patientId} />
+          <div className="rounded-xl border border-[var(--color-border)] p-4">
+            <h4 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.dueVaccines")}</h4>
             <div className="mt-3 space-y-2">
               {due.map((item) => (
                 <div key={`${item.scheduleId}-${item.doseNumber}`} className="rounded-2xl border border-[var(--color-border)] p-3">
-                  <p className="font-medium text-[var(--color-foreground)]">{item.vaccineName} dose {item.doseNumber}</p>
-                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">Due: {new Date(item.dueDate).toLocaleDateString("en-IN")}</p>
+                  <p className="font-medium text-[var(--color-foreground)]">{tr("profile.vaccineDose", { vaccine: item.vaccineName, dose: item.doseNumber })}</p>
+                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{tr("vaccinationPage.due")}: {new Date(item.dueDate).toLocaleDateString(currentLocale())}</p>
                   <Badge tone={item.overdue ? "danger" : "warning"}>{item.overdue ? "overdue" : "due"}</Badge>
                 </div>
               ))}
-              {due.length === 0 ? <p className="text-sm text-[var(--color-foreground-muted)]">No due vaccines found for this patient.</p> : null}
+              {due.length === 0 ? <p className="text-sm text-[var(--color-foreground-muted)]">{tr("vaccinationPage.noDueVaccinesFound")}</p> : null}
             </div>
           </div>
-          <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-            <h4 className="font-semibold text-[var(--color-foreground)]">Recent history</h4>
+          <div className="rounded-xl border border-[var(--color-border)] p-4">
+            <h4 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.recentHistory")}</h4>
             <div className="mt-3 space-y-2">
               {history.map((record) => (
                 <div key={record._id} className="rounded-2xl border border-[var(--color-border)] p-3">
-                  <p className="font-medium text-[var(--color-foreground)]">{record.vaccineRef?.vaccineName} dose {record.doseNumber}</p>
-                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{new Date(record.administeredDate).toLocaleDateString("en-IN")} • {record.certificateNumber}</p>
+                  <p className="font-medium text-[var(--color-foreground)]">{tr("profile.vaccineDose", { vaccine: record.vaccineRef?.vaccineName, dose: record.doseNumber })}</p>
+                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{new Date(record.administeredDate).toLocaleDateString(currentLocale())} • {record.certificateNumber}</p>
                 </div>
               ))}
-              {history.length === 0 ? <p className="text-sm text-[var(--color-foreground-muted)]">No vaccination history loaded yet.</p> : null}
+              {history.length === 0 ? <p className="text-sm text-[var(--color-foreground-muted)]">{tr("vaccinationPage.noVaccinationHistoryLoaded")}</p> : null}
             </div>
           </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader eyebrow="Administration" title="Record vaccination" />
+        <CardHeader eyebrow={tr("vaccinationPage.administration")} title={tr("vaccinationPage.recordVaccination")} />
         <CardContent>
           <form
             className="grid gap-4 md:grid-cols-2"
@@ -130,51 +131,51 @@ function VaccinationWorkspace({ vaccines, schedules, onUpdated }) {
               await onUpdated();
             }}
           >
-            <Input label="Patient ID" onChange={(event) => setForm((current) => ({ ...current, patientId: event.target.value }))} value={form.patientId} />
+            <Input label={tr("vaccinationPage.patientId")} onChange={(event) => setForm((current) => ({ ...current, patientId: event.target.value }))} value={form.patientId} />
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Vaccine</span>
+              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.vaccine")}</span>
               <select
-                className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                 onChange={(event) => setForm((current) => ({ ...current, vaccineId: event.target.value }))}
                 value={form.vaccineId}
               >
-                <option value="">Select vaccine</option>
+                <option value="">{tr("vaccinationPage.selectVaccine")}</option>
                 {vaccines.map((vaccine) => (
                   <option key={vaccine._id} value={vaccine._id}>{vaccine.vaccineName}</option>
                 ))}
               </select>
             </label>
-            <Input label="Dose number" onChange={(event) => setForm((current) => ({ ...current, doseNumber: Number(event.target.value) }))} type="number" value={form.doseNumber} />
+            <Input label={tr("vaccinationPage.doseNumber")} onChange={(event) => setForm((current) => ({ ...current, doseNumber: Number(event.target.value) }))} type="number" value={form.doseNumber} />
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Schedule</span>
+              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.schedule")}</span>
               <select
-                className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                 onChange={(event) => setForm((current) => ({ ...current, scheduleId: event.target.value }))}
                 value={form.scheduleId}
               >
-                <option value="">Select schedule</option>
+                <option value="">{tr("vaccinationPage.selectSchedule")}</option>
                 {schedules.filter((schedule) => !form.vaccineId || schedule.vaccineRef === form.vaccineId || schedule.vaccineRef?._id === form.vaccineId).map((schedule) => (
                   <option key={schedule._id} value={schedule._id}>{schedule.scheduleName}</option>
                 ))}
               </select>
             </label>
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Batch</span>
+              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.batch")}</span>
               <select
-                className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                 onChange={(event) => setForm((current) => ({ ...current, batchId: event.target.value }))}
                 value={form.batchId}
               >
-                <option value="">Select batch</option>
+                <option value="">{tr("vaccinationPage.selectBatch")}</option>
                 {batches.map((batch) => (
                   <option key={batch._id} value={batch._id}>{batch.batchNumber} • {batch.risk}</option>
                 ))}
               </select>
             </label>
-            <Input label="Route" onChange={(event) => setForm((current) => ({ ...current, route: event.target.value }))} value={form.route} />
-            <Input label="Site" onChange={(event) => setForm((current) => ({ ...current, site: event.target.value }))} value={form.site} />
+            <Input label={tr("vaccinationPage.route")} onChange={(event) => setForm((current) => ({ ...current, route: event.target.value }))} value={form.route} />
+            <Input label={tr("vaccinationPage.site")} onChange={(event) => setForm((current) => ({ ...current, site: event.target.value }))} value={form.site} />
             <div className="md:col-span-2">
-              <Button size="lg" type="submit">Record vaccination</Button>
+              <Button size="lg" type="submit">{tr("vaccinationPage.recordVaccination")}</Button>
             </div>
           </form>
         </CardContent>
@@ -210,10 +211,10 @@ export function VaccinationPage() {
 
   const statCards = coverage
     ? [
-        { label: "Administrations", value: String(coverage.totalAdministrations), detail: "All recorded doses", accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
-        { label: "Today", value: String(coverage.administeredToday), detail: "Recorded today", accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
-        { label: "Villages", value: String(Object.keys(coverage.byVillage || {}).length), detail: "Coverage areas", accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
-        { label: "Alerts", value: String(alerts.length), detail: "Batch attention", accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
+        { get label() { return tr("vaccinationPage.administrations"); }, value: String(coverage.totalAdministrations), get detail() { return tr("vaccinationPage.allRecordedDoses"); }, accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
+        { get label() { return tr("vaccinationPage.today"); }, value: String(coverage.administeredToday), get detail() { return tr("vaccinationPage.recordedToday"); }, accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
+        { get label() { return tr("vaccinationPage.villages"); }, value: String(Object.keys(coverage.byVillage || {}).length), get detail() { return tr("vaccinationPage.coverageAreas"); }, accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
+        { get label() { return tr("vaccinationPage.alerts"); }, value: String(alerts.length), get detail() { return tr("vaccinationPage.batchAttention"); }, accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
       ]
     : [];
 
@@ -221,9 +222,9 @@ export function VaccinationPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Vaccine catalogue, due tracking, administration, and certificate-ready records are now connected to the live vaccination workflow."
-        eyebrow="Vaccination"
-        title="Vaccination operations"
+        description={tr("vaccinationPage.vaccineCatalogueDueTracking")}
+        eyebrow={tr("vaccinationPage.vaccination")}
+        title={tr("vaccinationPage.vaccinationOperations")}
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -234,9 +235,9 @@ export function VaccinationPage() {
 
       <Tabs
         items={[
-          { label: "Dashboard", value: "dashboard" },
-          { label: "Administer", value: "administer" },
-          { label: "Alerts", value: "alerts" },
+          { get label() { return tr("vaccinationPage.dashboard"); }, value: "dashboard" },
+          { get label() { return tr("vaccinationPage.administer"); }, value: "administer" },
+          { get label() { return tr("vaccinationPage.alerts"); }, value: "alerts" },
         ]}
         onChange={setTab}
         value={tab}
@@ -246,12 +247,12 @@ export function VaccinationPage() {
         <section className="grid gap-6 xl:grid-cols-2">
           <VaccineForm onCreated={loadAll} />
           <Card>
-            <CardHeader eyebrow="Coverage" title="Village-wise vaccine coverage" />
+            <CardHeader eyebrow={tr("vaccinationPage.coverage")} title={tr("vaccinationPage.villageWiseVaccineCoverage")} />
             <CardContent>
               <DataTable
                 columns={[
-                  { key: "village", label: "Village" },
-                  { key: "count", label: "Administrations" },
+                  { key: "village", get label() { return tr("vaccinationPage.village"); } },
+                  { key: "count", get label() { return tr("vaccinationPage.administrations"); } },
                 ]}
                 rows={Object.entries(coverage?.byVillage || {}).map(([village, count]) => ({ village, count }))}
               />
@@ -264,14 +265,14 @@ export function VaccinationPage() {
 
       {tab === "alerts" ? (
         <Card>
-          <CardHeader eyebrow="Stock Alerts" title="Vaccine batch attention list" />
+          <CardHeader eyebrow={tr("vaccinationPage.stockAlerts")} title={tr("vaccinationPage.vaccineBatchAttentionList")} />
           <CardContent>
             <DataTable
               columns={[
-                { key: "batchNumber", label: "Batch" },
-                { key: "risk", label: "Risk", render: (value) => <Badge tone={value === "expired" ? "danger" : "warning"}>{value}</Badge> },
-                { key: "availableQuantity", label: "Available" },
-                { key: "expiryDate", label: "Expiry", render: (value) => new Date(value).toLocaleDateString("en-IN") },
+                { key: "batchNumber", get label() { return tr("vaccinationPage.batch"); } },
+                { key: "risk", get label() { return tr("vaccinationPage.risk"); }, render: (value) => <Badge tone={value === "expired" ? "danger" : "warning"}>{codeLabel(value)}</Badge> },
+                { key: "availableQuantity", get label() { return tr("vaccinationPage.available"); } },
+                { key: "expiryDate", get label() { return tr("vaccinationPage.expiry"); }, render: (value) => new Date(value).toLocaleDateString(currentLocale()) },
               ]}
               rows={alerts}
             />

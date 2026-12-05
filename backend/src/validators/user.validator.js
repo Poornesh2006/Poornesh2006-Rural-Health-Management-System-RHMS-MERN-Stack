@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { ROLES } from "../constants/roles.js";
+import { STAFF_ROLES } from "../constants/roles.js";
 
-const roleValues = Object.values(ROLES);
+// Staff accounts only — patient logins are created from the patient record.
+const roleValues = STAFF_ROLES;
 
 export const createUserSchema = z.object({
   fullName: z.string().min(3).max(120),

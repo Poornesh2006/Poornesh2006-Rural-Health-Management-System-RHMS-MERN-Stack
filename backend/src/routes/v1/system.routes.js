@@ -6,11 +6,11 @@ import {
   requestRestore,
   updateSystemSettings,
 } from "../../controllers/system.controller.js";
-import { requireAuth, requireRoles } from "../../middlewares/auth.js";
+import { requireAuth, requireRoles, requireStaff } from "../../middlewares/auth.js";
 
 export const systemRouter = Router();
 
-systemRouter.use(requireAuth);
+systemRouter.use(requireAuth, requireStaff);
 systemRouter.get("/settings", getSystemSettings);
 systemRouter.put("/settings", requireRoles("admin"), updateSystemSettings);
 systemRouter.get("/backups", requireRoles("admin"), listBackups);

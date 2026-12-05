@@ -1,108 +1,125 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api } from "../../services/api";
+import { Link } from "react-router-dom";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
+import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
+import { Select } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { LoadingBlock } from "../../components/ui/Spinner";
+import { getErrorMessage, useToast } from "../../components/ui/Toast";
+import { api } from "../../services/api";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { formatDateTime } from "../../utils/care-plan";
 
+const CATEGORIES = ["follow_up", "pharmacy", "appointment", "queue", "laboratory", "vaccination", "system", "security"];
+const PRIORITIES = ["normal", "high", "critical"];
+const PRIORITY_TONE = { critical: "danger", high: "warning" };
+
+/** Every notification for the signed-in person (patients and staff). */
 export function NotificationsPage() {
   const { t } = useTranslation();
+  const toast = useToast();
   const [filters, setFilters] = useState({ category: "", priority: "" });
   const [state, setState] = useState({ items: [], unreadCount: 0, loading: true, error: "" });
 
-  async function loadNotifications() {
+  const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: "" }));
     try {
-      const response = await api.get("/notifications", { params: filters });
-      setState({
-        items: response.data.data.items,
-        unreadCount: response.data.data.unreadCount,
-        loading: false,
-        error: "",
-      });
+      const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+      const response = await api.get("/notifications", { params });
+      setState({ items: response.data.data.items, unreadCount: response.data.data.unreadCount, loading: false, error: "" });
     } catch (error) {
-      setState((current) => ({
-        ...current,
-        loading: false,
-        error: error.response?.data?.message || "Unable to load notifications",
-      }));
+      setState((current) => ({ ...current, loading: false, error: getErrorMessage(error, t("notifications.loadError")) }));
+    }
+  }, [filters, t]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function run(action) {
+    try {
+      await action();
+      await load();
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
-  useEffect(() => {
-    loadNotifications();
-  }, [filters.category, filters.priority]);
-
   return (
     <div className="space-y-6">
-      <PageHeader
-        breadcrumbs={getBreadcrumbs("/notifications")}
-        description="In-app delivery status, filters, and read-state controls are now connected to the centralized notification API."
-        eyebrow={t("notifications")}
-        title={t("notifications")}
-      />
+      <PageHeader breadcrumbs={getBreadcrumbs("/notifications")} description={t("notifications.pageDescription")} title={t("notifications.pageTitle")} />
 
       <Card>
         <CardHeader
-          description="Filter by category and priority, then review delivery-safe operational messages."
-          eyebrow="Inbox"
-          title={`Unread: ${state.unreadCount}`}
+          action={
+            state.unreadCount ? (
+              <Button onClick={() => run(() => api.post("/notifications/read-all"))} size="sm" variant="secondary">
+                {t("notifications.markAllRead")}
+              </Button>
+            ) : null
+          }
+          title={t("notifications.unread", { count: state.unreadCount })}
         />
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <select className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))} value={filters.category}>
-              <option value="">All categories</option>
-              <option value="appointment">Appointment</option>
-              <option value="queue">Queue</option>
-              <option value="laboratory">Laboratory</option>
-              <option value="vaccination">Vaccination</option>
-              <option value="security">Security</option>
-            </select>
-            <select className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFilters((current) => ({ ...current, priority: event.target.value }))} value={filters.priority}>
-              <option value="">All priorities</option>
-              <option value="normal">Normal</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-            <Button onClick={async () => { await api.post("/notifications/read-all"); await loadNotifications(); }} size="md" type="button" variant="secondary">
-              {t("markAllRead")}
-            </Button>
+          <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+            <Select aria-label={t("notifications.category")} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))} value={filters.category}>
+              <option value="">{t("notifications.allCategories")}</option>
+              {CATEGORIES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`notifications.categories.${value}`)}
+                </option>
+              ))}
+            </Select>
+            <Select aria-label={t("notifications.priority")} onChange={(event) => setFilters((current) => ({ ...current, priority: event.target.value }))} value={filters.priority}>
+              <option value="">{t("notifications.allPriorities")}</option>
+              {PRIORITIES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`notifications.priorities.${value}`)}
+                </option>
+              ))}
+            </Select>
           </div>
 
-          {state.loading ? <p className="text-sm text-[var(--color-foreground-muted)]">Loading...</p> : null}
-          {state.error ? <p className="text-sm text-[var(--color-danger)]">{state.error}</p> : null}
+          {state.error ? <ErrorState description={state.error} onRetry={load} /> : null}
+          {state.loading && !state.items.length ? <LoadingBlock /> : null}
+          {!state.loading && !state.error && !state.items.length ? <EmptyState compact title={t("notifications.empty")} /> : null}
 
-          <div className="space-y-3">
+          <ul className="space-y-3">
             {state.items.map((item) => (
-              <div key={item._id} className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{item.title}</h3>
-                    <p className="mt-2 text-sm text-[var(--color-foreground-muted)]">{item.message}</p>
+              <li key={item._id} className={`rounded-xl border p-4 ${item.readAt ? "border-line" : "border-primary/40 bg-primary-soft/40"}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-fg">{item.title}</h3>
+                    {item.message ? <p className="mt-1 text-sm text-fg-secondary">{item.message}</p> : null}
+                    {item.createdAt ? <p className="mt-1 text-xs text-fg-muted">{formatDateTime(item.createdAt)}</p> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge tone={item.priority === "critical" ? "danger" : item.priority === "high" ? "warning" : "info"}>{item.priority}</Badge>
-                    <Badge tone={item.readAt ? "success" : "warning"}>{item.readAt ? "read" : "unread"}</Badge>
+                    {PRIORITY_TONE[item.priority] ? <Badge tone={PRIORITY_TONE[item.priority]}>{t(`notifications.priorities.${item.priority}`)}</Badge> : null}
+                    {!item.readAt ? <Badge tone="brand">{t("notifications.new")}</Badge> : null}
                   </div>
                 </div>
-                <div className="mt-4 flex gap-2">
-                  {!item.readAt ? (
-                    <Button onClick={async () => { await api.patch(`/notifications/${item._id}/read`); await loadNotifications(); }} size="sm" type="button">
-                      Mark read
-                    </Button>
-                  ) : null}
-                  {item.actionUrl ? (
-                    <a className="inline-flex items-center rounded-2xl border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)]" href={item.actionUrl}>
-                      Open
-                    </a>
-                  ) : null}
-                </div>
-              </div>
+                {!item.readAt || item.actionUrl ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {!item.readAt ? (
+                      <Button onClick={() => run(() => api.patch(`/notifications/${item._id}/read`))} size="sm" variant="secondary">
+                        {t("notifications.markRead")}
+                      </Button>
+                    ) : null}
+                    {item.actionUrl?.startsWith("/") ? (
+                      <Link to={item.actionUrl}>
+                        <Button asChild size="sm" variant="outline">
+                          {t("notifications.open")}
+                        </Button>
+                      </Link>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
             ))}
-            {!state.loading && !state.items.length ? <p className="text-sm text-[var(--color-foreground-muted)]">{t("notificationEmpty")}</p> : null}
-          </div>
+          </ul>
         </CardContent>
       </Card>
     </div>

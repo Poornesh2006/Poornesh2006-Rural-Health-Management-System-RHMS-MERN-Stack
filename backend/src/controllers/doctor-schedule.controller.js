@@ -18,3 +18,19 @@ export async function getAvailableSlots(request, response, next) {
     next(error);
   }
 }
+
+export async function getDoctorDay(request, response, next) {
+  try {
+    response.json(apiResponse("Doctor's day", await doctorScheduleService.getDay(request.query)));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listBookableDoctors(_request, response, next) {
+  try {
+    response.json(apiResponse("Doctors", await doctorScheduleService.listBookableDoctors()));
+  } catch (error) {
+    next(error);
+  }
+}

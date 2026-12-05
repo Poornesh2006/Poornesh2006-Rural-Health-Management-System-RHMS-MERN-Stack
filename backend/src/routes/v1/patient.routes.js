@@ -8,15 +8,81 @@ import {
   listPatients,
   updatePatient,
 } from "../../controllers/patient.controller.js";
-import { requireAuth } from "../../middlewares/auth.js";
+import {
+  createPatientAccount,
+  getPatientAccount,
+  resetPatientAccountPassword,
+  setPatientAccountActive,
+} from "../../controllers/patient-account.controller.js";
+import {
+  addMedication,
+  cancelNextVisit,
+  getCarePlan,
+  setNextVisit,
+  stopMedication,
+  updateMedication,
+} from "../../controllers/care-plan.controller.js";
+import {
+  deletePatientReport,
+  getPatientReportFile,
+  listPatientReports,
+  uploadPatientReport,
+} from "../../controllers/patient-report.controller.js";
+import {
+  addPatientReading,
+  getPatientHealth,
+  removePatientReading,
+  setHealthPlan,
+  stopHealthPlan,
+} from "../../controllers/health-tracking.controller.js";
+import { reportUpload } from "../../middlewares/report-upload.js";
+import { requireAuth, requireRoles, requireStaff } from "../../middlewares/auth.js";
+import { decidePatientFamilyLink, listPatientFamily } from "../../controllers/family.controller.js";
+import { PATIENT_ACCOUNT_MANAGERS, REPORT_UPLOADERS } from "../../constants/roles.js";
+import { CARE_PLAN_EDITORS } from "../../constants/care-plan.js";
 
 export const patientRouter = Router();
 
-patientRouter.use(requireAuth);
+patientRouter.use(requireAuth, requireStaff);
 patientRouter.get("/", listPatients);
 patientRouter.post("/duplicate-check", duplicatePatientCheck);
 patientRouter.post("/", createPatient);
 patientRouter.patch("/:patientId", updatePatient);
 patientRouter.post("/:patientId/archive", archivePatient);
 patientRouter.get("/:patientId/clinical-profile", getPatientClinicalProfile);
+
+// Uploaded reports (files in GridFS). Any staff can view; uploaders can add.
+patientRouter.get("/:patientId/reports", listPatientReports);
+patientRouter.post("/:patientId/reports", requireRoles(...REPORT_UPLOADERS), reportUpload, uploadPatientReport);
+patientRouter.get("/:patientId/reports/:reportId/file", getPatientReportFile);
+patientRouter.delete("/:patientId/reports/:reportId", requireRoles(...REPORT_UPLOADERS), deletePatientReport);
+// Health tracking: any staff can view and add a clinic reading; doctors set the home plan.
+patientRouter.get("/:patientId/health", getPatientHealth);
+patientRouter.post("/:patientId/health/readings", addPatientReading);
+patientRouter.delete("/:patientId/health/readings/:readingId", removePatientReading);
+patientRouter.put("/:patientId/health/plan", requireRoles(...CARE_PLAN_EDITORS), setHealthPlan);
+patientRouter.post("/:patientId/health/plan/stop", requireRoles(...CARE_PLAN_EDITORS), stopHealthPlan);
 patientRouter.get("/:patientId", getPatientById);
+
+// Family access (who looks after this patient / whom they look after).
+const canManageFamily = requireRoles(...PATIENT_ACCOUNT_MANAGERS);
+patientRouter.get("/:patientId/family", listPatientFamily);
+patientRouter.post("/:patientId/family/:linkId/approve", canManageFamily, decidePatientFamilyLink);
+patientRouter.post("/:patientId/family/:linkId/remove", canManageFamily, decidePatientFamilyLink);
+
+// Patient app login (create / reset temporary password / disable / enable).
+const canManageAccounts = requireRoles(...PATIENT_ACCOUNT_MANAGERS);
+patientRouter.get("/:patientId/account", getPatientAccount);
+patientRouter.post("/:patientId/account", canManageAccounts, createPatientAccount);
+patientRouter.post("/:patientId/account/reset-password", canManageAccounts, resetPatientAccountPassword);
+patientRouter.post("/:patientId/account/disable", canManageAccounts, setPatientAccountActive);
+patientRouter.post("/:patientId/account/enable", canManageAccounts, setPatientAccountActive);
+
+// Care plan: next visit + medicine courses. All staff can read; doctors/admins write.
+const canEditCarePlan = requireRoles(...CARE_PLAN_EDITORS);
+patientRouter.get("/:patientId/care-plan", getCarePlan);
+patientRouter.put("/:patientId/care-plan/next-visit", canEditCarePlan, setNextVisit);
+patientRouter.post("/:patientId/care-plan/next-visit/cancel", canEditCarePlan, cancelNextVisit);
+patientRouter.post("/:patientId/care-plan/medications", canEditCarePlan, addMedication);
+patientRouter.put("/:patientId/care-plan/medications/:medicationId", canEditCarePlan, updateMedication);
+patientRouter.post("/:patientId/care-plan/medications/:medicationId/stop", canEditCarePlan, stopMedication);

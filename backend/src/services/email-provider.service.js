@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 import { logger } from "../config/logger.js";
+import { outbox } from "./channels/outbox.js";
 
 let transport;
 
@@ -9,7 +10,8 @@ function getTransport() {
     return transport;
   }
 
-  transport = env.smtpHost
+  // Preview mode never sends real email, even if SMTP is configured.
+  transport = env.smtpHost && !env.emailPreviewMode
     ? nodemailer.createTransport({
         host: env.smtpHost,
         port: env.smtpPort,
@@ -25,10 +27,8 @@ function getTransport() {
 
 export const emailProviderService = {
   getStatus() {
-    return {
-      configured: Boolean(env.smtpHost) || env.emailPreviewMode,
-      previewMode: env.emailPreviewMode || !env.smtpHost,
-    };
+    const previewMode = env.emailPreviewMode || !env.smtpHost;
+    return { channel: "email", provider: previewMode ? "preview" : "smtp", configured: true, live: !previewMode, previewMode };
   },
 
   async send({ to, subject, html, text }) {
@@ -47,6 +47,10 @@ export const emailProviderService = {
       messageId: result.messageId,
       envelope: result.envelope,
     });
+
+    if (env.emailPreviewMode || !env.smtpHost) {
+      outbox.add({ channel: "email", provider: "preview", to, title: subject, body: text });
+    }
 
     return {
       providerMessageId: result.messageId || "",

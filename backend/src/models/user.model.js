@@ -32,7 +32,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       required: true,
-      enum: ["admin", "doctor", "receptionist", "pharmacist", "lab_technician", "health_worker"],
+      enum: ["admin", "doctor", "receptionist", "pharmacist", "lab_technician", "health_worker", "patient"],
       index: true,
     },
     avatarUrl: { type: String, default: "" },
@@ -63,6 +63,13 @@ const userSchema = new mongoose.Schema(
     resetPasswordTokenHash: { type: String, default: "" },
     resetPasswordExpiresAt: { type: Date, default: null },
     permissions: [{ type: String }],
+    // Patient app accounts: link to the clinical record. Patients sign in with
+    // their phone number or Patient ID; `email` holds an internal placeholder
+    // when the patient has no email (the field is unique and required).
+    patientRef: { type: mongoose.Schema.Types.ObjectId, ref: "Patient", default: null, index: true },
+    // Set for temporary passwords handed out by staff; cleared on first change.
+    mustChangePassword: { type: Boolean, default: false },
+    lastLoginAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

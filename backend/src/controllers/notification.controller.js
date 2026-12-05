@@ -48,6 +48,16 @@ export async function updateNotificationPreferences(request, response, next) {
   }
 }
 
+/** Public VAPID key the browser needs to turn on push notifications. */
+export async function getPushPublicKey(request, response, next) {
+  try {
+    const publicKey = pushProviderService.getPublicKey();
+    response.json(apiResponse("Push settings", { enabled: Boolean(publicKey), publicKey }));
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function createPushSubscription(request, response, next) {
   try {
     const result = await pushProviderService.subscribe(request.user.sub, request.body.subscription, request.get("user-agent"));
