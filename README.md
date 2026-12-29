@@ -65,28 +65,55 @@ See:
 - [docs/database-dictionary.md](docs/database-dictionary.md)
 - [docs/api-reference.md](docs/api-reference.md)
 
-## Quick Start
+## Quick Start (new computer)
 
-Backend:
+You need Node.js 22 and MongoDB 7+ running locally (or a MongoDB Atlas connection string).
 
-```powershell
-cd "backend"
-npm.cmd install
-npm.cmd run dev
-```
+1. Install everything (run in the project folder):
 
-Frontend:
+   ```powershell
+   npm install
+   ```
 
-```powershell
-cd "frontend"
-npm.cmd install
-npm.cmd run dev
-```
+2. Create `backend/.env` from the template, then edit it: set `MONGODB_URI` (for a local database `mongodb://localhost:27017/rhms`), `NODE_ENV=development`, the JWT secrets, and `SEED_STAFF_PASSWORD` / `SEED_PATIENT_PASSWORD`.
 
-Open:
+   ```powershell
+   Copy-Item backend/.env.example backend/.env
+   ```
 
-- Frontend: `http://localhost:5173/login`
-- Backend health: `http://localhost:5000/health`
+3. Create the collections and indexes:
+
+   ```powershell
+   npm run db:migrate
+   ```
+
+4. Fill the database with the clinic's starting data (fictional patients, staff, medicines, six weeks of visits):
+
+   ```powershell
+   npm run db:seed
+   ```
+
+5. Check everything is in place:
+
+   ```powershell
+   npm run db:check
+   ```
+
+6. Start the API and the web app (two terminals):
+
+   ```powershell
+   npm run dev:backend
+   ```
+
+   ```powershell
+   npm run dev:frontend
+   ```
+
+Open `http://localhost:5173/login`. Staff sign in with the emails listed in `backend/src/seed/catalogue.js` (for example the doctor account); patients sign in with their phone number. Passwords are the `SEED_*` values you put in `.env`.
+
+To start again from a clean clinic: `npm run db:seed -- --reset`.
+
+Database commands: `db:migrate`, `db:status`, `db:check`, `db:seed`, `db:docs` (root), and `db:rollback`, `db:new` (in `backend`). See [docs/DATABASE.md](docs/DATABASE.md) and [CLAUDE.md](CLAUDE.md).
 
 ## Environment Setup
 

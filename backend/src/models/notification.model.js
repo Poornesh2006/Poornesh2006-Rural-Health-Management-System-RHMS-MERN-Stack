@@ -35,6 +35,10 @@ const notificationSchema = new mongoose.Schema(
     },
     title: { type: String, required: true, trim: true },
     message: { type: String, required: true, trim: true },
+    // Translation key + values for staff alerts, so each reader sees their language.
+    titleKey: { type: String, default: "" },
+    messageKey: { type: String, default: "" },
+    vars: { type: mongoose.Schema.Types.Mixed, default: {} },
     priority: {
       type: String,
       enum: ["low", "normal", "high", "critical"],

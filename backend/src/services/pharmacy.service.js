@@ -49,7 +49,7 @@ export const pharmacyService = {
     const parsed = medicinePayloadSchema.parse(payload);
     const medicine = await pharmacyRepository.createMedicine({
       ...parsed,
-      medicineCode: generateMedicineCode(),
+      medicineCode: await generateMedicineCode(),
       createdBy: actor?.sub || null,
       updatedBy: actor?.sub || null,
     });
@@ -94,7 +94,7 @@ export const pharmacyService = {
     const parsed = supplierPayloadSchema.parse(payload);
     const supplier = await pharmacyRepository.createSupplier({
       ...parsed,
-      supplierCode: generateSupplierCode(),
+      supplierCode: await generateSupplierCode(),
     });
     await auditService.record({ actor, action: "supplier_created", resourceType: "supplier", resourceId: supplier.supplierCode });
     return supplier;
@@ -448,8 +448,9 @@ export const pharmacyService = {
       socketService.emit("analytics:pharmacy-updated", { scope: "dispensing" }, ["role:admin", "role:pharmacist", ...(prescription.doctorRef ? [`doctor:${prescription.doctorRef}`] : [])]);
 
       await notificationService.create({
-        title: prescription.status === "fully_dispensed" ? "Prescription completed" : "Prescription partially dispensed",
-        description: `${prescription.prescriptionNumber} for ${prescription.patientId}`,
+        titleKey: prescription.status === "fully_dispensed" ? "staffAlert.dispensed.title" : "staffAlert.partlyDispensed.title",
+        messageKey: "staffAlert.dispensed.message",
+        vars: { number: prescription.prescriptionNumber, patientId: prescription.patientId },
         audienceDoctorId: prescription.doctorRef ? String(prescription.doctorRef) : "",
         audienceRole: ROLES.PHARMACIST,
         entityType: "prescription",
@@ -487,8 +488,9 @@ export const pharmacyService = {
     });
     await prescription.save();
     await notificationService.create({
-      title: "Substitution approval required",
-      description: `${prescription.prescriptionNumber} needs doctor approval`,
+      titleKey: "staffAlert.substitution.title",
+      messageKey: "staffAlert.substitution.message",
+      vars: { number: prescription.prescriptionNumber },
       audienceDoctorId: prescription.doctorRef ? String(prescription.doctorRef) : "",
       entityType: "prescription",
       entityId: prescription.prescriptionNumber,
@@ -557,7 +559,7 @@ export const pharmacyService = {
       return null;
     }
 
-    const patient = await Patient.findById(visit.patientRef).session(session);
+    const patient = await Patient.findById(visit.patientRef).setOptions({ withDeleted: true }).session(session);
     if (!patient) {
       return null;
     }
@@ -594,7 +596,7 @@ export const pharmacyService = {
 
     const prescription = await Prescription.create([
       {
-        prescriptionNumber: generatePrescriptionNumber(),
+        prescriptionNumber: await generatePrescriptionNumber(),
         patientId: visit.patientId,
         patientRef: patient._id,
         visitRef: visit._id,

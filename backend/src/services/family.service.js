@@ -136,16 +136,7 @@ async function audit(actor, action, link, metadata = {}) {
 }
 
 async function createPatientRecord(data) {
-  // Patient IDs come from the clock; retry on the rare same-millisecond clash.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      return await Patient.create({ ...data, patientId: generatePatientId(), qrCodeValue: `rhms-card:${randomUUID()}` });
-    } catch (error) {
-      if (error?.code !== 11000 || attempt === 2) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    }
-  }
-  return null;
+  return Patient.create({ ...data, patientId: await generatePatientId(), qrCodeValue: `rhms-card:${randomUUID()}` });
 }
 
 export const familyService = {
@@ -169,7 +160,7 @@ export const familyService = {
   /** People who can see MY record, and requests waiting for my answer. */
   async listManagersOfMe(patient) {
     const links = await FamilyLink.find({ memberPatient: patient._id, status: { $in: ["pending", "active"] } }).sort({ createdAt: 1 }).lean();
-    const managers = await Patient.find({ _id: { $in: links.map((link) => link.managerPatient) } }, "fullName patientId").lean();
+    const managers = await Patient.find({ _id: { $in: links.map((link) => link.managerPatient) } }, "fullName patientId", { withDeleted: true }).lean();
     const byId = new Map(managers.map((manager) => [String(manager._id), manager]));
     return links.map((link) => ({
       linkId: String(link._id),

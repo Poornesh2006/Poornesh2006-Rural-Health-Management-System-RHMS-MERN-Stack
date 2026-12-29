@@ -18,3 +18,11 @@ export async function listPatientVisits(request, response, next) {
     next(error);
   }
 }
+
+export async function listVisits(request, response, next) {
+  try {
+    response.json(apiResponse("Visits", await visitService.listVisits(request.query)));
+  } catch (error) {
+    next(error);
+  }
+}

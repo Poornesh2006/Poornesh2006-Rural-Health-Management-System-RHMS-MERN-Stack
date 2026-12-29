@@ -30,7 +30,8 @@ export const referralService = {
     return Referral.find({
       $or: [{ sourceFacility: tenant.facilityId }, { destinationFacility: tenant.facilityId }],
     })
-      .populate("patient sourceFacility destinationFacility consent")
+      .populate({ path: "patient", options: { withDeleted: true } })
+      .populate("sourceFacility destinationFacility consent")
       .sort({ createdAt: -1 })
       .lean();
   },
@@ -57,7 +58,7 @@ export const referralService = {
     });
 
     const referral = await Referral.create({
-      referralNumber: generateAuditId("REF"),
+      referralNumber: await generateAuditId("REF"),
       patient: patient._id,
       sourceFacility: tenant.facilityId,
       sourceDoctor: actor.sub,
@@ -106,7 +107,7 @@ export const referralService = {
       throw error;
     }
 
-    const patient = await Patient.findById(referral.patient).lean();
+    const patient = await Patient.findById(referral.patient).setOptions({ withDeleted: true }).lean();
     return generateReferralPdfBuffer(referral, patient);
   },
 };

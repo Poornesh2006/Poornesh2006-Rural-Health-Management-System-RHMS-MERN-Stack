@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 import { FAMILY_LINK_STATUSES, FAMILY_RELATIONS } from "../constants/family.js";
 
 /*
@@ -32,5 +33,7 @@ familyLinkSchema.index(
   { managerUser: 1, memberPatient: 1 },
   { unique: true, partialFilterExpression: { status: { $in: ["pending", "active"] } } },
 );
+
+familyLinkSchema.plugin(softDeletePlugin);
 
 export const FamilyLink = mongoose.model("FamilyLink", familyLinkSchema);

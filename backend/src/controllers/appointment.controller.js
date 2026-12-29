@@ -72,3 +72,11 @@ export async function rescheduleAppointment(request, response, next) {
     next(error);
   }
 }
+
+export async function getAppointmentCalendar(request, response, next) {
+  try {
+    response.json(apiResponse("Appointment calendar", await appointmentService.calendar(request.query)));
+  } catch (error) {
+    next(error);
+  }
+}

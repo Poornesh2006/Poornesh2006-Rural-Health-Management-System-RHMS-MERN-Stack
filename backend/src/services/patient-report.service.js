@@ -160,8 +160,8 @@ export const patientReportService = {
     if (!REPORT_MANAGERS.includes(user.role) && String(report.uploadedBy) !== user.sub) {
       throw httpError(403, "Only a doctor, an admin or the person who uploaded it can delete this report");
     }
-    await PatientReport.deleteOne({ _id: report._id });
-    await bucket().delete(report.fileId).catch(() => {});
+    // Soft delete: the report and its file are kept (medical record) but hidden.
+    await PatientReport.softDeleteOne({ _id: report._id }, user.sub);
     await auditService.record({
       actor: user,
       action: "patient_report_deleted",

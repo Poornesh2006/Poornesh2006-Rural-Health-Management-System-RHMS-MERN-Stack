@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const referralSchema = new mongoose.Schema(
   {
@@ -30,5 +31,7 @@ const referralSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+referralSchema.plugin(softDeletePlugin);
 
 export const Referral = mongoose.model("Referral", referralSchema);

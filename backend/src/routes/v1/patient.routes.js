@@ -38,7 +38,7 @@ import {
 import { reportUpload } from "../../middlewares/report-upload.js";
 import { requireAuth, requireRoles, requireStaff } from "../../middlewares/auth.js";
 import { decidePatientFamilyLink, listPatientFamily } from "../../controllers/family.controller.js";
-import { PATIENT_ACCOUNT_MANAGERS, REPORT_UPLOADERS } from "../../constants/roles.js";
+import { PATIENT_ACCOUNT_MANAGERS, REPORT_UPLOADERS, ROLES } from "../../constants/roles.js";
 import { CARE_PLAN_EDITORS } from "../../constants/care-plan.js";
 
 export const patientRouter = Router();
@@ -48,7 +48,7 @@ patientRouter.get("/", listPatients);
 patientRouter.post("/duplicate-check", duplicatePatientCheck);
 patientRouter.post("/", createPatient);
 patientRouter.patch("/:patientId", updatePatient);
-patientRouter.post("/:patientId/archive", archivePatient);
+patientRouter.post("/:patientId/archive", requireRoles(ROLES.ADMIN), archivePatient);
 patientRouter.get("/:patientId/clinical-profile", getPatientClinicalProfile);
 
 // Uploaded reports (files in GridFS). Any staff can view; uploaders can add.

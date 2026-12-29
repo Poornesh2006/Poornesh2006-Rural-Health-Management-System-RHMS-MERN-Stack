@@ -156,7 +156,7 @@ export const analyticsService = {
     return {
       totals: {
         registrations: patients.length,
-        archived: await Patient.countDocuments({ status: "archived" }),
+        archived: await Patient.countDocuments({ deletedAt: { $ne: null } }),
         repeatVisitRate: allVisits.length ? Number((Object.keys(visitCountByPatient).length / allVisits.length).toFixed(2)) : 0,
         averageVisitsPerPatient: patients.length ? Number((allVisits.length / Math.max(patients.length, 1)).toFixed(2)) : 0,
         overdueFollowUps: await Visit.countDocuments({ followUpDate: { $lt: new Date() }, visitStatus: "follow_up_due" }),

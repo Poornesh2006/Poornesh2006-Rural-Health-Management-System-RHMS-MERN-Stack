@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { userSettingService } from "./user-setting.service.js";
 import jwt from "jsonwebtoken";
 import { createRequestId } from "../utils/request-context.js";
 import { User } from "../models/user.model.js";
@@ -145,6 +146,8 @@ export const authService = {
       accessToken,
       refreshToken,
       user: sanitizeUser(user),
+      // Saved display settings, so a new device opens in the person's theme.
+      displaySettings: await userSettingService.get(user._id),
     };
   },
 

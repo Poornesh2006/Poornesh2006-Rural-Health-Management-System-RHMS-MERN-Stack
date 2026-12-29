@@ -28,7 +28,7 @@ export const consultationService = {
 
     if (!existingVisit) {
       await Visit.create({
-        visitId: generateVisitId(),
+        visitId: await generateVisitId(),
         patientId: queueEntry.patientId,
         patientRef: queueEntry.patientRef,
         doctorRef: queueEntry.doctorRef,
@@ -75,7 +75,7 @@ export const consultationService = {
         visit = await Visit.create(
           [
             {
-              visitId: generateVisitId(),
+              visitId: await generateVisitId(),
               patientId: queueEntry.patientId,
               patientRef: queueEntry.patientRef,
               doctorRef: queueEntry.doctorRef,

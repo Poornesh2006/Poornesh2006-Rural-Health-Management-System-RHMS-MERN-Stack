@@ -6,12 +6,13 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "audit:synthetic-data": "node src/scripts/audit-synthetic-data.js",
-    "seed:reminders": "node src/scripts/seed-reminders.js",
-    "seed:dashboard": "node src/scripts/seed-doctor-dashboard.js",
-    "seed:reports": "node src/scripts/seed-reports.js",
-    "seed:family": "node src/scripts/seed-family.js",
-    "seed:health": "node src/scripts/seed-health.js",
+    "db:migrate": "migrate-mongo up",
+    "db:rollback": "migrate-mongo down",
+    "db:status": "migrate-mongo status",
+    "db:new": "migrate-mongo create",
+    "db:check": "node src/scripts/db-check.js",
+    "db:docs": "node src/scripts/db-docs.js",
+    "db:seed": "node src/scripts/seed.js",
     "bootstrap:admin": "node src/scripts/bootstrap-admin.js"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "luxon": "^3.7.2",
+    "migrate-mongo": "^14.0.7",
     "mongoose": "^8.16.1",
     "morgan": "^1.10.0",
     "multer": "^2.5.0",

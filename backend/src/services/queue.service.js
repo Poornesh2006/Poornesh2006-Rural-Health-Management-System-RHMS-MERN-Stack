@@ -33,6 +33,11 @@ export const queueService = {
     try {
       const appointmentDoc = appointment.toObject ? appointment : await Appointment.findById(appointment._id).session(session);
       const patientDoc = await Patient.findById(appointmentDoc.patientRef).session(session);
+      if (!patientDoc) {
+        const error = new Error("Patient not found");
+        error.statusCode = 404;
+        throw error;
+      }
 
       const queueDate = new Date();
       queueDate.setHours(0, 0, 0, 0);
@@ -117,8 +122,9 @@ export const queueService = {
       socketService.emit("analytics:queue-updated", { scope: "token_created" }, ["role:admin", "role:receptionist"]);
 
       await notificationService.create({
-        title: "Patient checked in",
-        description: `${created.displayToken} created for ${created.patientName}`,
+        titleKey: "staffAlert.checkedIn.title",
+        messageKey: "staffAlert.checkedIn.message",
+        vars: { token: created.displayToken, patient: created.patientName },
         audienceRole: "receptionist",
         audienceDoctorId: created.doctorRef ? String(created.doctorRef) : "",
         audienceDepartment: created.department,

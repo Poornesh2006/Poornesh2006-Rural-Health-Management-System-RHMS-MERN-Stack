@@ -1,3 +1,5 @@
+import { NotificationPreference } from "../models/notification-preference.model.js";
+import { translate } from "../utils/i18n.js";
 import { Notification } from "../models/notification.model.js";
 import { Patient } from "../models/patient.model.js";
 import { PushSubscription } from "../models/push-subscription.model.js";
@@ -115,16 +117,30 @@ async function sendChannel(notification, recipient, channel, preference) {
   return { channel: "in_app", status: "delivered", deliveredAt: new Date() };
 }
 
+/** Title and message in the reader's language when the notification has keys. */
+function localise(item, language) {
+  if (!item.titleKey) return item;
+  return {
+    ...item,
+    title: translate(language, item.titleKey, item.vars),
+    message: item.messageKey ? translate(language, item.messageKey, item.vars) : item.message,
+  };
+}
+
 export const notificationService = {
   async create(payload) {
     const normalizedPayload = {
-      notificationNumber: payload.notificationNumber || generateAuditId("NTF"),
+      notificationNumber: payload.notificationNumber || await generateAuditId("NTF"),
       recipientUser: payload.recipientUser || null,
       recipientPatient: payload.recipientPatient || null,
       recipientRole: payload.recipientRole || payload.audienceRole || "",
       category: payload.category || "system",
-      title: payload.title,
-      message: payload.message || payload.description,
+      // Staff alerts carry a translation key: stored in English, shown in the reader's language.
+      title: payload.titleKey ? translate("en", payload.titleKey, payload.vars) : payload.title,
+      message: payload.messageKey ? translate("en", payload.messageKey, payload.vars) : payload.message || payload.description,
+      titleKey: payload.titleKey || "",
+      messageKey: payload.messageKey || "",
+      vars: payload.vars || {},
       priority: payload.priority || mapLegacyPriority(payload.type),
       channels: payload.channels?.length ? payload.channels : ["in_app"],
       status: payload.scheduledFor ? "queued" : "sent",
@@ -208,6 +224,8 @@ export const notificationService = {
 
   async listForUser(user, filters) {
     const result = await notificationRepository.listForUser(user, filters);
+    const language = (await NotificationPreference.findOne({ user: user.sub }).select("preferredLanguage").lean())?.preferredLanguage || "en";
+    result.items = (result.items || []).map((item) => localise(item, language));
     const unreadCount = await notificationRepository.countUnread(user);
     return {
       ...result,

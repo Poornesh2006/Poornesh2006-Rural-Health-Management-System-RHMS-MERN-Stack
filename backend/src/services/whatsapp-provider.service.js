@@ -3,7 +3,7 @@ import { outbox, postJson, toE164India } from "./channels/outbox.js";
 
 /*
  * WhatsApp. Choose the provider with WHATSAPP_PROVIDER in .env (keys only in .env):
- *   mock    — default; messages go to the admin "Test outbox"
+ *   mock    — default; messages go to the admin "Message preview"
  *   twilio  — TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM (e.g. +14155238886)
  *   meta    — WhatsApp Cloud API: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, and an approved
  *             template WHATSAPP_TEMPLATE_NAME whose body has one variable {{1}} (the reminder text).
@@ -12,7 +12,7 @@ import { outbox, postJson, toE164India } from "./channels/outbox.js";
 
 const providers = {
   async mock({ phone, message, title }) {
-    outbox.add({ channel: "whatsapp", provider: "mock", to: phone, title, body: message });
+    await outbox.add({ channel: "whatsapp", provider: "preview", to: phone, title, body: message });
     return { providerMessageId: `mock-wa-${Date.now()}` };
   },
 

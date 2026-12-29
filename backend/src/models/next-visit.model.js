@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 /*
  * The follow-up visit a doctor asks the patient to come back for.
@@ -35,5 +36,7 @@ const nextVisitSchema = new mongoose.Schema(
 );
 
 nextVisitSchema.index({ patientRef: 1, status: 1, scheduledAt: -1 });
+
+nextVisitSchema.plugin(softDeletePlugin);
 
 export const NextVisit = mongoose.model("NextVisit", nextVisitSchema);

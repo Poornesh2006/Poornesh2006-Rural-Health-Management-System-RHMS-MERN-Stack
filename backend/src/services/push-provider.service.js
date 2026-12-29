@@ -102,7 +102,7 @@ export const pushProviderService = {
     });
 
     if (!getKeys()) {
-      outbox.add({ channel: "push", provider: "disabled", to: "device", title: notification.title, body: notification.message });
+      await outbox.add({ channel: "push", provider: "disabled", to: "device", title: notification.title, body: notification.message });
       return [];
     }
 

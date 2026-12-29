@@ -21,6 +21,19 @@ import { MAX_BOOKING_DAYS_AHEAD, clock, shortDay } from "../../utils/time-slots"
 /**
  * `refreshKey`: change it to reload the day (e.g. after a "just booked" clash).
  */
+/** "MBBS, MD · 12 years · Speaks Tamil, English" from the doctor's profile. */
+function doctorDetails(doctor, t) {
+  const profile = doctor.profile;
+  if (!profile) return "";
+  return [
+    profile.qualification,
+    profile.experienceYears ? t("doctorProfile.years", { count: profile.experienceYears }) : "",
+    profile.languages.length ? t("doctorProfile.speaks", { list: profile.languages.join(", ") }) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
   const { t } = useTranslation();
   const [doctors, setDoctors] = useState([]);
@@ -70,6 +83,7 @@ export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
         <p className="-mt-2 text-xs text-fg-muted">
           {doctor.workingDays.map(shortWeekday).join(", ")} · {doctor.hours}
           {doctor.room ? ` · ${doctor.room}` : ""}
+          {doctorDetails(doctor, t) ? <span className="block">{doctorDetails(doctor, t)}</span> : null}
         </p>
       ) : null}
 

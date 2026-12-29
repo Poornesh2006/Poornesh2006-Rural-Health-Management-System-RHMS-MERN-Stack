@@ -102,7 +102,7 @@ export function DeliveryChannelsCard({ refreshKey }) {
             <h3 className="text-sm font-semibold text-fg">{tr("remindersStaff.outboxCount", { count: data.outbox.length })}</h3>
             {data.outbox.length ? (
               <Button onClick={clearOutbox} size="sm" variant="ghost">
-                <FiTrash2 aria-hidden="true" size={14} /> Clear
+                <FiTrash2 aria-hidden="true" size={14} /> {tr("remindersStaff.clear")}
               </Button>
             ) : null}
           </div>

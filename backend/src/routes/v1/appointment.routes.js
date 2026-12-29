@@ -6,6 +6,7 @@ import {
   createAppointment,
   getAppointmentById,
   listAppointments,
+  getAppointmentCalendar,
   markMissedAppointment,
   rescheduleAppointment,
 } from "../../controllers/appointment.controller.js";
@@ -15,6 +16,7 @@ export const appointmentRouter = Router();
 
 appointmentRouter.use(requireAuth, requireStaff);
 appointmentRouter.get("/", listAppointments);
+appointmentRouter.get("/calendar", getAppointmentCalendar);
 appointmentRouter.post("/", createAppointment);
 appointmentRouter.get("/:appointmentId", getAppointmentById);
 appointmentRouter.post("/:appointmentId/confirm", confirmAppointment);

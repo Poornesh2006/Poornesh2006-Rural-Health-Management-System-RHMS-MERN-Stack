@@ -1,33 +1,35 @@
 /*
- * Simple in-memory fixed-window rate limiter (per user, else per IP).
- * Fine for a single server instance; use a shared store if you scale out.
+ * Fixed-window rate limiter (per user, else per IP). Counters are kept in the
+ * rate_limit_hits table, so limits survive restarts and are shared by every
+ * server. Rows remove themselves when their window ends (TTL index).
+ * If the database cannot be reached the request is allowed (fail open),
+ * so a database hiccup never locks everyone out of signing in.
  */
-const buckets = new Map();
-let lastSweep = Date.now();
-
-function sweep(now) {
-  // Remove counters from past windows once a minute so memory stays bounded.
-  if (now - lastSweep < 60 * 1000) return;
-  lastSweep = now;
-  for (const [key, entry] of buckets) {
-    if (entry.expiresAt <= now) buckets.delete(key);
-  }
-}
+import { RateLimitHit } from "../models/rate-limit-hit.model.js";
+import { logger } from "../config/logger.js";
 
 export function createRateLimiter({ name, limit, windowMs, message, key }) {
-  return function rateLimit(request, response, next) {
+  return async function rateLimit(request, response, next) {
     const now = Date.now();
-    sweep(now);
-
     const identifier = key?.(request) || request.user?.sub || request.ip || "anonymous";
     const windowStart = Math.floor(now / windowMs) * windowMs;
-    const bucketKey = `${name}:${identifier}:${windowStart}`;
-    const entry = buckets.get(bucketKey) || { count: 0, expiresAt: windowStart + windowMs };
-    entry.count += 1;
-    buckets.set(bucketKey, entry);
+    const expiresAt = windowStart + windowMs;
 
-    if (entry.count > limit) {
-      response.setHeader("Retry-After", Math.ceil((entry.expiresAt - now) / 1000));
+    let count = 0;
+    try {
+      const hit = await RateLimitHit.findOneAndUpdate(
+        { key: `${name}:${identifier}`, windowStart: new Date(windowStart) },
+        { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(expiresAt) } },
+        { new: true, upsert: true },
+      ).lean();
+      count = hit.count;
+    } catch (error) {
+      logger.warn({ name, message: error.message }, "Rate limit check skipped");
+      return next();
+    }
+
+    if (count > limit) {
+      response.setHeader("Retry-After", Math.ceil((expiresAt - now) / 1000));
       const error = new Error(message || "Too many requests. Please wait and try again.");
       error.statusCode = 429;
       return next(error);

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 import { DOSE_SLOT_KEYS, FOOD_TIMING, MEDICINE_FORMS } from "../constants/care-plan.js";
 
 /*
@@ -39,5 +40,7 @@ const medicationPlanSchema = new mongoose.Schema(
 );
 
 medicationPlanSchema.index({ patientRef: 1, status: 1, endDate: -1 });
+
+medicationPlanSchema.plugin(softDeletePlugin);
 
 export const MedicationPlan = mongoose.model("MedicationPlan", medicationPlanSchema);

@@ -8,7 +8,7 @@ export const outreachService = {
 
   async createCamp(payload, actor, tenant) {
     return OutreachCamp.create({
-      campNumber: generateAuditId("CMP"),
+      campNumber: await generateAuditId("CMP"),
       organization: tenant.organizationId,
       facility: tenant.facilityId,
       village: payload.village,

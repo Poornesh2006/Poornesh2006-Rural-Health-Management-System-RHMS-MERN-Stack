@@ -40,7 +40,7 @@ const rateLimitTestReminder = createRateLimiter({
   name: "test-reminder",
   limit: 5,
   windowMs: 60 * 60 * 1000,
-  message: "You can send 5 test reminders an hour. Please try again later.",
+  message: "You can check your reminders 5 times an hour. Please try again later.",
 });
 
 meRouter.use(requireAuth, requireRoles(ROLES.PATIENT), blockUntilPasswordChanged, resolvePatientContext);

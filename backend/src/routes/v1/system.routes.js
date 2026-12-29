@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   createBackup,
+  getClinicDetails,
   getSystemSettings,
   listBackups,
   requestRestore,
@@ -9,6 +10,9 @@ import {
 import { requireAuth, requireRoles, requireStaff } from "../../middlewares/auth.js";
 
 export const systemRouter = Router();
+
+// Clinic details: every signed-in person, patients included.
+systemRouter.get("/clinic", requireAuth, getClinicDetails);
 
 systemRouter.use(requireAuth, requireStaff);
 systemRouter.get("/settings", getSystemSettings);

@@ -54,7 +54,7 @@ async function resolveScope(user, query) {
 
 async function patientsById(refs) {
   const ids = [...new Set(refs.filter(Boolean).map(String))];
-  const patients = await Patient.find({ _id: { $in: ids } }, "patientId fullName phone age gender address.village").lean();
+  const patients = await Patient.find({ _id: { $in: ids } }, "patientId fullName phone age gender address.village", { withDeleted: true }).lean();
   return new Map(patients.map((patient) => [String(patient._id), patient]));
 }
 

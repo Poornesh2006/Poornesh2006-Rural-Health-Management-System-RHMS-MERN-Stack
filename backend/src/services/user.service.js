@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { User } from "../models/user.model.js";
 import { userRepository } from "../repositories/user.repository.js";
 import { createUserSchema, updateUserSchema } from "../validators/user.validator.js";
 
@@ -70,7 +71,7 @@ export const userService = {
     return sanitizeUser(user);
   },
 
-  async deleteUser(userId) {
+  async deleteUser(userId, actorId = null) {
     const user = await userRepository.findById(userId);
 
     if (!user) {
@@ -79,7 +80,13 @@ export const userService = {
       throw error;
     }
 
-    await user.deleteOne();
+    // Accounts are never erased: their name stays on the records they created.
+    // The account is switched off, signed out everywhere and hidden.
+    user.isActive = false;
+    user.refreshTokens = [];
+    user.activeSessions = [];
+    await user.save();
+    await User.softDeleteOne({ _id: user._id }, actorId);
     return { deleted: true };
   },
 

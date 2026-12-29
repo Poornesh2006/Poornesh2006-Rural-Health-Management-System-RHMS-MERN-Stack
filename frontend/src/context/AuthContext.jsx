@@ -80,10 +80,13 @@ export function AuthProvider({ children }) {
         setSessionExpired(false);
         try {
           const response = await api.post("/auth/login", payload);
-          const { accessToken, refreshToken, user: nextUser } = response.data.data;
+          const { accessToken, refreshToken, user: nextUser, displaySettings } = response.data.data;
           window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
           window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-          if (window.localStorage.getItem("rhms-welcome-enabled") !== "false" && !nextUser?.mustChangePassword) {
+          // The welcome screen follows the setting saved on the account.
+          const showWelcome = displaySettings ? displaySettings.showWelcome : window.localStorage.getItem("rhms-welcome-enabled") !== "false";
+          if (displaySettings) window.localStorage.setItem("rhms-welcome-enabled", String(displaySettings.showWelcome));
+          if (showWelcome && !nextUser?.mustChangePassword) {
             window.sessionStorage.setItem("rhms-show-welcome", "true");
           }
           saveUser(nextUser);

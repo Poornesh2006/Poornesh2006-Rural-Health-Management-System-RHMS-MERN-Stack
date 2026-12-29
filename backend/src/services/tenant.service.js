@@ -1,44 +1,48 @@
 import { Facility } from "../models/facility.model.js";
+import { env } from "../config/env.js";
 import { FeatureFlag } from "../models/feature-flag.model.js";
 import { Organization } from "../models/organization.model.js";
 import { User } from "../models/user.model.js";
 import { generateAuditId } from "../utils/id-generator.js";
 
-async function ensureDefaultOrganizationAndFacility() {
-  let organization = await Organization.findOne({ organizationCode: "ORG-DEFAULT" });
+/**
+ * The organisation and facility used when a record or user has none: the
+ * oldest active ones in the database (created by `npm run db:seed` or by
+ * `npm run bootstrap:admin`). Only on a completely empty database is one
+ * created, named from ORGANIZATION_NAME / FACILITY_NAME in .env.
+ */
+let cachedDefaults = null;
 
+async function ensureDefaultOrganizationAndFacility() {
+  if (cachedDefaults) return cachedDefaults;
+
+  let organization = await Organization.findOne({ activeStatus: { $ne: false } }).sort({ createdAt: 1 });
   if (!organization) {
     organization = await Organization.create({
-      organizationCode: "ORG-DEFAULT",
-      name: "Default Rural Health Organization",
+      organizationCode: "ORG-001",
+      name: env.organizationName,
       type: "government",
       defaultLanguage: "en",
-      timezone: "Asia/Kolkata",
-      featureFlags: {
-        multi_phc: false,
-      },
+      timezone: env.clinicTimezone,
     });
   }
 
-  let facility = await Facility.findOne({ facilityCode: "FAC-DEFAULT" });
-
+  let facility = await Facility.findOne({ organization: organization._id, activeStatus: { $ne: false } }).sort({ createdAt: 1 });
   if (!facility) {
     facility = await Facility.create({
-      facilityCode: "FAC-DEFAULT",
+      facilityCode: "FAC-001",
       organization: organization._id,
       facilityType: "PHC",
-      name: "Default Primary Health Centre",
-      shortName: "Default PHC",
-      address: {
-        district: "Default District",
-        state: "Tamil Nadu",
-      },
+      name: env.facilityName,
+      shortName: env.facilityName,
+      address: { state: "Tamil Nadu" },
       departments: ["General OP", "Pharmacy", "Laboratory", "Vaccination"],
       services: ["OP", "Lab", "Pharmacy", "Vaccination"],
     });
   }
 
-  return { organization, facility };
+  cachedDefaults = { organization, facility };
+  return cachedDefaults;
 }
 
 export const tenantService = {
@@ -153,7 +157,7 @@ export const tenantService = {
       if (!existing) {
         await FeatureFlag.create({
           key,
-          description: generateAuditId(`FLAG-${key.toUpperCase().slice(0, 4)}`),
+          description: await generateAuditId(`FLAG-${key.toUpperCase().slice(0, 4)}`),
           enabled,
         });
       }

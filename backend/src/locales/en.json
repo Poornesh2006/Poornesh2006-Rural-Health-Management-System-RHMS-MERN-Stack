@@ -42,8 +42,8 @@
       "message": "{{patientName}} ({{patientId}}) did not attend the follow-up visit planned for {{when}}{{reason}}."
     },
     "test": {
-      "title": "Test reminder",
-      "message": "This is a test. Your medicine and visit reminders will arrive like this."
+      "title": "Reminder check",
+      "message": "Your medicine and visit reminders will arrive like this."
     },
     "healthCheck": {
       "title": "Time to check your {{metric}}",
@@ -78,5 +78,50 @@
     "fasting": "before food",
     "after_meal": "after a meal",
     "random": "any time"
+  },
+  "staffAlert": {
+    "appointmentCreated": {
+      "title": "Appointment created",
+      "message": "{{number}} booked for {{patient}}"
+    },
+    "recollection": {
+      "title": "Sample recollection required",
+      "message": "{{number}} needs a new sample"
+    },
+    "criticalResult": {
+      "title": "Critical lab result",
+      "message": "{{number}} has a critical result"
+    },
+    "resultReady": {
+      "title": "Lab result completed",
+      "message": "{{number}} is ready for doctor review"
+    },
+    "dispensed": {
+      "title": "Prescription completed",
+      "message": "{{number}} for {{patientId}}"
+    },
+    "partlyDispensed": {
+      "title": "Prescription partly dispensed"
+    },
+    "substitution": {
+      "title": "Substitution approval required",
+      "message": "{{number}} needs doctor approval"
+    },
+    "checkedIn": {
+      "title": "Patient checked in",
+      "message": "Token {{token}} for {{patient}}"
+    },
+    "vaccinated": {
+      "title": "Vaccination given",
+      "message": "{{vaccine}} dose {{dose}} recorded for {{patientId}}"
+    },
+    "patientBooked": {
+      "title": "New booking from the patient app",
+      "message": "{{patient}} booked {{time}} on {{date}}: {{reason}}"
+    },
+    "patientCancelled": {
+      "title": "Appointment cancelled by patient",
+      "message": "{{patient}} cancelled {{time}} on {{date}}."
+    }
   }
 }

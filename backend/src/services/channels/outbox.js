@@ -1,12 +1,10 @@
 /*
- * Test outbox: the last messages "sent" by mock / preview providers
- * (SMS, WhatsApp, email, push without keys). Kept in memory only, so admins
- * can see exactly what a patient would receive before a real provider is
- * plugged in. Cleared when the server restarts. Contact details are masked.
+ * Message preview: the messages that preview providers (SMS, WhatsApp, email,
+ * push without keys) would have sent. Saved in the message_outbox table so
+ * admins can check them; contact details are masked before saving.
  */
-
-const MAX_ITEMS = 100;
-const items = [];
+import { MessageOutbox } from "../../models/message-outbox.model.js";
+import { logger } from "../../config/logger.js";
 
 /** "98765 00003" -> "••••••0003", "selvi@example.com" -> "s•••@example.com" */
 export function maskAddress(value = "") {
@@ -19,16 +17,31 @@ export function maskAddress(value = "") {
   return digits.length > 4 ? `••••••${digits.slice(-4)}` : "••••";
 }
 
+const toView = (row) => ({
+  id: String(row._id),
+  channel: row.channel,
+  provider: row.provider,
+  to: row.addressMasked,
+  title: row.title,
+  body: row.body,
+  at: row.createdAt,
+});
+
 export const outbox = {
-  add({ channel, provider, to, title = "", body = "" }) {
-    items.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, channel, provider, to: maskAddress(to), title, body, at: new Date() });
-    if (items.length > MAX_ITEMS) items.length = MAX_ITEMS;
+  /** Saves one previewed message. Never throws: a preview must not stop a reminder. */
+  async add({ channel, provider, to, title = "", body = "" }) {
+    try {
+      await MessageOutbox.create({ channel, provider, addressMasked: maskAddress(to), title, body });
+    } catch (error) {
+      logger.warn({ message: error.message }, "Could not save message preview");
+    }
   },
-  list(limit = 50) {
-    return items.slice(0, limit);
+  async list(limit = 50) {
+    const rows = await MessageOutbox.find().sort({ createdAt: -1 }).limit(limit).lean();
+    return rows.map(toView);
   },
-  clear() {
-    items.length = 0;
+  async clear() {
+    await MessageOutbox.deleteMany({});
   },
 };
 

@@ -118,7 +118,7 @@ export const laboratoryService = {
 
     const sample = await LabSample.create({
       labRequestRef: request._id,
-      sampleId: generateSampleId(),
+      sampleId: await generateSampleId(),
       specimenType: parsed.specimenType,
       collectionDate: request.sampleCollectedAt,
       collectedBy: actor?.sub || null,
@@ -154,8 +154,9 @@ export const laboratoryService = {
       metadata: { reason: parsed.rejectionReason },
     });
     await notificationService.create({
-      title: "Sample recollection required",
-      description: `${request.requestNumber} needs recollection`,
+      titleKey: "staffAlert.recollection.title",
+      messageKey: "staffAlert.recollection.message",
+      vars: { number: request.requestNumber },
       audienceRole: ROLES.LAB_TECHNICIAN,
       audienceDoctorId: request.doctorRef ? String(request.doctorRef) : "",
       entityType: "lab_request",
@@ -224,8 +225,9 @@ export const laboratoryService = {
 
     if (result.criticalFlag) {
       await notificationService.create({
-        title: "Critical lab result",
-        description: `${request.requestNumber} has a critical result`,
+        titleKey: "staffAlert.criticalResult.title",
+        messageKey: "staffAlert.criticalResult.message",
+        vars: { number: request.requestNumber },
         audienceDoctorId: request.doctorRef ? String(request.doctorRef) : "",
         audienceRole: ROLES.LAB_TECHNICIAN,
         entityType: "lab_result",
@@ -265,8 +267,9 @@ export const laboratoryService = {
     request.verifiedAt = new Date();
     await request.save();
     await notificationService.create({
-      title: "Lab result completed",
-      description: `${request.requestNumber} is ready for doctor review`,
+      titleKey: "staffAlert.resultReady.title",
+      messageKey: "staffAlert.resultReady.message",
+      vars: { number: request.requestNumber },
       audienceDoctorId: request.doctorRef ? String(request.doctorRef) : "",
       entityType: "lab_request",
       entityId: request.requestNumber,
@@ -329,7 +332,7 @@ export const laboratoryService = {
     if (!visit.labRequests?.length) {
       return [];
     }
-    const patient = await Patient.findById(visit.patientRef).session(session);
+    const patient = await Patient.findById(visit.patientRef).setOptions({ withDeleted: true }).session(session);
     if (!patient) {
       return [];
     }
@@ -358,7 +361,7 @@ export const laboratoryService = {
 
     const labRequest = await LabRequest.create([
       {
-        requestNumber: generateLabRequestNumber(),
+        requestNumber: await generateLabRequestNumber(),
         patientId: visit.patientId,
         patientRef: patient._id,
         visitRef: visit._id,

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const refreshTokenSchema = new mongoose.Schema(
   {
@@ -75,5 +76,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ fullName: "text", email: "text", phone: "text" });
+
+userSchema.plugin(softDeletePlugin);
 
 export const User = mongoose.model("User", userSchema);

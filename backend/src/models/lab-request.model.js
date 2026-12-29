@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const labRequestTestSchema = new mongoose.Schema(
   {
@@ -38,5 +39,7 @@ const labRequestSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+labRequestSchema.plugin(softDeletePlugin);
 
 export const LabRequest = mongoose.model("LabRequest", labRequestSchema);

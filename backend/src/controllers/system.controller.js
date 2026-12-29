@@ -1,3 +1,4 @@
+import { Facility } from "../models/facility.model.js";
 import { backupService } from "../services/backup.service.js";
 import { systemSettingService } from "../services/system-setting.service.js";
 import { apiResponse } from "../utils/api-response.js";
@@ -42,6 +43,35 @@ export async function requestRestore(request, response, next) {
   try {
     const restore = await backupService.requestRestore(request.params.backupId, request.user.sub);
     response.json(apiResponse("Restore request recorded successfully", restore));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** The clinic's own details for the About page (any signed-in person). */
+export async function getClinicDetails(_request, response, next) {
+  try {
+    const facilities = await Facility.find({ activeStatus: { $ne: false } })
+      .sort({ createdAt: 1 })
+      .select("name shortName facilityType address phone email workingHours departments services organization")
+      .populate("organization", "name")
+      .lean();
+    response.json(
+      apiResponse("Clinic details", {
+        organization: facilities[0]?.organization?.name || "",
+        facilities: facilities.map((facility) => ({
+          id: String(facility._id),
+          name: facility.name,
+          type: facility.facilityType,
+          address: [facility.address?.line1, facility.address?.village, facility.address?.block, facility.address?.district, facility.address?.state, facility.address?.pinCode].filter(Boolean).join(", "),
+          phone: facility.phone || "",
+          email: facility.email || "",
+          workingHours: facility.workingHours || "",
+          departments: facility.departments || [],
+          services: facility.services || [],
+        })),
+      }),
+    );
   } catch (error) {
     next(error);
   }

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const patientSchema = new mongoose.Schema(
   {
@@ -78,13 +79,14 @@ const patientSchema = new mongoose.Schema(
     },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, default: null },
     archivedAt: { type: Date, default: null },
-    deletedAt: { type: Date, default: null, index: true },
   },
   {
     timestamps: true,
   },
 );
 
+// Archiving a patient = soft delete: hidden everywhere, nothing erased.
+patientSchema.plugin(softDeletePlugin);
 patientSchema.index({ phone: 1, deletedAt: 1 });
 patientSchema.index({ createdAt: -1, deletedAt: 1 });
 patientSchema.index({ facilityRef: 1, createdAt: -1, deletedAt: 1 });

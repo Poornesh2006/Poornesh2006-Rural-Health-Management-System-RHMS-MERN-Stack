@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const householdMemberSchema = new mongoose.Schema(
   {
@@ -40,5 +41,7 @@ const householdSchema = new mongoose.Schema(
 );
 
 householdSchema.index({ householdId: "text", familyName: "text", village: "text", headOfHousehold: "text" });
+
+householdSchema.plugin(softDeletePlugin);
 
 export const Household = mongoose.model("Household", householdSchema);

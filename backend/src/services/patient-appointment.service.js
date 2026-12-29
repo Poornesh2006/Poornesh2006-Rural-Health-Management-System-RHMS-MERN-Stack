@@ -127,8 +127,9 @@ export const patientAppointmentService = {
       .create({
         recipientUser: doctor._id,
         category: "appointment",
-        title: "New booking from the patient app",
-        message: `${patient.fullName} booked ${appointment.startTime} on ${DateTime.fromISO(input.date).toFormat("dd LLL")}: ${input.reason}`,
+        titleKey: "staffAlert.patientBooked.title",
+        messageKey: "staffAlert.patientBooked.message",
+        vars: { patient: patient.fullName, time: appointment.startTime, date: DateTime.fromISO(input.date).toFormat("dd LLL"), reason: input.reason },
         relatedEntityType: "appointment",
         relatedEntityId: String(appointment._id),
         actionUrl: `/patients/${patient.patientId}`,
@@ -167,8 +168,9 @@ export const patientAppointmentService = {
         .create({
           recipientUser: appointment.doctorRef,
           category: "appointment",
-          title: "Appointment cancelled by patient",
-          message: `${patient.fullName} cancelled ${appointment.startTime} on ${DateTime.fromJSDate(appointment.appointmentDate, { zone: "utc" }).toFormat("dd LLL")}.`,
+          titleKey: "staffAlert.patientCancelled.title",
+          messageKey: "staffAlert.patientCancelled.message",
+          vars: { patient: patient.fullName, time: appointment.startTime, date: DateTime.fromJSDate(appointment.appointmentDate, { zone: "utc" }).toFormat("dd LLL") },
           relatedEntityType: "appointment",
           relatedEntityId: String(appointment._id),
         })

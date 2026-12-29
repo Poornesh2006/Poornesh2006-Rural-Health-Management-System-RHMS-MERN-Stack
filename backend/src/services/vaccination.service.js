@@ -45,7 +45,7 @@ export const vaccinationService = {
     const parsed = vaccinePayloadSchema.parse(payload);
     const vaccine = await vaccinationRepository.createVaccine({
       ...parsed,
-      vaccineCode: generateVaccineCode(),
+      vaccineCode: await generateVaccineCode(),
     });
     await auditService.record({ actor, action: "vaccine_created", resourceType: "vaccine", resourceId: vaccine.vaccineCode });
     return vaccine;
@@ -264,7 +264,7 @@ export const vaccinationService = {
           adverseEventNotes: parsed.adverseEventNotes,
           nextDoseDate,
           scheduleReference: schedule?._id || null,
-          certificateNumber: generateCertificateNumber(),
+          certificateNumber: await generateCertificateNumber(),
           notes: parsed.notes,
           village: patient.address?.village || "",
         },
@@ -288,8 +288,9 @@ export const vaccinationService = {
       await session.commitTransaction();
 
       await notificationService.create({
-        title: "Vaccination administered",
-        description: `${vaccine.vaccineName} dose ${record.doseNumber} recorded for ${patient.patientId}`,
+        titleKey: "staffAlert.vaccinated.title",
+        messageKey: "staffAlert.vaccinated.message",
+        vars: { vaccine: vaccine.vaccineName, dose: record.doseNumber, patientId: patient.patientId },
         audienceRole: ROLES.HEALTH_WORKER,
         entityType: "vaccination",
         entityId: record.certificateNumber,

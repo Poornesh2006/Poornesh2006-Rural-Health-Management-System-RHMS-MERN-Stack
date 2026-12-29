@@ -3,7 +3,7 @@ import { outbox, postJson, toE164India } from "./channels/outbox.js";
 
 /*
  * SMS. Choose the provider with SMS_PROVIDER in .env (keys only in .env):
- *   mock      — default; messages go to the admin "Test outbox", nothing is sent
+ *   mock      — default; messages go to the admin "Message preview", nothing is sent
  *   twilio    — TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER
  *   fast2sms  — SMS_API_KEY (Indian provider; DLT-registered templates may be required)
  * Adding another provider = one more function in `providers` below.
@@ -11,7 +11,7 @@ import { outbox, postJson, toE164India } from "./channels/outbox.js";
 
 const providers = {
   async mock({ phone, message, title }) {
-    outbox.add({ channel: "sms", provider: "mock", to: phone, title, body: message });
+    await outbox.add({ channel: "sms", provider: "preview", to: phone, title, body: message });
     return { providerMessageId: `mock-sms-${Date.now()}` };
   },
 

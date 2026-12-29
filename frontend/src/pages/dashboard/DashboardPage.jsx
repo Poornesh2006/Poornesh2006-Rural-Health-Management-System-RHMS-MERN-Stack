@@ -20,6 +20,7 @@ export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const [summary, setSummary] = useState({ metrics: [], recentActivities: [] });
   const locale = currentLocale();
+  const today = summary.today;
 
   const formattedDate = useMemo(
     () =>
@@ -84,23 +85,31 @@ export function DashboardPage() {
 
           <Card className="glass-panel border-white/14 bg-white/10 !text-white shadow-none">
             <CardContent className="mt-0 grid gap-4">
+              {/* Today's figures, straight from the dashboard summary. */}
               <div className="flex items-center justify-between rounded-xl bg-white/10 p-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.carePulse")}</p>
-                  <p className="ui-stat mt-2 text-3xl font-semibold text-white [text-shadow:0_0_12px_rgba(96,165,250,0.15)]">96%</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.hero.seenToday")}</p>
+                  <p className="ui-stat mt-2 text-3xl font-semibold text-white [text-shadow:0_0_12px_rgba(96,165,250,0.15)]">
+                    {today ? (today.appointments ? `${Math.round((today.seen / today.appointments) * 100)}%` : "—") : "…"}
+                  </p>
+                  <p className="mt-1 text-sm text-white/84">
+                    {today ? (today.appointments ? t("dashboard.hero.seenDetail", { seen: today.seen, total: today.appointments }) : t("dashboard.hero.noAppointments")) : ""}
+                  </p>
                 </div>
                 <FiActivity size={24} />
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
                 <div className="rounded-xl bg-white/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.queueReadiness")}</p>
-                  <p className="mt-2 text-lg font-semibold text-white">{t("dashboard.emergencyPathways")}</p>
-                </div>
-                <div className="rounded-xl bg-white/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.currentShift")}</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.hero.waitingNow")}</p>
                   <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-white">
                     <FiClock size={18} />
-                    {t("dashboard.frontDeskToConsultation")}
+                    {today ? t("dashboard.hero.waitingDetail", { waiting: today.waiting, consulting: today.inConsultation }) : "…"}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white/10 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.hero.needsAttention")}</p>
+                  <p className="mt-2 text-lg font-semibold text-white">
+                    {today ? t("dashboard.hero.attentionDetail", { prescriptions: today.pendingPrescriptions, stock: today.lowStock }) : "…"}
                   </p>
                 </div>
               </div>
@@ -123,7 +132,7 @@ export function DashboardPage() {
         <NotificationsSummary items={summary.recentNotifications} />
       </section>
 
-      <CareHighlights />
+      <CareHighlights signals={summary.clinicalSignals} />
       <QuickActions />
     </div>
   );

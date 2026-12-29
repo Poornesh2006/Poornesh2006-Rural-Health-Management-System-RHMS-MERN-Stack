@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Dialog } from "../../components/ui/Dialog";
+import { PatientQrCode } from "../../components/patients/PatientQrCode";
 import { Link, useLocation } from "react-router-dom";
 import { FiMapPin, FiSearch, FiX } from "react-icons/fi";
 import { GiPill } from "react-icons/gi";
@@ -37,6 +39,7 @@ export function PatientListPage() {
   const [data, setData] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
+  const [qrPatient, setQrPatient] = useState(null); // patient whose card QR is shown
 
   // Wait for typing to pause before searching.
   useEffect(() => {
@@ -94,6 +97,7 @@ export function PatientListPage() {
         status: patient.status,
         onMedicines: patient.hasActiveMedicines,
         risk: getRiskTone(patient.medicalFlags?.chronicDiseases || []),
+        qrCodeValue: patient.qrCodeValue,
       })),
     [data.items],
   );
@@ -140,16 +144,11 @@ export function PatientListPage() {
               {tr("patientsStaff.view")}
             </Button>
           </Link>
-          {/* TODO (Feature 3): replace the external QR service with a locally generated code. */}
-          <a
-            href={`https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(`rhms://patient/${row.patientId}`)}`}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <Button asChild size="sm" variant="ghost">
+          {row.qrCodeValue ? (
+            <Button onClick={() => setQrPatient(row)} size="sm" variant="ghost">
               {tr("patientsStaff.qr")}
             </Button>
-          </a>
+          ) : null}
         </div>
       ),
     },
@@ -175,7 +174,7 @@ export function PatientListPage() {
           action={
             hasFilters ? (
               <Button onClick={() => setFilters(EMPTY_FILTERS)} size="sm" variant="ghost">
-                <FiX aria-hidden="true" size={14} /> Clear filters
+                <FiX aria-hidden="true" size={14} /> {tr("visitHistory.clearFilters")}
               </Button>
             ) : null
           }
@@ -217,6 +216,17 @@ export function PatientListPage() {
         </CardContent>
       </Card>
       <FloatingActionButton label={tr("patientsStaff.addPatient")} to="/patients/register" />
+      <Dialog onClose={() => setQrPatient(null)} open={Boolean(qrPatient)} size="sm" title={qrPatient ? tr("patientsStaff.qrFor", { name: qrPatient.name }) : ""}>
+        {qrPatient ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <PatientQrCode label={tr("patientsStaff.qrFor", { name: qrPatient.name })} size={220} value={qrPatient.qrCodeValue} />
+            <p className="text-sm text-fg-muted">{qrPatient.patientId}</p>
+            <Button onClick={() => window.print()} size="sm" variant="secondary">
+              {tr("patientsStaff.printQr")}
+            </Button>
+          </div>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

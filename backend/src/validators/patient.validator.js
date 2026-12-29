@@ -35,8 +35,9 @@ export const createPatientSchema = z.object({
     .optional(),
   vitals: z
     .object({
-      heightCm: z.coerce.number().positive().optional(),
-      weightKg: z.coerce.number().positive().optional(),
+      // null clears a recorded value when editing.
+      heightCm: z.coerce.number().positive().nullish(),
+      weightKg: z.coerce.number().positive().nullish(),
     })
     .optional(),
   documents: z
@@ -48,7 +49,8 @@ export const createPatientSchema = z.object({
       }),
     )
     .optional(),
-  status: z.enum(["active", "archived", "inactive"]).optional(),
+  // Archiving has its own admin-only endpoint.
+  status: z.enum(["active", "inactive"]).optional(),
 });
 
 export const updatePatientSchema = createPatientSchema.partial();

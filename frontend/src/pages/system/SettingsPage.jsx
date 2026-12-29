@@ -5,6 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useConnectivity } from "../../context/ConnectivityContext";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useDisplaySettings } from "../../hooks/useDisplaySettings";
+import { DoctorProfileCard } from "../../components/settings/DoctorProfileCard";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -21,7 +23,8 @@ export function SettingsPage() {
   const [systemSettings, setSystemSettings] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [backups, setBackups] = useState([]);
-  const [welcomeEnabled, setWelcomeEnabled] = useState(() => window.localStorage.getItem("rhms-welcome-enabled") !== "false");
+  const display = useDisplaySettings();
+  const welcomeEnabled = display.settings?.showWelcome ?? true;
 
   async function loadData() {
     const [preferenceResponse, settingsResponse, sessionsResponse, backupsResponse] = await Promise.all([
@@ -59,6 +62,8 @@ export function SettingsPage() {
         title={t("common.settings")}
       />
 
+      {user?.role === "doctor" ? <DoctorProfileCard /> : null}
+
       <section className="grid gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader eyebrow={t("common.appearance")} title={t("common.welcomeExperience")} />
@@ -91,10 +96,7 @@ export function SettingsPage() {
               <span>{t("common.showWelcome")}</span>
               <input
                 checked={welcomeEnabled}
-                onChange={(event) => {
-                  setWelcomeEnabled(event.target.checked);
-                  window.localStorage.setItem("rhms-welcome-enabled", String(event.target.checked));
-                }}
+                onChange={(event) => display.save({ showWelcome: event.target.checked })}
                 type="checkbox"
               />
             </label>

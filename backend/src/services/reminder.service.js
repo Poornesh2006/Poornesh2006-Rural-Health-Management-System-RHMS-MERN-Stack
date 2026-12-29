@@ -64,7 +64,7 @@ async function createOnce(doc) {
 }
 
 async function patientSummaries(patientRefs) {
-  const patients = await Patient.find({ _id: { $in: patientRefs } }, "patientId fullName").lean();
+  const patients = await Patient.find({ _id: { $in: patientRefs } }, "patientId fullName", { withDeleted: true }).lean();
   return new Map(patients.map((patient) => [String(patient._id), patient]));
 }
 
@@ -306,6 +306,7 @@ async function housekeeping(asOf) {
 /** Returns a reason string if the reminder no longer makes sense, else null. */
 async function staleReason(reminder) {
   const { type, sourceRef, payload } = reminder;
+  if (!(await Patient.exists({ _id: reminder.patientRef }))) return "Patient record was archived";
   if (reminder.sourceType === "next_visit") {
     const visit = await NextVisit.findById(sourceRef, "status scheduledAt").lean();
     const expected = type === REMINDER_TYPES.MISSED_VISIT_PATIENT || type === REMINDER_TYPES.MISSED_VISIT_DOCTOR ? "missed" : "scheduled";
@@ -472,7 +473,7 @@ let running = false;
 function parseAsOf(asOf) {
   if (!asOf) return { moment: DateTime.now().setZone(CLINIC_TIMEZONE), simulated: false };
   if (!env.reminderTestMode) {
-    const error = new Error("Time travel is only available when reminder test mode is on");
+    const error = new Error("Time simulation is only available on development servers");
     error.statusCode = 403;
     throw error;
   }

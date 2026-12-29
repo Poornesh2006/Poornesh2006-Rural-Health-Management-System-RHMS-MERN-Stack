@@ -1,3 +1,4 @@
+import { userSettingService } from "../services/user-setting.service.js";
 import { z } from "zod";
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from "../constants/languages.js";
 import { authService } from "../services/auth.service.js";
@@ -132,6 +133,23 @@ export async function setMyLanguage(request, response, next) {
       .parse(request.body || {});
     await notificationPreferenceService.updateForUser(request.user.sub, { preferredLanguage: language, languageChosenAt: new Date() });
     response.json(apiResponse("Language saved", { language, chosen: true }));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Display settings (theme, motion, welcome screen, sidebar) for the signed-in person. */
+export async function getMyDisplaySettings(request, response, next) {
+  try {
+    response.json(apiResponse("Display settings", await userSettingService.get(request.user.sub)));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function setMyDisplaySettings(request, response, next) {
+  try {
+    response.json(apiResponse("Display settings saved", await userSettingService.update(request.user.sub, request.body)));
   } catch (error) {
     next(error);
   }

@@ -1,6 +1,8 @@
 import { Router } from "express";
 import {
   getMyLanguage,
+  getMyDisplaySettings,
+  setMyDisplaySettings,
   setMyLanguage,
   changePassword,
   forgotPassword,
@@ -38,6 +40,8 @@ authRouter.post("/reset-password", resetPassword);
 authRouter.get("/profile", requireAuth, getProfile);
 authRouter.get("/language", requireAuth, getMyLanguage);
 authRouter.put("/language", requireAuth, setMyLanguage);
+authRouter.get("/display-settings", requireAuth, getMyDisplaySettings);
+authRouter.put("/display-settings", requireAuth, setMyDisplaySettings);
 authRouter.post("/change-password", requireAuth, changePassword);
 authRouter.get("/sessions", requireAuth, listSessions);
 authRouter.delete("/sessions/:sessionId", requireAuth, revokeSession);

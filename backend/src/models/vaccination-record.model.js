@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const adverseEventSchema = new mongoose.Schema(
   {
@@ -39,5 +40,7 @@ const vaccinationRecordSchema = new mongoose.Schema(
 );
 
 vaccinationRecordSchema.index({ patientId: 1, vaccineRef: 1, doseNumber: 1 }, { unique: true });
+
+vaccinationRecordSchema.plugin(softDeletePlugin);
 
 export const VaccinationRecord = mongoose.model("VaccinationRecord", vaccinationRecordSchema);

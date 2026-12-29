@@ -268,7 +268,8 @@ export const healthTrackingService = {
     const reading = await HealthReading.findOne({ _id: readingId, patientRef: patient._id }).lean();
     if (!reading) throw httpError(404, "Reading not found");
     if (!toReadingView(reading, user).canDelete) throw httpError(403, "You can only remove readings you entered");
-    await HealthReading.deleteOne({ _id: reading._id });
+    // Soft delete: the reading is hidden but kept (medical record).
+    await HealthReading.softDeleteOne({ _id: reading._id }, user.sub);
     await auditService.record({
       actor: user,
       action: "health_reading_removed",

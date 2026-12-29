@@ -39,11 +39,9 @@ import { ReferralsPage } from "./pages/system/ReferralsPage";
 import { SettingsPage } from "./pages/system/SettingsPage";
 import { NotFoundPage, AccessDeniedPage, LoadingPage } from "./pages/system/StatusPages";
 import { PharmacyPage } from "./pages/pharmacy/PharmacyPage";
-import {
-  CalendarPage,
-  RegisterPatientPage,
-  VisitHistoryPage,
-} from "./pages/modules/ModulePages";
+import { CalendarPage } from "./pages/appointments/CalendarPage";
+import { RegisterPatientPage } from "./pages/patients/RegisterPatientPage";
+import { VisitHistoryPage } from "./pages/visits/VisitHistoryPage";
 import { PatientListPage } from "./pages/patients/PatientListPage";
 import { PatientDetailsPage } from "./pages/patients/PatientDetailsPage";
 import { ReportsPage } from "./pages/reports/ReportsPage";

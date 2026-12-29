@@ -50,7 +50,7 @@ export const patientService = {
 
   async createPatient(payload, actor, tenant) {
     const parsedPayload = createPatientSchema.parse(payload);
-    const patientId = generatePatientId();
+    const patientId = await generatePatientId();
     const fullName = `${parsedPayload.firstName} ${parsedPayload.lastName}`.trim();
     const heightCm = parsedPayload.vitals?.heightCm;
     const weightKg = parsedPayload.vitals?.weightKg;
@@ -96,6 +96,9 @@ export const patientService = {
       throw error;
     }
 
+    const hadDateOfBirth = Boolean(patient.dateOfBirth);
+    // Merge with what is recorded, so sending only a height keeps the weight.
+    const vitals = { ...patient.toObject().vitals, ...parsedPayload.vitals };
     Object.assign(patient, parsedPayload);
 
     if (parsedPayload.firstName || parsedPayload.lastName) {
@@ -104,34 +107,26 @@ export const patientService = {
 
     if (parsedPayload.dateOfBirth) {
       patient.age = calculateAge(parsedPayload.dateOfBirth);
+    } else if (parsedPayload.dateOfBirth === "" && hadDateOfBirth) {
+      patient.age = null;
     }
 
-    const heightCm = parsedPayload.vitals?.heightCm || patient.vitals?.heightCm;
-    const weightKg = parsedPayload.vitals?.weightKg || patient.vitals?.weightKg;
-    patient.vitals = {
-      ...patient.vitals,
-      ...parsedPayload.vitals,
-      bmi: calculateBmi(heightCm, weightKg),
-    };
+    patient.vitals = { ...vitals, bmi: calculateBmi(vitals.heightCm, vitals.weightKg) };
     patient.updatedBy = actor?.sub || null;
     await patient.save();
     return patient.toObject();
   },
 
   async archivePatient(patientId, actor, tenant) {
-    const patient = await patientRepository.findDocumentByPatientId(patientId, tenant);
+    const result = await patientRepository.softDelete(patientId, actor?.sub, tenant);
 
-    if (!patient) {
+    if (!result.modifiedCount) {
       const error = new Error("Patient not found");
       error.statusCode = 404;
       throw error;
     }
 
-    patient.status = "archived";
-    patient.archivedAt = new Date();
-    patient.updatedBy = actor?.sub || null;
-    await patient.save();
-    return patient.toObject();
+    return { patientId };
   },
 
   async getClinicalProfile(patientId, tenant) {

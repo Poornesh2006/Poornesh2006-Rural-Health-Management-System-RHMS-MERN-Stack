@@ -49,7 +49,7 @@ export const emailProviderService = {
     });
 
     if (env.emailPreviewMode || !env.smtpHost) {
-      outbox.add({ channel: "email", provider: "preview", to, title: subject, body: text });
+      await outbox.add({ channel: "email", provider: "preview", to, title: subject, body: text });
     }
 
     return {

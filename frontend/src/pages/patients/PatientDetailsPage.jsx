@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { PatientQrCode } from "../../components/patients/PatientQrCode";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Breadcrumbs } from "../../components/ui/Breadcrumbs";
@@ -7,6 +8,10 @@ import { Tabs } from "../../components/ui/Tabs";
 import { ErrorState } from "../../components/ui/EmptyState";
 import { LoadingBlock } from "../../components/ui/Spinner";
 import { PatientAppAccessCard } from "../../components/patients/PatientAppAccessCard";
+import { EditPatientDialog } from "../../components/patients/EditPatientDialog";
+import { Button } from "../../components/ui/Button";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { FamilyAccessCard } from "../../components/patients/FamilyAccessCard";
 import { CarePlanCard } from "../../components/care-plan/CarePlanCard";
 import {
@@ -46,11 +51,16 @@ export function PatientDetailsPage() {
   const location = useLocation();
   const { patientId } = useParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = TABS.some((tab) => tab.value === searchParams.get("tab")) ? searchParams.get("tab") : "overview";
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [archiving, setArchiving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +83,24 @@ export function PatientDetailsPage() {
 
   const patient = profile?.patient;
 
+  async function archivePatient() {
+    const confirmed = await confirm({
+      title: tr("patientsStaff.archiveTitle"),
+      message: tr("patientsStaff.archiveMessage", { name: patient.fullName }),
+      confirmLabel: tr("patientsStaff.archivePatient"),
+    });
+    if (!confirmed) return;
+    setArchiving(true);
+    try {
+      await api.post(`/patients/${patient.patientId}/archive`);
+      toast.success(tr("patientsStaff.patientArchived"));
+      navigate("/patients", { replace: true });
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+      setArchiving(false);
+    }
+  }
+
   if (loading) return <LoadingBlock label={tr("patientsStaff.loadingPatient")} />;
   if (!patient) {
     return <ErrorState description={tr("patientsStaff.weCouldNotLoad")} onRetry={() => setReloadKey((key) => key + 1)} title={tr("patientsStaff.patientNotAvailable")} />;
@@ -84,7 +112,27 @@ export function PatientDetailsPage() {
   return (
     <div className="space-y-6">
       <Breadcrumbs items={getBreadcrumbs(location.pathname)} />
-      <ProfileHeader patient={patient} />
+      <ProfileHeader
+        actions={
+          <>
+            <Button onClick={() => setEditing(true)} size="sm" variant="secondary">
+              {tr("patientsStaff.editDetails")}
+            </Button>
+            {user?.role === "admin" ? (
+              <Button loading={archiving} onClick={archivePatient} size="sm" variant="danger">
+                {tr("patientsStaff.archivePatient")}
+              </Button>
+            ) : null}
+          </>
+        }
+        patient={patient}
+      />
+      <EditPatientDialog
+        onClose={() => setEditing(false)}
+        onSaved={(saved) => setProfile((current) => ({ ...current, patient: saved }))}
+        open={editing}
+        patient={patient}
+      />
 
       <Tabs ariaLabel={tr("patientsStaff.patientRecordSections")} items={TABS.map((tab) => ({ ...tab, count: counts[tab.value] || undefined }))} onChange={setTab} value={activeTab} />
 
@@ -108,13 +156,7 @@ export function PatientDetailsPage() {
                   <span className="text-fg-muted">{tr("patientsStaff.recordUpdated")} </span>
                   <span className="font-medium text-fg">{new Date(patient.updatedAt).toLocaleDateString(currentLocale())}</span>
                 </p>
-                {patient.qrCodeValue ? (
-                  <img
-                    alt={tr("patientsStaff.qrFor", { name: patient.fullName })}
-                    className="h-28 w-28 rounded-xl border border-line bg-white p-2"
-                    src={`https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(patient.qrCodeValue)}`}
-                  />
-                ) : null}
+                <PatientQrCode className="h-28 w-28" label={tr("patientsStaff.qrFor", { name: patient.fullName })} value={patient.qrCodeValue} />
               </CardContent>
             </Card>
           }

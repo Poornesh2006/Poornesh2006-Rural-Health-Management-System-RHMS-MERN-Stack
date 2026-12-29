@@ -8,6 +8,7 @@ import { MobileTabBar } from "../components/nav/MobileTabBar";
 import { Sidebar } from "../components/nav/Sidebar";
 import { useAuth } from "../context/AuthContext";
 import { useAccountLanguageSync } from "../hooks/useLanguage";
+import { DisplaySettingsProvider, SIDEBAR_CACHE_KEY, useAccountDisplaySync } from "../hooks/useDisplaySettings";
 import { FamilyProvider, useFamily } from "../context/FamilyContext";
 import { ViewingBanner } from "../components/family/FamilySwitcher";
 
@@ -49,7 +50,8 @@ export function AppShell() {
   const location = useLocation();
   const reduceMotion = useReducedMotion();
   useAccountLanguageSync(); // use the language saved on the account
-  const [isCompact, setIsCompact] = useState(() => window.localStorage.getItem("rhms-sidebar-compact") === "true");
+  const display = useAccountDisplaySync(); // theme, motion, welcome, sidebar saved on the account
+  const [isCompact, setIsCompact] = useState(() => window.localStorage.getItem(SIDEBAR_CACHE_KEY) === "true");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(() => window.sessionStorage.getItem("rhms-show-welcome") === "true");
   const [messageIndex, setMessageIndex] = useState(0);
@@ -60,9 +62,11 @@ export function AppShell() {
     [t],
   );
 
+  // Use the account's sidebar size once it has loaded.
+  const savedCompact = display.settings?.sidebarCompact;
   useEffect(() => {
-    window.localStorage.setItem("rhms-sidebar-compact", String(isCompact));
-  }, [isCompact]);
+    if (savedCompact !== undefined) setIsCompact(savedCompact);
+  }, [savedCompact]);
 
   useEffect(() => {
     document.documentElement.dataset.lang = i18n.language;
@@ -122,6 +126,7 @@ export function AppShell() {
   const facilityName = user?.tenant?.facilityName || user?.primaryFacility?.name || "";
 
   return (
+    <DisplaySettingsProvider value={display}>
     <FamilyProvider>
       <div className="min-h-screen bg-canvas md:flex">
         <a
@@ -139,7 +144,11 @@ export function AppShell() {
           isCompact={isCompact}
           isMobileOpen={isMobileOpen}
           onCloseMobile={() => setIsMobileOpen(false)}
-          onToggleCompact={() => setIsCompact((current) => !current)}
+          onToggleCompact={() => {
+            const next = !isCompact;
+            setIsCompact(next);
+            display.save({ sidebarCompact: next });
+          }}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -176,5 +185,6 @@ export function AppShell() {
         </AnimatePresence>
       </div>
     </FamilyProvider>
+    </DisplaySettingsProvider>
   );
 }
