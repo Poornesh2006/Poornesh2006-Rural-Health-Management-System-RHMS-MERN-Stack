@@ -79,14 +79,13 @@ export function Header({ onOpenMobileNav }) {
         {/* Search trigger — looks like a field on desktop, an icon on phones */}
         <button
           aria-keyshortcuts="Control+K"
-          aria-label={searchLabel}
           className="hidden h-10 w-full min-w-0 max-w-md items-center gap-2 rounded-lg border border-line-strong bg-surface-muted px-3 text-left text-sm text-fg-muted transition-colors hover:border-primary sm:flex"
           onClick={() => setSearchOpen(true)}
           type="button"
         >
           <FiSearch aria-hidden="true" size={16} />
           <span className="flex-1 truncate">{searchLabel}</span>
-          <kbd className="hidden rounded border border-line bg-surface px-1.5 text-xs text-fg-muted lg:inline">Ctrl K</kbd>
+          <kbd aria-hidden="true" className="hidden rounded border border-line bg-surface px-1.5 text-xs text-fg-muted lg:inline">Ctrl K</kbd>
         </button>
         <button aria-label={t("common.search")} className={`${iconButton} sm:hidden`} onClick={() => setSearchOpen(true)} type="button">
           <FiSearch size={20} />
@@ -118,7 +117,7 @@ export function Header({ onOpenMobileNav }) {
             >
               <FiBell size={20} />
               {unreadCount ? (
-                <span className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-white">
+                <span aria-hidden="true" className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-white">
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               ) : null}
@@ -134,7 +133,7 @@ export function Header({ onOpenMobileNav }) {
             <button
               aria-expanded={openMenu === "profile"}
               aria-haspopup="menu"
-              aria-label={`${user?.fullName || ""} — ${roleLabel}`}
+              aria-label={`${user?.fullName || ""} ${roleLabel}`}
               className="flex h-10 items-center gap-2 rounded-lg px-1 hover:bg-surface-hover sm:px-2"
               onClick={() => setOpenMenu((current) => (current === "profile" ? null : "profile"))}
               type="button"

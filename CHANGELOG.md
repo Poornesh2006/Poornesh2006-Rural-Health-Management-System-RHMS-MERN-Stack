@@ -1,9 +1,20 @@
 # Changelog
 
+## v2.0.0 - 2026-12-30
+
+- Every screen uses the database, with migrations and a realistic starting data set
+- Automatic email, SMS, WhatsApp, in-app and phone messages, with a Message Center and announcements
+- Sign-up and sign-in with one-time codes
+- Front desk check-in with QR cards, waiting-room screen, consultation desk, billing with receipts and UPI
+- Medical timeline, visit feedback, clinic overview, archive and restore
+- New design with dark mode, public pages, installable app, checks on phones, tablets and computers
+- Reports, prescriptions, receipts and referral letters as clean PDFs
+- All packages updated; no known security problems
+- Hosting on Render with checks on every push
+
 ## v1.0.0-rc.1 - 2026-08-05
 
 - Consolidated RHMS into a presentation-ready academic release
-- Added demo-mode UI banner and presentation dashboard
 - Added about-project page and showcase navigation
 - Added documentation pack for report, viva, demo, API, database, and submission references
 - Added release notes and version metadata

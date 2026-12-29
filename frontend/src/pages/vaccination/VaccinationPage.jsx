@@ -91,7 +91,7 @@ function VaccinationWorkspace({ vaccines, schedules, onUpdated }) {
         <CardContent className="space-y-4">
           <PatientIdField onChange={(patientId) => setForm((current) => ({ ...current, patientId }))} value={form.patientId} />
           <div className="rounded-xl border border-[var(--color-border)] p-4">
-            <h4 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.dueVaccines")}</h4>
+            <h3 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.dueVaccines")}</h3>
             <div className="mt-3 space-y-2">
               {due.map((item) => (
                 <div key={`${item.scheduleId}-${item.doseNumber}`} className="rounded-2xl border border-[var(--color-border)] p-3">
@@ -104,7 +104,7 @@ function VaccinationWorkspace({ vaccines, schedules, onUpdated }) {
             </div>
           </div>
           <div className="rounded-xl border border-[var(--color-border)] p-4">
-            <h4 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.recentHistory")}</h4>
+            <h3 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.recentHistory")}</h3>
             <div className="mt-3 space-y-2">
               {history.map((record) => (
                 <div key={record._id} className="rounded-2xl border border-[var(--color-border)] p-3">

@@ -74,7 +74,7 @@ export function CareHighlights({ signals }) {
                 </span>
                 <Badge tone={item.tone}>{item.badge}</Badge>
               </div>
-              <h4 className="mt-4 text-lg font-semibold text-[var(--color-foreground)]">{item.title}</h4>
+              <h3 className="mt-4 text-lg font-semibold text-[var(--color-foreground)]">{item.title}</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--color-foreground-muted)]">{item.detail}</p>
             </div>
           );

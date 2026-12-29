@@ -38,7 +38,7 @@ export function AuthLayout({ title, description, error, footer, children }) {
             {children}
           </div>
           {footer ? <div className="mt-5 text-center text-sm text-fg-secondary">{footer}</div> : null}
-          <p className="mt-6 flex justify-center gap-4 text-sm text-fg-muted">
+          <p className="mt-6 flex justify-center gap-4 text-sm text-fg-secondary">
             <Link className="inline-flex min-h-11 items-center hover:text-fg hover:underline" to="/privacy">
               {t("site.privacy")}
             </Link>

@@ -193,7 +193,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
             <div key={`${prescription._id}-${index}`} className="rounded-xl border border-[var(--color-border)] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h4 className="font-semibold text-[var(--color-foreground)]">{item.name}</h4>
+                  <h3 className="font-semibold text-[var(--color-foreground)]">{item.name}</h3>
                   <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">
                     {item.strength || tr("pharmacyPage.strengthPending")} • {tr("pharmacyPage.quantityLeft", { quantity: item.quantity, left: Math.max(item.quantity - (item.dispensedQuantity || 0), 0) })}
                   </p>
@@ -360,7 +360,7 @@ export function PharmacyPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">{prescription.prescriptionNumber}</p>
-                      <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{prescription.patientName || prescription.patientId}</h4>
+                      <h3 className="mt-1 font-semibold text-[var(--color-foreground)]">{prescription.patientName || prescription.patientId}</h3>
                       <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{prescription.doctorName || tr("pharmacyPage.doctorAssigned")}</p>
                     </div>
                     <Badge tone={prescription.status === "partially_dispensed" ? "warning" : "info"}>{codeLabel(prescription.status)}</Badge>

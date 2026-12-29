@@ -112,7 +112,7 @@ export function SignUpPage() {
   if (loading || (data && !codes.sms && !codes.email)) {
     return (
       <AuthLayout footer={footer} title={t("signup.title")}>
-        {loading ? <LoadingBlock label={t("common.loading")} /> : <p className="text-fg-secondary">{t("signup.closed", { phone: data.clinic.contactPhone })}</p>}
+        {loading ? <div className="flex min-h-[46rem] items-center justify-center"><LoadingBlock label={t("common.loading")} /></div> : <p className="text-fg-secondary">{t("signup.closed", { phone: data.clinic.contactPhone })}</p>}
       </AuthLayout>
     );
   }

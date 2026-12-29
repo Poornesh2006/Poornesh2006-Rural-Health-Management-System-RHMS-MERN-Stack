@@ -231,7 +231,7 @@ export function LaboratoryPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">{request.requestNumber}</p>
-                      <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{request.patientName || request.patientId}</h4>
+                      <h3 className="mt-1 font-semibold text-[var(--color-foreground)]">{request.patientName || request.patientId}</h3>
                       <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{request.tests?.map((test) => test.testName).join(", ")}</p>
                     </div>
                     <Badge tone={request.priority === "emergency" ? "danger" : request.priority === "urgent" ? "warning" : "info"}>

@@ -22,7 +22,7 @@ export function NotificationsSummary({ items = [] }) {
         {items.length ? items.map((item) => (
           <div key={item.id} className="rounded-xl border border-[var(--color-border)] p-4">
             <div className="flex items-center justify-between gap-3">
-              <h4 className="font-semibold text-[var(--color-foreground)]">{item.title}</h4>
+              <h3 className="font-semibold text-[var(--color-foreground)]">{item.title}</h3>
               <Badge tone={item.tone}>{codeLabel(item.tone)}</Badge>
             </div>
             <p className="mt-2 text-sm text-[var(--color-foreground-muted)]">{item.description}</p>

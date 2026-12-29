@@ -93,6 +93,7 @@ test("front desk gives a token, the doctor prescribes, the pharmacy sees it, the
   await doctor.getByLabel("Medicine name").fill("Paracetamol");
   await doctor.getByLabel("Days").fill("3");
   await doctor.getByLabel("Add a lab test").selectOption({ index: 1 });
+  if (process.env.E2E_SCREENSHOTS) await doctor.screenshot({ path: `../docs/screenshots/${info.project.name === "flows" ? "laptop-chrome" : "iphone-15-pro"}/doctor-consultation.jpg`, type: "jpeg", quality: 80 });
   await doctor.getByRole("button", { name: "Finish visit" }).click();
   await expect(doctor.getByText(/visit is finished/)).toBeVisible();
   const download = doctor.waitForEvent("download");
