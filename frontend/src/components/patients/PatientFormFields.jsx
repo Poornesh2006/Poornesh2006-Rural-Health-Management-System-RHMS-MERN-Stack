@@ -1,4 +1,4 @@
-import { Input } from "../ui/Input";
+import { Input, Select } from "../ui/Input";
 import { tr } from "../../i18n";
 
 /*
@@ -6,7 +6,7 @@ import { tr } from "../../i18n";
  * with helpers to turn a patient record into form values and back.
  */
 
-const TEXT_FIELDS = ["firstName", "lastName", "gender", "phone", "bloodGroup", "guardianName", "emergencyContact", "occupation", "insurance", "disability"];
+const TEXT_FIELDS = ["firstName", "lastName", "gender", "phone", "bloodGroup", "guardianName", "emergencyContact", "emergencyContactName", "emergencyContactRelation", "occupation", "insurance", "disability"];
 const ADDRESS_FIELDS = ["village", "district", "state", "pinCode"];
 const LIST_FIELDS = ["medicalHistory", "chronicDiseases", "allergies", "currentMedications"];
 const VITAL_FIELDS = ["heightCm", "weightKg"];
@@ -66,18 +66,11 @@ export function PatientFormFields({ form, onChange, onCheck, errors = {} }) {
         <Input label={tr("modulesPage.firstName")} {...field("firstName")} />
         <Input label={tr("modulesPage.lastName")} onBlur={onCheck} {...field("lastName")} />
         <Input label={tr("modulesPage.dateBirth")} onBlur={onCheck} type="date" {...field("dateOfBirth")} />
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("modulesPage.gender")}</span>
-          <select
-            className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
-            onChange={(event) => onChange("gender", event.target.value)}
-            value={form.gender}
-          >
-            <option value="female">{tr("modulesPage.female")}</option>
-            <option value="male">{tr("modulesPage.male")}</option>
-            <option value="other">{tr("modulesPage.other")}</option>
-          </select>
-        </label>
+        <Select label={tr("modulesPage.gender")} {...field("gender")}>
+          <option value="female">{tr("modulesPage.female")}</option>
+          <option value="male">{tr("modulesPage.male")}</option>
+          <option value="other">{tr("modulesPage.other")}</option>
+        </Select>
         <Input label={tr("modulesPage.phone")} onBlur={onCheck} {...field("phone")} />
         <Input label={tr("modulesPage.bloodGroup")} {...field("bloodGroup")} />
         <Input label={tr("modulesPage.village")} onBlur={onCheck} {...field("village")} />
@@ -85,6 +78,8 @@ export function PatientFormFields({ form, onChange, onCheck, errors = {} }) {
         <Input label={tr("modulesPage.pinCode")} {...field("pinCode")} />
         <Input label={tr("modulesPage.guardian")} {...field("guardianName")} />
         <Input label={tr("modulesPage.emergencyContact")} {...field("emergencyContact")} />
+        <Input label={tr("modulesPage.contactName")} {...field("emergencyContactName")} />
+        <Input label={tr("modulesPage.contactRelation")} {...field("emergencyContactRelation")} />
         <Input label={tr("modulesPage.occupation")} {...field("occupation")} />
         <Input label={tr("modulesPage.insurance")} {...field("insurance")} />
         <Input label={tr("modulesPage.disability")} {...field("disability")} />

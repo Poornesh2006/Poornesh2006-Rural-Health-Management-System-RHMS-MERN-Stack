@@ -66,6 +66,7 @@ export function Header({ onOpenMobileNav }) {
     };
   }, []);
 
+  const searchLabel = user?.role === "patient" ? t("header.searchPages") : t("header.searchPlaceholder");
   const roleLabel = t(`roles.${user?.role}`, { defaultValue: ROLE_LABELS[user?.role] || user?.role || "" });
 
   return (
@@ -78,13 +79,13 @@ export function Header({ onOpenMobileNav }) {
         {/* Search trigger — looks like a field on desktop, an icon on phones */}
         <button
           aria-keyshortcuts="Control+K"
-          aria-label={t("header.searchPlaceholder")}
+          aria-label={searchLabel}
           className="hidden h-10 w-full min-w-0 max-w-md items-center gap-2 rounded-lg border border-line-strong bg-surface-muted px-3 text-left text-sm text-fg-muted transition-colors hover:border-primary sm:flex"
           onClick={() => setSearchOpen(true)}
           type="button"
         >
           <FiSearch aria-hidden="true" size={16} />
-          <span className="flex-1 truncate">{t("header.searchPlaceholder")}</span>
+          <span className="flex-1 truncate">{searchLabel}</span>
           <kbd className="hidden rounded border border-line bg-surface px-1.5 text-xs text-fg-muted lg:inline">Ctrl K</kbd>
         </button>
         <button aria-label={t("common.search")} className={`${iconButton} sm:hidden`} onClick={() => setSearchOpen(true)} type="button">

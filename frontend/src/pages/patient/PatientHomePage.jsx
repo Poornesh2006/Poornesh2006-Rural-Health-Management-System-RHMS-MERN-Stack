@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { FiAlertTriangle, FiBell, FiCalendar, FiFileText, FiHeart } from "react-icons/fi";
+import { FiAlertTriangle, FiBell, FiCalendar, FiCreditCard, FiFileText, FiHeart, FiPlus, FiStar } from "react-icons/fi";
 import { GiPill } from "react-icons/gi";
 import { Badge } from "../../components/ui/Badge";
+import { ContactCard, MyQrCard, MyTokenCard } from "../../components/patients/MyCards";
+import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { LoadingBlock } from "../../components/ui/Spinner";
@@ -15,6 +17,15 @@ import { useAuth } from "../../context/AuthContext";
 import { useFamily } from "../../context/FamilyContext";
 import { api } from "../../services/api";
 import { formatDateTime, relativeDay } from "../../utils/care-plan";
+
+const SHORTCUTS = [
+  { to: "/my-health", icon: FiHeart, labelKey: "patientHome.myHealthLink" },
+  { to: "/my-appointments", icon: FiCalendar, labelKey: "patientHome.myAppointmentsLink" },
+  { to: "/my-record", icon: FiFileText, labelKey: "patientHome.myRecordLink" },
+  { to: "/my-bills", icon: FiCreditCard, labelKey: "navigation.myBills" },
+  { to: "/my-feedback", icon: FiStar, labelKey: "navigation.myFeedback" },
+  { to: "/settings", icon: FiBell, labelKey: "patientHome.reminderSettingsLink" },
+];
 
 /**
  * Patient home (the "/" page for patient accounts): next visit, today's
@@ -75,6 +86,8 @@ export function PatientHomePage() {
         <p className="mt-1 text-sm text-fg-secondary">{t("patientHome.intro")}</p>
       </header>
 
+      <MyTokenCard />
+
       {state.loading && !profile ? <LoadingBlock /> : null}
       {state.error ? <ErrorState description={state.error} onRetry={load} /> : null}
 
@@ -111,6 +124,11 @@ export function PatientHomePage() {
                 ) : (
                   <p className="text-sm text-fg-muted">{t("patientHome.noNextVisit")}</p>
                 )}
+                <Link className="mt-4 block sm:inline-block" to="/my-appointments?book=1">
+                  <Button asChild className="w-full" size="lg" variant={nextVisit ? "secondary" : "primary"}>
+                    <FiPlus aria-hidden="true" /> {t("navigation.bookAppointment")}
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
 
@@ -147,6 +165,9 @@ export function PatientHomePage() {
             </CardContent>
           </Card>
 
+          <MyQrCard profile={profile} />
+          <ContactCard onSaved={(saved) => setState((previous) => ({ ...previous, profile: saved }))} profile={profile} />
+
           <Card>
             <CardHeader title={t("patientHome.myDetails")} />
             <CardContent>
@@ -161,37 +182,14 @@ export function PatientHomePage() {
             </CardContent>
           </Card>
 
-          <Link
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
-            to="/my-health"
-          >
-            <FiHeart aria-hidden="true" className="text-primary" size={18} />
-            {t("patientHome.myHealthLink")}
-          </Link>
-
-          <Link
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
-            to="/my-appointments"
-          >
-            <FiCalendar aria-hidden="true" className="text-primary" size={18} />
-            {t("patientHome.myAppointmentsLink")}
-          </Link>
-
-          <Link
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
-            to="/my-record"
-          >
-            <FiFileText aria-hidden="true" className="text-primary" size={18} />
-            {t("patientHome.myRecordLink")}
-          </Link>
-
-          <Link
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
-            to="/settings"
-          >
-            <FiBell aria-hidden="true" className="text-primary" size={18} />
-            {t("patientHome.reminderSettingsLink")}
-          </Link>
+          <nav aria-label={t("patientHome.shortcuts")} className="space-y-3">
+            {SHORTCUTS.map(({ to, icon: Icon, labelKey }) => (
+              <Link key={to} className="flex min-h-11 items-center gap-3 rounded-xl border border-line bg-surface p-4 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover" to={to}>
+                <Icon aria-hidden="true" className="text-primary" size={18} />
+                {t(labelKey)}
+              </Link>
+            ))}
+          </nav>
           </div>
         </div>
       ) : null}

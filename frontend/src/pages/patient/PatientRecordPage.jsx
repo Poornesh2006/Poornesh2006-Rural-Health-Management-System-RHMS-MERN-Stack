@@ -13,6 +13,7 @@ import {
   ProfileHeader,
   VisitsSection,
 } from "../../components/patient-profile/ProfileSections";
+import { TimelineSection } from "../../components/patient-profile/TimelineSection";
 import { ReportsPanel } from "../../components/reports/ReportsPanel";
 import { api } from "../../services/api";
 
@@ -28,6 +29,7 @@ export function PatientRecordPage() {
 
   const tabs = [
     { value: "overview", label: t("myRecord.overview") },
+    { value: "timeline", label: t("timeline.title") },
     { value: "history", label: t("myRecord.history") },
     { value: "visits", label: t("myRecord.visits") },
     { value: "prescriptions", label: t("myRecord.prescriptions") },
@@ -63,9 +65,10 @@ export function PatientRecordPage() {
         value={activeTab}
       />
       {activeTab === "overview" ? <OverviewSection record={record} /> : null}
+      {activeTab === "timeline" ? <TimelineSection url="/me/timeline" /> : null}
       {activeTab === "history" ? <MedicalHistorySection patient={record.patient} vaccinations={record.vaccinations} /> : null}
       {activeTab === "visits" ? <VisitsSection visits={record.visits} /> : null}
-      {activeTab === "prescriptions" ? <PrescriptionsSection prescriptions={record.prescriptions} /> : null}
+      {activeTab === "prescriptions" ? <PrescriptionsSection pdfUrl={(number) => `/me/prescriptions/${encodeURIComponent(number)}/pdf`} prescriptions={record.prescriptions} /> : null}
       {activeTab === "reports" ? (
         <div className="space-y-6">
           <ReportsPanel basePath="/me" title={t("myRecord.myReports")} />

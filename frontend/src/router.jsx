@@ -1,57 +1,80 @@
-import { createBrowserRouter } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { createBrowserRouter, Outlet } from "react-router-dom";
 import { ProtectedRoute, PublicOnlyRoute, RoleGate } from "./components/auth/RouteGuards";
 import { screens } from "./config/navigation";
 import { useAuth } from "./context/AuthContext";
-import { PatientHomePage } from "./pages/patient/PatientHomePage";
-import { PatientSettingsPage } from "./pages/patient/PatientSettingsPage";
-import { RemindersPage } from "./pages/reminders/RemindersPage";
-import { AppShell } from "./layouts/AppShell";
-import { AppointmentsPage } from "./pages/appointments/AppointmentsPage";
-import { QueuePage } from "./pages/appointments/QueuePage";
-import { WaitingQueuePage } from "./pages/appointments/WaitingQueuePage";
-import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
-import { DashboardPage } from "./pages/dashboard/DashboardPage";
-import { DoctorDayPage } from "./pages/dashboard/DoctorDayPage";
-import { PatientRecordPage } from "./pages/patient/PatientRecordPage";
-import { PatientAppointmentsPage } from "./pages/patient/PatientAppointmentsPage";
-import { FamilyPage } from "./pages/patient/FamilyPage";
-import { PatientHealthPage } from "./pages/patient/PatientHealthPage";
-import { LoginPage } from "./pages/auth/LoginPage";
-import { DoctorDashboardPage } from "./pages/doctors/DoctorDashboardPage";
-import { LaboratoryPage } from "./pages/laboratory/LaboratoryPage";
-import { AiGovernancePage } from "./pages/system/AiGovernancePage";
-import { AboutProjectPage } from "./pages/system/AboutProjectPage";
-import { DevicesPage } from "./pages/system/DevicesPage";
-import { HelpCenterPage } from "./pages/system/HelpCenterPage";
-import { NotificationsPage } from "./pages/system/NotificationsPage";
-import {
-  AlertCenterPage,
-  CommandCenterPage,
-  DocumentVerificationPage,
-  FollowUpBoardPage,
-  HouseholdsPage,
-  PublicVerificationPage,
-  ShiftHandoverPage,
-} from "./pages/system/OperationsWorkbenchPage";
-import { OutreachPage } from "./pages/system/OutreachPage";
-import { PlatformPage } from "./pages/system/PlatformPage";
-import { ReferralsPage } from "./pages/system/ReferralsPage";
-import { SettingsPage } from "./pages/system/SettingsPage";
-import { NotFoundPage, AccessDeniedPage, LoadingPage } from "./pages/system/StatusPages";
-import { PharmacyPage } from "./pages/pharmacy/PharmacyPage";
-import { CalendarPage } from "./pages/appointments/CalendarPage";
-import { RegisterPatientPage } from "./pages/patients/RegisterPatientPage";
-import { VisitHistoryPage } from "./pages/visits/VisitHistoryPage";
-import { PatientListPage } from "./pages/patients/PatientListPage";
-import { PatientDetailsPage } from "./pages/patients/PatientDetailsPage";
-import { ReportsPage } from "./pages/reports/ReportsPage";
-import { VaccinationPage } from "./pages/vaccination/VaccinationPage";
+import { LoadingBlock } from "./components/ui/Spinner";
+import { RouteError } from "./components/ui/RouteError";
 
-/** "/" — patients get their own home, doctors their day, other staff the clinic dashboard. */
+/** Each page is its own small download, fetched the first time it is opened. */
+const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+
+const PatientHomePage = page(() => import("./pages/patient/PatientHomePage"), "PatientHomePage");
+const PatientSettingsPage = page(() => import("./pages/patient/PatientSettingsPage"), "PatientSettingsPage");
+const RemindersPage = page(() => import("./pages/reminders/RemindersPage"), "RemindersPage");
+const AppointmentsPage = page(() => import("./pages/appointments/AppointmentsPage"), "AppointmentsPage");
+const QueuePage = page(() => import("./pages/appointments/QueuePage"), "QueuePage");
+const WaitingQueuePage = page(() => import("./pages/appointments/WaitingQueuePage"), "WaitingQueuePage");
+const AnalyticsPage = page(() => import("./pages/analytics/AnalyticsPage"), "AnalyticsPage");
+const DashboardPage = page(() => import("./pages/dashboard/DashboardPage"), "DashboardPage");
+const DoctorDayPage = page(() => import("./pages/dashboard/DoctorDayPage"), "DoctorDayPage");
+const PatientRecordPage = page(() => import("./pages/patient/PatientRecordPage"), "PatientRecordPage");
+const PatientAppointmentsPage = page(() => import("./pages/patient/PatientAppointmentsPage"), "PatientAppointmentsPage");
+const FamilyPage = page(() => import("./pages/patient/FamilyPage"), "FamilyPage");
+const PatientHealthPage = page(() => import("./pages/patient/PatientHealthPage"), "PatientHealthPage");
+const AppShell = page(() => import("./layouts/AppShell"), "AppShell");
+const LoginPage = page(() => import("./pages/auth/LoginPage"), "LoginPage");
+const DoctorDashboardPage = page(() => import("./pages/doctors/DoctorDashboardPage"), "DoctorDashboardPage");
+const LaboratoryPage = page(() => import("./pages/laboratory/LaboratoryPage"), "LaboratoryPage");
+const AiGovernancePage = page(() => import("./pages/system/AiGovernancePage"), "AiGovernancePage");
+const AboutProjectPage = page(() => import("./pages/system/AboutProjectPage"), "AboutProjectPage");
+const DevicesPage = page(() => import("./pages/system/DevicesPage"), "DevicesPage");
+const HelpCenterPage = page(() => import("./pages/system/HelpCenterPage"), "HelpCenterPage");
+const NotificationsPage = page(() => import("./pages/system/NotificationsPage"), "NotificationsPage");
+const AlertCenterPage = page(() => import("./pages/system/OperationsWorkbenchPage"), "AlertCenterPage");
+const CommandCenterPage = page(() => import("./pages/system/OperationsWorkbenchPage"), "CommandCenterPage");
+const DocumentVerificationPage = page(() => import("./pages/system/OperationsWorkbenchPage"), "DocumentVerificationPage");
+const FollowUpBoardPage = page(() => import("./pages/system/OperationsWorkbenchPage"), "FollowUpBoardPage");
+const HouseholdsPage = page(() => import("./pages/system/OperationsWorkbenchPage"), "HouseholdsPage");
+const PublicVerificationPage = page(() => import("./pages/system/OperationsWorkbenchPage"), "PublicVerificationPage");
+const ShiftHandoverPage = page(() => import("./pages/system/OperationsWorkbenchPage"), "ShiftHandoverPage");
+const OutreachPage = page(() => import("./pages/system/OutreachPage"), "OutreachPage");
+const PlatformPage = page(() => import("./pages/system/PlatformPage"), "PlatformPage");
+const ReferralsPage = page(() => import("./pages/system/ReferralsPage"), "ReferralsPage");
+const SettingsPage = page(() => import("./pages/system/SettingsPage"), "SettingsPage");
+const NotFoundPage = page(() => import("./pages/system/StatusPages"), "NotFoundPage");
+const AccessDeniedPage = page(() => import("./pages/system/StatusPages"), "AccessDeniedPage");
+const LoadingPage = page(() => import("./pages/system/StatusPages"), "LoadingPage");
+const PharmacyPage = page(() => import("./pages/pharmacy/PharmacyPage"), "PharmacyPage");
+const CalendarPage = page(() => import("./pages/appointments/CalendarPage"), "CalendarPage");
+const RegisterPatientPage = page(() => import("./pages/patients/RegisterPatientPage"), "RegisterPatientPage");
+const VisitHistoryPage = page(() => import("./pages/visits/VisitHistoryPage"), "VisitHistoryPage");
+const PatientListPage = page(() => import("./pages/patients/PatientListPage"), "PatientListPage");
+const PatientDetailsPage = page(() => import("./pages/patients/PatientDetailsPage"), "PatientDetailsPage");
+const ReportsPage = page(() => import("./pages/reports/ReportsPage"), "ReportsPage");
+const VaccinationPage = page(() => import("./pages/vaccination/VaccinationPage"), "VaccinationPage");
+const ForgotPasswordPage = page(() => import("./pages/auth/ForgotPasswordPage"), "ForgotPasswordPage");
+const SignUpPage = page(() => import("./pages/auth/SignUpPage"), "SignUpPage");
+const MessageChoicesPage = page(() => import("./pages/public/MessageChoicesPage"), "MessageChoicesPage");
+const AboutPage = page(() => import("./pages/public/InfoPages"), "AboutPage");
+const PrivacyPage = page(() => import("./pages/public/InfoPages"), "PrivacyPage");
+const TermsPage = page(() => import("./pages/public/InfoPages"), "TermsPage");
+const MessageCenterPage = page(() => import("./pages/messages/MessageCenterPage"), "MessageCenterPage");
+const BillingPage = page(() => import("./pages/billing/BillingPage"), "BillingPage");
+const CheckInPage = page(() => import("./pages/reception/CheckInPage"), "CheckInPage");
+const ReceptionDashboardPage = page(() => import("./pages/reception/ReceptionDashboardPage"), "ReceptionDashboardPage");
+const ClinicInsightsPage = page(() => import("./pages/insights/ClinicInsightsPage"), "ClinicInsightsPage");
+const FeedbackPage = page(() => import("./pages/feedback/FeedbackPage"), "FeedbackPage");
+const StaffPage = page(() => import("./pages/staff/StaffPage"), "StaffPage");
+const PatientBillsPage = page(() => import("./pages/patient/PatientBillsPage"), "PatientBillsPage");
+const PatientFeedbackPage = page(() => import("./pages/patient/PatientFeedbackPage"), "PatientFeedbackPage");
+
+/** "/" — patients get their own home, doctors their day, the front desk its own board, other staff the clinic dashboard. */
 function HomePage() {
   const { isPatient, user } = useAuth();
   if (isPatient) return <PatientHomePage />;
-  return user?.role === "doctor" ? <DoctorDayPage /> : <DashboardPage />;
+  if (user?.role === "doctor") return <DoctorDayPage />;
+  return user?.role === "receptionist" ? <ReceptionDashboardPage /> : <DashboardPage />;
 }
 
 /** Patients get their own settings (reminders); staff get the system settings page. */
@@ -65,7 +88,30 @@ function gate(screenKey, element) {
   return <RoleGate screen={screens[screenKey]}>{element}</RoleGate>;
 }
 
-export const router = createBrowserRouter([
+/** Around every route: a loading mark while a page downloads, and a friendly error screen. */
+function Root() {
+  return (
+    <Suspense fallback={<LoadingBlock />}>
+      <Outlet />
+    </Suspense>
+  );
+}
+
+const routes = [
+  { path: "/signup", element: (
+      <PublicOnlyRoute>
+        <SignUpPage />
+      </PublicOnlyRoute>
+    ) },
+  { path: "/forgot-password", element: (
+      <PublicOnlyRoute>
+        <ForgotPasswordPage />
+      </PublicOnlyRoute>
+    ) },
+  { path: "/about", element: <AboutPage /> },
+  { path: "/privacy", element: <PrivacyPage /> },
+  { path: "/terms", element: <TermsPage /> },
+  { path: "/stop/:token", element: <MessageChoicesPage /> },
   {
     path: "/login",
     element: (
@@ -241,6 +287,14 @@ export const router = createBrowserRouter([
             path: "reminders",
             element: gate("reminders", <RemindersPage />),
           },
+          { path: "check-in", element: gate("checkIn", <CheckInPage />) },
+          { path: "billing", element: gate("billing", <BillingPage />) },
+          { path: "messages", element: gate("messages", <MessageCenterPage />) },
+          { path: "insights", element: gate("clinicInsights", <ClinicInsightsPage />) },
+          { path: "feedback", element: gate("feedback", <FeedbackPage />) },
+          { path: "staff", element: gate("staff", <StaffPage />) },
+          { path: "my-bills", element: gate("myBills", <PatientBillsPage />) },
+          { path: "my-feedback", element: gate("myFeedback", <PatientFeedbackPage />) },
         ],
       },
     ],
@@ -249,4 +303,6 @@ export const router = createBrowserRouter([
     path: "*",
     element: <NotFoundPage />,
   },
-]);
+];
+
+export const router = createBrowserRouter([{ element: <Root />, errorElement: <RouteError />, children: routes }]);

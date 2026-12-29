@@ -19,7 +19,7 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().default(""),
   SMTP_PASS: z.string().default(""),
-  SMTP_FROM: z.string().default("noreply@rphc.gov"),
+  SMTP_FROM: z.string().default("noreply@kallurphc.example"),
   EMAIL_PREVIEW_MODE: z.enum(["true", "false"]).default("true"),
   // Email provider. "auto" keeps the older behaviour: SMTP when it is set up, else preview.
   EMAIL_PROVIDER: z.enum(["auto", "preview", "smtp", "resend", "brevo", "sendgrid"]).default("auto"),
@@ -40,6 +40,7 @@ const envSchema = z.object({
   RUN_JOBS_IN: z.enum(["api", "worker"]).default("api"),
   /** Proxies between the internet and this server (0 on your own computer). */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(600),
   // Address other services use to wake the server; protects POST /api/v1/jobs/tick.
   JOBS_SECRET: z.string().default(""),
   // "preview" (alias "mock"): nothing is sent; messages show in the admin message preview.
@@ -57,7 +58,7 @@ const envSchema = z.object({
   WHATSAPP_TEMPLATE_LANGUAGE: z.string().default("en"),
   PUSH_PUBLIC_KEY: z.string().default(""),
   PUSH_PRIVATE_KEY: z.string().default(""),
-  PUSH_SUBJECT: z.string().default("mailto:admin@rphc.gov"),
+  PUSH_SUBJECT: z.string().default("mailto:admin@kallurphc.example"),
   BACKUP_STORAGE_PATH: z.string().default("./backups"),
   BACKUP_ENCRYPTION_KEY: z.string().default("rhms-development-backup-key"),
   RETENTION_DAYS: z.coerce.number().int().positive().default(30),
@@ -134,6 +135,7 @@ export const env = {
   runJobsIn: source.RUN_JOBS_IN,
   jobsSecret: source.JOBS_SECRET,
   trustProxyHops: source.TRUST_PROXY_HOPS,
+  requestsPerMinute: source.REQUESTS_PER_MINUTE,
   smsProvider: source.SMS_PROVIDER === "preview" ? "mock" : source.SMS_PROVIDER,
   smsFrom: source.SMS_FROM,
   smsApiKey: source.SMS_API_KEY,

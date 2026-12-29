@@ -3,7 +3,9 @@
  * nothing. Sign-in, codes and bookings have their own stricter limits
  * (middlewares/rate-limit.js), shared through the database.
  */
-const LIMIT = 600;
+import { env } from "../config/env.js";
+
+const LIMIT = env.requestsPerMinute;
 const WINDOW_MS = 60000;
 let hits = new Map();
 let windowEnds = 0;

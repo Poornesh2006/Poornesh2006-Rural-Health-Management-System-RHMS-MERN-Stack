@@ -41,6 +41,18 @@ const detailsSchema = z.object({
   address: z.object({ line1: text(120), village: text(80), block: text(80), district: text(80), state: text(80), pinCode: z.string().trim().regex(/^\d{6}$/, "Enter a 6-digit PIN code").optional().or(z.literal("")) }).optional(),
 });
 
+/** Admins: the same details field by field, for the settings form. */
+export async function getClinicSettings() {
+  const facility = await Facility.findOne({ activeStatus: { $ne: false } }).sort({ createdAt: 1 }).lean();
+  const address = facility?.address || {};
+  return {
+    ...Object.fromEntries(["name", "shortName", "phone", "email", "workingHours", "upiId"].map((key) => [key, facility?.[key] || ""])),
+    latitude: facility?.latitude ?? "",
+    longitude: facility?.longitude ?? "",
+    address: Object.fromEntries(["line1", "village", "block", "district", "state", "pinCode"].map((key) => [key, address[key] || ""])),
+  };
+}
+
 /** Admins: the details shown on the website, messages and receipts. */
 export async function updateClinicDetails(body, actor) {
   const { address, ...input } = detailsSchema.parse(body || {});

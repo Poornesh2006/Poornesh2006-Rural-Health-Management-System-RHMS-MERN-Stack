@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import { FiCalendar, FiCheck, FiClock, FiPlus, FiUser } from "react-icons/fi";
 import { SlotPicker } from "../../components/appointments/SlotPicker";
 import { Badge } from "../../components/ui/Badge";
@@ -161,7 +162,13 @@ export function PatientAppointmentsPage() {
   const confirm = useConfirm();
   const [data, setData] = useState(null);
   const [state, setState] = useState({ loading: true, error: "" });
-  const [bookingOpen, setBookingOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Links in messages ("Book again") open the booking form straight away.
+  const [bookingOpen, setBookingOpen] = useState(() => searchParams.get("book") === "1");
+  const closeBooking = () => {
+    setBookingOpen(false);
+    if (searchParams.has("book")) setSearchParams({}, { replace: true });
+  };
   const [busyId, setBusyId] = useState("");
 
   const load = useCallback(async () => {
@@ -261,7 +268,7 @@ export function PatientAppointmentsPage() {
         </CardContent>
       </Card>
 
-      <BookVisitDialog onBooked={load} onClose={() => setBookingOpen(false)} open={bookingOpen} />
+      <BookVisitDialog onBooked={load} onClose={closeBooking} open={bookingOpen} />
     </div>
   );
 }

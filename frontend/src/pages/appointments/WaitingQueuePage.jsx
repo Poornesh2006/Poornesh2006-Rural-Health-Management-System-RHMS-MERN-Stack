@@ -1,126 +1,122 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { api } from "../../services/api";
-import { createPublicDisplaySocket } from "../../services/socket";
-import { Badge } from "../../components/ui/Badge";
-import { Card, CardContent, CardHeader } from "../../components/ui/Card";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { FiMaximize } from "react-icons/fi";
+import { Button } from "../../components/ui/Button";
+import { LogoMark } from "../../components/ui/Logo";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { getBreadcrumbs } from "../../utils/breadcrumbs";
-import { tr } from "../../i18n";
+import { useApi } from "../../hooks/useApi";
+import { usePageTitle } from "../../hooks/usePageTitle";
+import { currentLocale } from "../../i18n";
+import { createPublicDisplaySocket } from "../../services/socket";
 
-function QueueColumn({ title, items }) {
-  return (
-    <Card>
-      <CardHeader eyebrow={tr("queueStaff.waitingHall")} title={title} />
-      <CardContent className="space-y-3">
-        {items.length ? (
-          items.map((item) => (
-            <div
-              key={item._id}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-4"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.26em] text-[var(--color-foreground-muted)]">
-                    {item.department}
-                  </p>
-                  <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{item.displayToken}</p>
-                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">
-                    {tr("queueStaff.room")}: {item.consultationRoom || item.department}
-                  </p>
-                </div>
-                <Badge tone={item.status === "called" ? "info" : item.status === "in_consultation" ? "warning" : "neutral"}>
-                  {item.status.replaceAll("_", " ")}
-                </Badge>
-              </div>
-            </div>
-          ))
-        ) : (
-          <p className="text-sm text-[var(--color-foreground-muted)]">{tr("queueStaff.noTokensDisplayRight")}</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
+const EVENTS = ["queue:updated", "queue:token-created", "queue:called", "queue:completed"];
 
+/**
+ * The waiting-room screen: large token numbers only, never names.
+ * /display opens it full page for a TV; staff also see it inside the app.
+ */
 export function WaitingQueuePage({ publicMode = false }) {
-  const location = useLocation();
-  const [queue, setQueue] = useState([]);
+  const { t } = useTranslation();
+  const { data, error, reload } = useApi("/queue/public", undefined, { every: 15000 });
+  const { data: site } = useApi("/public/clinic");
+  const [clock, setClock] = useState(() => new Date());
+  const socketRef = useRef(null);
+  usePageTitle(publicMode ? t("queueStaff.liveTokenDisplay") : t("navigation.publicQueue"));
+
+  // Live updates as tokens are called; the 15-second refresh covers a dropped connection.
+  useEffect(() => {
+    const socket = createPublicDisplaySocket();
+    socketRef.current = socket;
+    const refresh = () => reload({ quiet: true });
+    EVENTS.forEach((event) => socket.on(event, refresh));
+    return () => socket.close();
+  }, [reload]);
+
+  const departments = useMemo(() => [...new Set((data || []).map((item) => item.department))].sort().join("|"), [data]);
+  useEffect(() => {
+    departments.split("|").filter(Boolean).forEach((department) => socketRef.current?.emit("subscribe:department", department));
+  }, [departments]);
 
   useEffect(() => {
-    async function loadQueue() {
-      try {
-        const response = await api.get("/queue/public");
-        setQueue(response.data.data);
-      } catch {
-        setQueue([]);
-      }
-    }
-
-    loadQueue();
-
-    const socket = createPublicDisplaySocket();
-    socket.emit("subscribe:department", "General OP");
-    socket.on("queue:updated", loadQueue);
-    socket.on("queue:token-created", loadQueue);
-    socket.on("queue:called", loadQueue);
-    socket.on("queue:completed", loadQueue);
-
-    return () => {
-      socket.off("queue:updated", loadQueue);
-      socket.off("queue:token-created", loadQueue);
-      socket.off("queue:called", loadQueue);
-      socket.off("queue:completed", loadQueue);
-      socket.close();
-    };
+    const timer = window.setInterval(() => setClock(new Date()), 10000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const grouped = useMemo(
-    () => ({
-      current: queue.filter((item) => item.status === "in_consultation"),
-      called: queue.filter((item) => item.status === "called"),
-      waiting: queue.filter((item) => item.status === "waiting"),
-      completed: queue.filter((item) => item.status === "completed").slice(-6).reverse(),
-    }),
-    [queue],
+  const queue = data || [];
+  const called = queue.filter((item) => ["called", "in_consultation"].includes(item.status)).sort((a, b) => (a.status === "called" ? 0 : 1) - (b.status === "called" ? 0 : 1));
+  const waiting = queue.filter((item) => item.status === "waiting");
+  const screen = (
+    <div className="grid flex-1 gap-4 lg:grid-cols-[2fr_1fr] lg:gap-6">
+      <section aria-live="polite" className="rounded-xl border border-line bg-surface p-4 sm:p-6">
+        <h2 className="text-lg font-semibold text-fg-secondary sm:text-2xl">{t("queueStaff.nowServing")}</h2>
+        {called.length ? (
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+            {called.map((item) => (
+              <li key={item._id} className={`rounded-xl p-5 text-center ${item.status === "called" ? "bg-primary text-fg-inverse" : "bg-surface-muted text-fg"}`}>
+                <p className="ui-stat font-bold leading-none" style={{ fontSize: "clamp(2.75rem, 6vw, 7rem)" }}>
+                  {item.displayToken}
+                </p>
+                <p className="mt-3 text-lg font-semibold sm:text-2xl">{item.doctorName || item.department}</p>
+                <p className="text-base sm:text-lg">{item.status === "called" ? t("queueStaff.pleaseGoIn") : t("queueStaff.withDoctor")}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-6 text-lg text-fg-muted">{error || t("queueStaff.noneCalled")}</p>
+        )}
+      </section>
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
+        <h2 className="text-lg font-semibold text-fg-secondary sm:text-2xl">{t("queueStaff.comingNext")}</h2>
+        {waiting.length ? (
+          <ol className="mt-4 divide-y divide-line">
+            {waiting.slice(0, 8).map((item) => (
+              <li key={item._id} className="flex items-baseline justify-between gap-3 py-3">
+                <span className="ui-stat text-2xl font-bold text-fg sm:text-4xl">{item.displayToken}</span>
+                <span className="text-right text-sm text-fg-muted sm:text-lg">{item.doctorName || item.department}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-6 text-lg text-fg-muted">{t("queueStaff.noneWaiting")}</p>
+        )}
+        {waiting.length > 8 ? <p className="mt-3 text-fg-muted">{t("queueStaff.moreWaiting", { count: waiting.length - 8 })}</p> : null}
+      </section>
+    </div>
   );
 
-  const wrapperClassName = publicMode
-    ? "min-h-screen bg-[radial-gradient(circle_at_top,_rgba(107,211,136,0.18),_transparent_35%),linear-gradient(135deg,#08120d,#102118_52%,#173020)] px-6 py-8 text-white"
-    : "space-y-6";
+  if (!publicMode) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          actions={
+            <a href="/display" rel="noreferrer" target="_blank">
+              <Button asChild size="lg">
+                <FiMaximize aria-hidden="true" /> {t("queueStaff.openScreen")}
+              </Button>
+            </a>
+          }
+          description={t("queueStaff.screenHint")}
+          title={t("queueStaff.waitingHallDisplay")}
+        />
+        {screen}
+      </div>
+    );
+  }
 
   return (
-    <div className={wrapperClassName}>
-      {publicMode ? (
-        <section className="mx-auto mb-8 max-w-7xl rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-          <p className="text-sm uppercase tracking-[0.32em] text-emerald-200/80">{tr("queueStaff.ruralHealthManagementSystem")}</p>
-          <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h1 className="text-4xl font-semibold tracking-tight">{tr("queueStaff.liveTokenDisplay")}</h1>
-              <p className="mt-2 text-base text-emerald-50/80">
-                {tr("queueStaff.pleaseWaitTokenCalled")}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-black/10 px-4 py-3 text-sm text-emerald-50/80">
-              {tr("queueStaff.autoRefreshEnabledThrough")}
-            </div>
-          </div>
-        </section>
-      ) : (
-        <PageHeader
-          breadcrumbs={getBreadcrumbs(location.pathname)}
-          description={tr("queueStaff.privacySafeWaitingHall")}
-          eyebrow={tr("queueStaff.publicDisplay")}
-          title={tr("queueStaff.waitingHallDisplay")}
-        />
-      )}
-
-      <section className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-2">
-        <QueueColumn items={grouped.current} title={tr("queueStaff.currentlyConsulting")} />
-        <QueueColumn items={grouped.called} title={tr("queueStaff.calledNext")} />
-        <QueueColumn items={grouped.waiting} title={tr("queueStaff.waiting")} />
-        <QueueColumn items={grouped.completed} title={tr("queueStaff.recentlyCompleted")} />
-      </section>
+    <div className="safe-x safe-top safe-bottom flex min-h-screen flex-col gap-4 bg-canvas py-4 sm:gap-6">
+      <header className="flex items-center gap-4">
+        <LogoMark size={48} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold text-fg sm:text-3xl">{site?.clinic?.name || t("queueStaff.liveTokenDisplay")}</h1>
+          <p className="text-sm text-fg-secondary sm:text-lg">{t("queueStaff.watchToken")}</p>
+        </div>
+        <p className="ui-stat text-xl font-semibold text-fg sm:text-4xl">{clock.toLocaleTimeString(currentLocale(), { hour: "numeric", minute: "2-digit" })}</p>
+        <button aria-label={t("queueStaff.fullScreen")} className="hidden h-11 w-11 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover sm:inline-flex" onClick={() => document.documentElement.requestFullscreen?.()} type="button">
+          <FiMaximize size={20} />
+        </button>
+      </header>
+      {screen}
     </div>
   );
 }

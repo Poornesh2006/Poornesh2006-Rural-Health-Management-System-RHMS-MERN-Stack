@@ -132,7 +132,7 @@ export function CalendarPage() {
                     {byDay.get(day).map((item) => (
                       <li className="rounded-lg bg-[var(--color-surface-elevated)] p-2 text-xs" key={item.id}>
                         <p className="font-semibold text-fg">{clock(item.startTime)}</p>
-                        <Link className="block truncate text-primary hover:underline" title={item.reason} to={`/patients/${item.patientId}`}>
+                        <Link className="tap flex items-center truncate text-primary hover:underline" title={item.reason} to={`/patients/${item.patientId}`}>
                           {item.patientName || item.patientId}
                         </Link>
                         {!doctorId ? <p className="truncate text-fg-muted">{item.doctorName}</p> : null}

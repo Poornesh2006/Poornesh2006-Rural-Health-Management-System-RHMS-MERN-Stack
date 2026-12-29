@@ -4,7 +4,7 @@ import { Button } from "./Button";
 import { tr } from "../../i18n";
 
 /** Shown when a list has no data yet — explains why and offers the next step. */
-export function EmptyState({ title, description, action, icon: Icon = FiInbox, className, compact = false }) {
+export function EmptyState({ title, description, action, icon: Icon = FiInbox, className, compact = false, heading: Heading = "h3" }) {
   return (
     <div
       className={cn(
@@ -17,7 +17,7 @@ export function EmptyState({ title, description, action, icon: Icon = FiInbox, c
         <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
           <Icon aria-hidden="true" size={20} />
         </span>
-        <h3 className="text-base font-semibold text-fg">{title}</h3>
+        <Heading className="text-base font-semibold text-fg">{title}</Heading>
         {description ? <p className="mt-1 text-sm text-fg-secondary">{description}</p> : null}
         {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
       </div>
@@ -26,7 +26,7 @@ export function EmptyState({ title, description, action, icon: Icon = FiInbox, c
 }
 
 /** Shown when loading failed — with a Retry button. */
-export function ErrorState({ title = "Couldn't load this section", description, onRetry, className }) {
+export function ErrorState({ title = tr("shared.loadFailed"), description, onRetry, className }) {
   return (
     <div className={cn("rounded-xl border border-danger bg-danger-soft px-6 py-8 text-center", className)} role="alert">
       <FiAlertCircle aria-hidden="true" className="mx-auto mb-2 text-danger" size={22} />

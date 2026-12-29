@@ -8,7 +8,7 @@ export const ORGANIZATION = {
   name: "Vellore District Health Society",
   type: "government",
   address: { line1: "Collectorate Campus", district: "Vellore", state: "Tamil Nadu", pinCode: "632009" },
-  contactDetails: { phone: "0416 225 2110", email: "dhs.vellore@rphc.gov" },
+  contactDetails: { phone: "0416 225 2110", email: "dhs.vellore@kallurphc.example" },
 };
 
 export const CLINIC_HOURS = "Mon–Sat 9:00 AM – 1:00 PM and 4:00 PM – 6:00 PM";
@@ -24,7 +24,7 @@ export const FACILITIES = [
     phone: "0416 227 4310",
     latitude: 12.8493,
     longitude: 79.1174,
-    email: "phc.kallur@rphc.gov",
+    email: "phc.kallur@kallurphc.example",
     workingHours: CLINIC_HOURS,
     departments: ["General Medicine", "Paediatrics", "Obstetrics & Gynaecology", "Dental", "Pharmacy", "Laboratory", "Vaccination"],
     services: ["Outpatient care", "Antenatal care", "Immunisation", "Laboratory", "Pharmacy", "Dental care"],
@@ -37,7 +37,7 @@ export const FACILITIES = [
     shortName: "HSC Melaur",
     address: { line1: "Near Panchayat Office", village: "Melaur", block: "Kaniyambadi", district: "Vellore", state: "Tamil Nadu", pinCode: "632105" },
     phone: "0416 227 4388",
-    email: "hsc.melaur@rphc.gov",
+    email: "hsc.melaur@kallurphc.example",
     workingHours: "Mon–Sat 9:00 AM – 4:00 PM",
     departments: ["General Medicine", "Vaccination"],
     services: ["Outpatient care", "Immunisation", "Home visits"],
@@ -50,7 +50,7 @@ export const FACILITIES = [
     shortName: "DHQH Vellore",
     address: { line1: "Hospital Road", district: "Vellore", state: "Tamil Nadu", pinCode: "632004" },
     phone: "0416 222 1100",
-    email: "dhqh.vellore@rphc.gov",
+    email: "dhqh.vellore@kallurphc.example",
     workingHours: "Open 24 hours",
     departments: ["General Medicine", "General Surgery", "Obstetrics & Gynaecology", "Paediatrics", "Cardiology", "Orthopaedics"],
     services: ["Emergency", "Inpatient care", "Surgery", "Specialist referral"],
@@ -59,33 +59,33 @@ export const FACILITIES = [
 
 /* Staff. `email` is the sign-in; every staff account uses SEED_STAFF_PASSWORD. */
 export const STAFF = [
-  { key: "admin", role: "admin", fullName: "R. Senthil Kumar", email: "admin@rphc.gov", phone: "9443100001" },
+  { key: "admin", role: "admin", fullName: "R. Senthil Kumar", email: "admin@kallurphc.example", phone: "9443100001" },
   {
-    key: "priya", role: "doctor", fullName: "Dr. Priya Natarajan", email: "doctor@rphc.gov", phone: "9443100011",
+    key: "priya", role: "doctor", fullName: "Dr. Priya Natarajan", email: "doctor@kallurphc.example", phone: "9443100011",
     profile: { registrationNumber: "TNMC 84213", qualification: "MBBS, MD (General Medicine)", specialization: "General Medicine", languages: ["Tamil", "English"], experienceYears: 12, bio: "Looks after diabetes, blood pressure and other long-term conditions at the PHC." },
     schedule: { department: "General Medicine", workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], shiftStart: "09:00", shiftEnd: "18:00", breakPeriods: [{ start: "13:00", end: "16:00" }], slotDuration: 15, maximumAppointments: 24, consultationRoom: "Room 1" },
   },
   {
-    key: "karthik", role: "doctor", fullName: "Dr. Karthik Subramanian", email: "karthik.s@rphc.gov", phone: "9443100012",
+    key: "karthik", role: "doctor", fullName: "Dr. Karthik Subramanian", email: "karthik.s@kallurphc.example", phone: "9443100012",
     profile: { registrationNumber: "TNMC 91877", qualification: "MBBS, DCH", specialization: "Paediatrics", languages: ["Tamil", "English", "Telugu"], experienceYears: 8, bio: "Child health, growth checks and immunisation." },
     schedule: { department: "Paediatrics", workingDays: ["Monday", "Wednesday", "Friday"], shiftStart: "09:00", shiftEnd: "13:00", breakPeriods: [], slotDuration: 20, maximumAppointments: 12, consultationRoom: "Room 2" },
   },
   {
-    key: "meenakshi", role: "doctor", fullName: "Dr. Meenakshi Sundaram", email: "meenakshi.s@rphc.gov", phone: "9443100013",
+    key: "meenakshi", role: "doctor", fullName: "Dr. Meenakshi Sundaram", email: "meenakshi.s@kallurphc.example", phone: "9443100013",
     profile: { registrationNumber: "TNMC 77540", qualification: "MBBS, DGO", specialization: "Obstetrics & Gynaecology", languages: ["Tamil", "English"], experienceYears: 15, bio: "Antenatal and postnatal care, family planning." },
     schedule: { department: "Obstetrics & Gynaecology", workingDays: ["Tuesday", "Thursday", "Saturday"], shiftStart: "09:00", shiftEnd: "13:00", breakPeriods: [], slotDuration: 20, maximumAppointments: 12, consultationRoom: "Room 3" },
   },
   {
-    key: "arun", role: "doctor", fullName: "Dr. Arun Prakash", email: "arun.p@rphc.gov", phone: "9443100014",
+    key: "arun", role: "doctor", fullName: "Dr. Arun Prakash", email: "arun.p@kallurphc.example", phone: "9443100014",
     profile: { registrationNumber: "TNDC 30982", qualification: "BDS", specialization: "Dental", languages: ["Tamil", "English"], experienceYears: 6, bio: "Tooth pain, fillings, extractions and gum care." },
     schedule: { department: "Dental", workingDays: ["Monday", "Tuesday", "Thursday", "Friday"], shiftStart: "10:00", shiftEnd: "13:00", breakPeriods: [], slotDuration: 30, maximumAppointments: 6, consultationRoom: "Dental room" },
   },
-  { key: "lakshmi", role: "receptionist", fullName: "Lakshmi Devi", email: "reception@rphc.gov", phone: "9443100021" },
-  { key: "gopal", role: "receptionist", fullName: "Gopal Krishnan", email: "gopal.k@rphc.gov", phone: "9443100022" },
-  { key: "kannan", role: "pharmacist", fullName: "Kannan Velu", email: "pharmacy@rphc.gov", phone: "9443100031" },
-  { key: "meena", role: "lab_technician", fullName: "Meena Rajendran", email: "lab@rphc.gov", phone: "9443100041" },
-  { key: "anitha", role: "health_worker", fullName: "Anitha Murugan", email: "healthworker@rphc.gov", phone: "9443100051", facility: "melaur" },
-  { key: "saravanan", role: "health_worker", fullName: "Saravanan Palani", email: "saravanan.p@rphc.gov", phone: "9443100052" },
+  { key: "lakshmi", role: "receptionist", fullName: "Lakshmi Devi", email: "reception@kallurphc.example", phone: "9443100021" },
+  { key: "gopal", role: "receptionist", fullName: "Gopal Krishnan", email: "gopal.k@kallurphc.example", phone: "9443100022" },
+  { key: "kannan", role: "pharmacist", fullName: "Kannan Velu", email: "pharmacy@kallurphc.example", phone: "9443100031" },
+  { key: "meena", role: "lab_technician", fullName: "Meena Rajendran", email: "lab@kallurphc.example", phone: "9443100041" },
+  { key: "anitha", role: "health_worker", fullName: "Anitha Murugan", email: "healthworker@kallurphc.example", phone: "9443100051", facility: "melaur" },
+  { key: "saravanan", role: "health_worker", fullName: "Saravanan Palani", email: "saravanan.p@kallurphc.example", phone: "9443100052" },
 ];
 
 export const VILLAGES = ["Kallur", "Melaur", "Pallikonda", "Odugathur", "Kaniyambadi", "Ammundi"];
@@ -222,6 +222,6 @@ export const VACCINES = [
 ];
 
 export const SUPPLIERS = [
-  { supplierCode: "SUP-TNMSC", name: "Tamil Nadu Medical Services Corporation", contactPerson: "District Warehouse Officer", phone: "0416 225 3300", email: "warehouse.vellore@rphc.gov", address: { line1: "Sathuvachari", city: "Vellore", state: "Tamil Nadu", pinCode: "632009" } },
-  { supplierCode: "SUP-SRIRAM", name: "Sri Ram Pharma Distributors", contactPerson: "K. Ramesh", phone: "9443155210", email: "orders@sriram-pharma.in", address: { line1: "Long Bazaar", city: "Vellore", state: "Tamil Nadu", pinCode: "632004" }, gstNumber: "33ABCDE1234F1Z5", licenseNumber: "TN/VLR/20B/1187" },
+  { supplierCode: "SUP-TNMSC", name: "Tamil Nadu Medical Services Corporation", contactPerson: "District Warehouse Officer", phone: "0416 225 3300", email: "warehouse.vellore@kallurphc.example", address: { line1: "Sathuvachari", city: "Vellore", state: "Tamil Nadu", pinCode: "632009" } },
+  { supplierCode: "SUP-SRIRAM", name: "Sri Ram Pharma Distributors", contactPerson: "K. Ramesh", phone: "9443155210", email: "orders@sriram-pharma.example", address: { line1: "Long Bazaar", city: "Vellore", state: "Tamil Nadu", pinCode: "632004" }, gstNumber: "33ABCDE1234F1Z5", licenseNumber: "TN/VLR/20B/1187" },
 ];

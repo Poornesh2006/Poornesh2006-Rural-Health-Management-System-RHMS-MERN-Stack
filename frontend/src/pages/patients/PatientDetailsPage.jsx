@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PatientQrCode } from "../../components/patients/PatientQrCode";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Breadcrumbs } from "../../components/ui/Breadcrumbs";
@@ -22,14 +22,17 @@ import {
   ProfileHeader,
   VisitsSection,
 } from "../../components/patient-profile/ProfileSections";
+import { TimelineSection } from "../../components/patient-profile/TimelineSection";
 import { ReportsPanel } from "../../components/reports/ReportsPanel";
 import { HealthPanel } from "../../components/health/HealthPanel";
+import { canAccess, screens } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale, tr } from "../../i18n";
 
 const TABS = [
   { value: "overview", get label() { return tr("patientsStaff.overview"); } },
+  { value: "timeline", get label() { return tr("timeline.title"); } },
   { value: "history", get label() { return tr("patientsStaff.medicalHistory"); } },
   { value: "visits", get label() { return tr("patientsStaff.visits"); } },
   { value: "prescriptions", get label() { return tr("patientsStaff.prescriptions"); } },
@@ -115,6 +118,13 @@ export function PatientDetailsPage() {
       <ProfileHeader
         actions={
           <>
+            {canAccess(screens.checkIn, user?.role) ? (
+              <Link to={`/check-in?patient=${encodeURIComponent(patient.patientId)}`}>
+                <Button asChild size="sm">
+                  {tr("checkIn.giveToken")}
+                </Button>
+              </Link>
+            ) : null}
             <Button onClick={() => setEditing(true)} size="sm" variant="secondary">
               {tr("patientsStaff.editDetails")}
             </Button>
@@ -144,7 +154,11 @@ export function PatientDetailsPage() {
               <CardContent className="space-y-3 text-sm">
                 <p>
                   <span className="text-fg-muted">{tr("patientsStaff.emergencyContact")} </span>
-                  <span className="font-medium text-fg">+91 {patient.emergencyContact || patient.phone}</span>
+                  <span className="font-medium text-fg">
+                    {patient.emergencyContact
+                      ? [patient.emergencyContactName, patient.emergencyContactRelation && `(${patient.emergencyContactRelation})`, patient.emergencyContact].filter(Boolean).join(" ")
+                      : tr("myContact.none")}
+                  </span>
                 </p>
                 {patient.guardianName ? (
                   <p>
@@ -165,9 +179,10 @@ export function PatientDetailsPage() {
         />
       ) : null}
 
+      {activeTab === "timeline" ? <TimelineSection url={`/patients/${patient.patientId}/timeline`} /> : null}
       {activeTab === "history" ? <MedicalHistorySection patient={patient} vaccinations={profile.vaccinations} /> : null}
       {activeTab === "visits" ? <VisitsSection visits={profile.visits} /> : null}
-      {activeTab === "prescriptions" ? <PrescriptionsSection prescriptions={profile.prescriptions} /> : null}
+      {activeTab === "prescriptions" ? <PrescriptionsSection pdfUrl={(number) => `/patients/${patient.patientId}/prescriptions/${encodeURIComponent(number)}/pdf`} prescriptions={profile.prescriptions} /> : null}
 
       {activeTab === "reports" ? (
         <div className="space-y-6">

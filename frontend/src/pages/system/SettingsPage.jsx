@@ -6,6 +6,7 @@ import { useConnectivity } from "../../context/ConnectivityContext";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useDisplaySettings } from "../../hooks/useDisplaySettings";
+import { ClinicDetailsCard } from "../../components/settings/ClinicDetailsCard";
 import { DoctorProfileCard } from "../../components/settings/DoctorProfileCard";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
@@ -63,6 +64,7 @@ export function SettingsPage() {
       />
 
       {user?.role === "doctor" ? <DoctorProfileCard /> : null}
+      {user?.role === "admin" ? <ClinicDetailsCard /> : null}
 
       <section className="grid gap-6 xl:grid-cols-2">
         <Card>

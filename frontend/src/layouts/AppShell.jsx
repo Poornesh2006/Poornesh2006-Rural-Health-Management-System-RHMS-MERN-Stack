@@ -1,16 +1,20 @@
-import { AnimatePresence, useReducedMotion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router-dom";
-import { PostLoginIntro } from "../components/intro/PostLoginIntro";
 import { Header } from "../components/nav/Header";
 import { MobileTabBar } from "../components/nav/MobileTabBar";
 import { Sidebar } from "../components/nav/Sidebar";
+import { SkeletonRows } from "../components/ui/Skeleton";
+import { findScreenByPath } from "../config/navigation";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { useAuth } from "../context/AuthContext";
 import { useAccountLanguageSync } from "../hooks/useLanguage";
 import { DisplaySettingsProvider, SIDEBAR_CACHE_KEY, useAccountDisplaySync } from "../hooks/useDisplaySettings";
 import { FamilyProvider, useFamily } from "../context/FamilyContext";
 import { ViewingBanner } from "../components/family/FamilySwitcher";
+
+// The welcome animation (and its animation library) is only downloaded when it plays.
+const PostLoginIntro = lazy(() => import("../components/intro/PostLoginIntro").then((module) => ({ default: module.PostLoginIntro })));
 
 /**
  * The page area. Family accounts: when the patient switches family member,
@@ -24,7 +28,9 @@ function PageOutlet() {
   return (
     <>
       <ViewingBanner />
-      <Outlet key={`${viewingKey}:${language}`} />
+      <Suspense fallback={<SkeletonRows rows={6} />}>
+        <Outlet key={`${viewingKey}:${language}`} />
+      </Suspense>
     </>
   );
 }
@@ -48,8 +54,10 @@ export function AppShell() {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const location = useLocation();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   useAccountLanguageSync(); // use the language saved on the account
+  const screen = findScreenByPath(location.pathname);
+  usePageTitle(screen ? t(screen.labelKey) : "");
   const display = useAccountDisplaySync(); // theme, motion, welcome, sidebar saved on the account
   const [isCompact, setIsCompact] = useState(() => window.localStorage.getItem(SIDEBAR_CACHE_KEY) === "true");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -119,9 +127,8 @@ export function AppShell() {
   }, []);
 
   const greeting = useMemo(() => {
-    const firstName = user?.fullName?.split(" ")[0] || "Team";
-    return i18n.language === "ta" ? `${firstName}, மீண்டும் வரவேற்கிறோம்` : `Welcome back, ${firstName}`;
-  }, [i18n.language, user?.fullName]);
+    return t("intro.greeting", { name: user?.fullName?.replace(/^(Dr|[A-Z])\.\s*/, "").split(" ")[0] || "" });
+  }, [t, user?.fullName]);
 
   const facilityName = user?.tenant?.facilityName || user?.primaryFacility?.name || "";
 
@@ -166,7 +173,7 @@ export function AppShell() {
 
         <MobileTabBar onOpenMenu={() => setIsMobileOpen(true)} />
 
-        <AnimatePresence>
+        <Suspense fallback={null}>
           {showWelcome ? (
             <PostLoginIntro
               duration={duration}
@@ -182,7 +189,7 @@ export function AppShell() {
               userRole={user?.role || "Staff"}
             />
           ) : null}
-        </AnimatePresence>
+        </Suspense>
       </div>
     </FamilyProvider>
     </DisplaySettingsProvider>

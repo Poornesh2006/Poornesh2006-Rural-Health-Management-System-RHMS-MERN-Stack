@@ -58,18 +58,18 @@ function PatientLine({ patient }) {
 function CallButton({ phone, label }) {
   if (!phone) return null;
   return (
-    <Button asChild size="sm" variant="outline">
-      <a aria-label={`${label} ${phone}`} href={`tel:${phone}`}>
+    <a aria-label={`${label} ${phone}`} className="tap inline-flex" href={`tel:${phone}`}>
+      <Button asChild size="sm" variant="outline">
         <FiPhone aria-hidden="true" size={14} />
         {label}
-      </a>
-    </Button>
+      </Button>
+    </a>
   );
 }
 
 function Section({ title, description, count, children }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader
         description={description}
         title={

@@ -37,6 +37,31 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  /** Keeps the tokens and profile from any successful sign-in (password, code or sign-up). */
+  const startSession = useCallback(
+    async (request) => {
+      setLoading(true);
+      setSessionExpired(false);
+      try {
+        const response = await request();
+        const { accessToken, refreshToken, user: nextUser, displaySettings } = response.data.data;
+        window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+        window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+        // The welcome screen follows the setting saved on the account.
+        const showWelcome = displaySettings ? displaySettings.showWelcome : window.localStorage.getItem("rhms-welcome-enabled") !== "false";
+        if (displaySettings) window.localStorage.setItem("rhms-welcome-enabled", String(displaySettings.showWelcome));
+        if (showWelcome && !nextUser?.mustChangePassword) {
+          window.sessionStorage.setItem("rhms-show-welcome", "true");
+        }
+        saveUser(nextUser);
+        return nextUser;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [saveUser],
+  );
+
   // Refresh the profile on load (the API client renews an expired token silently).
   useEffect(() => {
     if (!window.localStorage.getItem(ACCESS_TOKEN_KEY)) return;
@@ -75,26 +100,9 @@ export function AuthProvider({ children }) {
       updateUser(patch) {
         saveUser({ ...(user || {}), ...patch });
       },
-      async login(payload) {
-        setLoading(true);
-        setSessionExpired(false);
-        try {
-          const response = await api.post("/auth/login", payload);
-          const { accessToken, refreshToken, user: nextUser, displaySettings } = response.data.data;
-          window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-          window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-          // The welcome screen follows the setting saved on the account.
-          const showWelcome = displaySettings ? displaySettings.showWelcome : window.localStorage.getItem("rhms-welcome-enabled") !== "false";
-          if (displaySettings) window.localStorage.setItem("rhms-welcome-enabled", String(displaySettings.showWelcome));
-          if (showWelcome && !nextUser?.mustChangePassword) {
-            window.sessionStorage.setItem("rhms-show-welcome", "true");
-          }
-          saveUser(nextUser);
-          return nextUser;
-        } finally {
-          setLoading(false);
-        }
-      },
+      login: (payload) => startSession(() => api.post("/auth/login", payload)),
+      loginWithCode: (payload) => startSession(() => api.post("/auth/login-code", payload)),
+      signUp: (payload) => startSession(() => api.post("/auth/signup", payload)),
       async logout() {
         const refreshToken = window.localStorage.getItem(REFRESH_TOKEN_KEY);
         if (refreshToken) {
@@ -109,7 +117,7 @@ export function AuthProvider({ children }) {
         setUser(null);
       },
     }),
-    [loading, saveUser, sessionExpired, user],
+    [loading, saveUser, sessionExpired, startSession, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

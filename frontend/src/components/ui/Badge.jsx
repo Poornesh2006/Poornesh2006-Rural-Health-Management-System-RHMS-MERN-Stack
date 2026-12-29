@@ -14,7 +14,7 @@ export function Badge({ children, className, tone = "neutral" }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
+        "inline-flex items-center min-w-0 gap-1 rounded-full [html[lang=en]_&]:whitespace-nowrap px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
         toneClasses[tone] || toneClasses.neutral,
         className,
       )}

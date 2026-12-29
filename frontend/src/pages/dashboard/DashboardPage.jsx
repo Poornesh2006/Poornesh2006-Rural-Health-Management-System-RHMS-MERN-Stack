@@ -1,139 +1,122 @@
-import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FiActivity, FiArrowRight, FiCalendar, FiClock, FiShield } from "react-icons/fi";
 import { Link } from "react-router-dom";
-import { api } from "../../services/api";
-import { Button } from "../../components/ui/Button";
-import { Badge } from "../../components/ui/Badge";
-import { Card, CardContent } from "../../components/ui/Card";
-import { SectionHeader } from "../../components/ui/SectionHeader";
+import { FiAlertTriangle, FiCalendar, FiPackage, FiUserPlus, FiUsers } from "react-icons/fi";
 import { ActivityTimeline } from "../../components/dashboard/ActivityTimeline";
 import { CareHighlights } from "../../components/dashboard/CareHighlights";
-import { QueuePanel } from "../../components/dashboard/QueuePanel";
 import { QuickActions } from "../../components/dashboard/QuickActions";
-import { StatsGrid } from "../../components/dashboard/StatsGrid";
-import { DoctorAvailabilityPanel } from "../dashboard/DoctorAvailabilityPanel";
-import { NotificationsSummary } from "../dashboard/NotificationsSummary";
-import { currentLocale } from "../../i18n";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { Card, CardContent, CardHeader } from "../../components/ui/Card";
+import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { SkeletonRows } from "../../components/ui/Skeleton";
+import { StatCard } from "../../components/ui/StatCard";
+import { canAccess, screens } from "../../config/navigation";
+import { useAuth } from "../../context/AuthContext";
+import { useApi } from "../../hooks/useApi";
+import { formatDay, formatNumber } from "../../utils/format";
+import { NotificationsSummary } from "./NotificationsSummary";
 
+/** Home for admins and the other staff roles: today in the clinic at a glance. */
 export function DashboardPage() {
-  const { t, i18n } = useTranslation();
-  const [summary, setSummary] = useState({ metrics: [], recentActivities: [] });
-  const locale = currentLocale();
-  const today = summary.today;
-
-  const formattedDate = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }).format(new Date()),
-    [locale],
-  );
-
-  useEffect(() => {
-    async function loadSummary() {
-      try {
-        const response = await api.get("/dashboard/summary");
-        setSummary(response.data.data);
-      } catch {
-        setSummary({ metrics: [], recentActivities: [] });
-      }
-    }
-
-    loadSummary();
-  }, []);
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { data, loading, error, reload } = useApi("/dashboard/summary", undefined, { every: 60000 });
+  const today = data?.today;
+  const can = (key) => canAccess(screens[key], user?.role);
 
   return (
     <div className="space-y-6">
-      <section className="section-hero relative overflow-hidden rounded-xl p-6 text-white shadow-soft md:p-8">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.14),transparent_22%)]" />
-        <div className="relative grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge className="bg-white/16 !text-white ring-white/16" tone="neutral">{t("dashboard.liveCommandCenter")}</Badge>
-              <Badge className="bg-white/16 !text-white ring-white/16" tone="neutral">{formattedDate}</Badge>
-            </div>
-            <h1 className="ui-display mt-4 max-w-3xl !text-white [text-shadow:0_0_12px_rgba(96,165,250,0.15)]">
-              {t("dashboard.heroTitle")}
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-white/90">
-              {t("dashboard.heroDescription")}
+      <PageHeader
+        actions={
+          can("registerPatient") ? (
+            <Link className="w-full sm:w-auto" to="/patients/register">
+              <Button asChild className="w-full" size="lg">
+                <FiUserPlus aria-hidden="true" /> {t("navigation.registerPatient")}
+              </Button>
+            </Link>
+          ) : null
+        }
+        description={formatDay(new Date(), { weekday: "long", day: "numeric", month: "long" })}
+        title={t("dashboard.greeting", { name: user?.fullName || "" })}
+      />
+      {error && !data ? <ErrorState description={error} onRetry={reload} /> : null}
+      {loading && !data ? <SkeletonRows rows={6} /> : null}
+      {today ? (
+        <>
+          <section aria-label={t("messageCenter.figures")} className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            <StatCard detail={today.appointments ? t("dashboard.hero.seenDetail", { seen: today.seen, total: today.appointments }) : t("dashboard.hero.noAppointments")} icon={FiCalendar} label={t("reception.appointments")} value={formatNumber(today.appointments)} />
+            <StatCard detail={t("dashboard.withDoctor", { count: today.inConsultation })} icon={FiUsers} label={t("dashboard.hero.waitingNow")} value={formatNumber(today.waiting)} />
+            <StatCard detail={t("dashboard.newToday", { count: today.newPatients })} icon={FiUserPlus} label={t("navigation.patients")} value={formatNumber(today.patients)} />
+            <StatCard detail={t("dashboard.lowStock", { count: today.lowStock })} icon={FiPackage} label={t("dashboard.toDispense")} value={formatNumber(today.pendingPrescriptions)} />
+          </section>
+          {today.emergencies ? (
+            <p className="flex items-center gap-2 rounded-xl bg-danger-soft p-4 font-medium text-danger" role="status">
+              <FiAlertTriangle aria-hidden="true" /> {t("dashboard.emergencies", { count: today.emergencies })}
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/patients/register">
-                <Button size="lg" type="button">
-                  {t("dashboard.openPatientIntake")}
-                  <FiArrowRight size={18} />
-                </Button>
-              </Link>
-              <Link to="/appointments">
-                <Button className="border-white/12 bg-white/10 !text-white hover:bg-white/14" size="lg" type="button" variant="ghost">
-                  <FiCalendar size={18} />
-                  {t("dashboard.reviewAppointments")}
-                </Button>
-              </Link>
-              <Link to="/appointments/queue">
-                <Button className="border-white/12 bg-white/10 !text-white hover:bg-white/14" size="lg" type="button" variant="ghost">
-                  <FiShield size={18} />
-                  {t("dashboard.emergencyReadiness")}
-                </Button>
-              </Link>
-            </div>
+          ) : null}
+          <QuickActions />
+          <div className="grid gap-6 xl:grid-cols-2">
+            <Card>
+              <CardHeader
+                action={
+                  can("queue") ? (
+                    <Link to="/appointments/queue">
+                      <Button asChild size="sm" variant="secondary">
+                        {t("reception.openQueue")}
+                      </Button>
+                    </Link>
+                  ) : null
+                }
+                title={t("reception.queue")}
+              />
+              <CardContent>
+                {data.liveQueue.length ? (
+                  <ul className="divide-y divide-line">
+                    {data.liveQueue.map((item) => (
+                      <li key={item.token} className="flex items-center gap-3 py-3">
+                        <span className="ui-stat w-20 shrink-0 font-bold text-primary">{item.token}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium text-fg">{item.name}</span>
+                          <span className="block text-sm text-fg-muted">{item.reason}</span>
+                        </span>
+                        <Badge tone={item.status === "Emergency" ? "danger" : item.status === "Priority" ? "warning" : "info"}>{t(`dashboard.queueStatus.${item.status.toLowerCase().replaceAll(" ", "_")}`, { defaultValue: item.status })}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState compact icon={FiUsers} title={t("reception.noQueue")} />
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader title={t("reception.doctors")} />
+              <CardContent>
+                {data.doctors.length ? (
+                  <ul className="divide-y divide-line">
+                    {data.doctors.map((doctor) => (
+                      <li key={doctor.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                        <span>
+                          <span className="block font-medium text-fg">{doctor.name}</span>
+                          <span className="block text-fg-muted">{[doctor.department, doctor.room].filter(Boolean).join(" · ")}</span>
+                        </span>
+                        <Badge tone={doctor.worksToday ? "success" : "neutral"}>{doctor.worksToday ? t("checkIn.waitingCount", { count: doctor.waiting }) : t("reception.offToday")}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState compact title={t("dashboard.noDoctors")} />
+                )}
+              </CardContent>
+            </Card>
           </div>
-
-          <Card className="glass-panel border-white/14 bg-white/10 !text-white shadow-none">
-            <CardContent className="mt-0 grid gap-4">
-              {/* Today's figures, straight from the dashboard summary. */}
-              <div className="flex items-center justify-between rounded-xl bg-white/10 p-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.hero.seenToday")}</p>
-                  <p className="ui-stat mt-2 text-3xl font-semibold text-white [text-shadow:0_0_12px_rgba(96,165,250,0.15)]">
-                    {today ? (today.appointments ? `${Math.round((today.seen / today.appointments) * 100)}%` : "—") : "…"}
-                  </p>
-                  <p className="mt-1 text-sm text-white/84">
-                    {today ? (today.appointments ? t("dashboard.hero.seenDetail", { seen: today.seen, total: today.appointments }) : t("dashboard.hero.noAppointments")) : ""}
-                  </p>
-                </div>
-                <FiActivity size={24} />
-              </div>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
-                <div className="rounded-xl bg-white/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.hero.waitingNow")}</p>
-                  <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-white">
-                    <FiClock size={18} />
-                    {today ? t("dashboard.hero.waitingDetail", { waiting: today.waiting, consulting: today.inConsultation }) : "…"}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white/10 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/84">{t("dashboard.hero.needsAttention")}</p>
-                  <p className="mt-2 text-lg font-semibold text-white">
-                    {today ? t("dashboard.hero.attentionDetail", { prescriptions: today.pendingPrescriptions, stock: today.lowStock }) : "…"}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      <SectionHeader description={t("dashboard.sectionDescription")} eyebrow={t("dashboard.liveOperations")} title={t("dashboard.sectionTitle")} />
-
-      <StatsGrid metrics={summary.metrics} />
-
-      <section className="grid gap-6 xl:grid-cols-[1.3fr_0.9fr]">
-        <QueuePanel items={summary.liveQueue} />
-        <ActivityTimeline activities={summary.recentActivities} />
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <DoctorAvailabilityPanel doctors={summary.doctorAvailability} />
-        <NotificationsSummary items={summary.recentNotifications} />
-      </section>
-
-      <CareHighlights signals={summary.clinicalSignals} />
-      <QuickActions />
+          <CareHighlights signals={data.clinicalSignals} />
+          <div className="grid gap-6 xl:grid-cols-2">
+            <NotificationsSummary items={data.recentNotifications} />
+            <ActivityTimeline activities={data.recentActivities} />
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

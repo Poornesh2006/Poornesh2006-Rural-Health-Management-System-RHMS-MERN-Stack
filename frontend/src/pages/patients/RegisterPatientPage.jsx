@@ -130,10 +130,10 @@ export function RegisterPatientPage() {
         ) : null}
         {errorMessage ? <p className="text-sm text-[var(--color-danger)]">{errorMessage}</p> : null}
 
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <Button size="lg" type="submit">{saving ? tr("modulesPage.saving") : tr("modulesPage.createPatientRecord")}</Button>
           <Link to="/patients">
-            <Button size="lg" type="button" variant="secondary">{tr("modulesPage.backPatientList")}</Button>
+            <Button asChild className="w-full" size="lg" variant="secondary">{tr("modulesPage.backPatientList")}</Button>
           </Link>
         </div>
       </form>

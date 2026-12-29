@@ -9,7 +9,7 @@ import { MedicineBatch } from "../models/medicine-batch.model.js";
 import { LabRequest } from "../models/lab-request.model.js";
 import { LabResult } from "../models/lab-result.model.js";
 import { Notification } from "../models/notification.model.js";
-import { User } from "../models/user.model.js";
+import { receptionService } from "./reception.service.js";
 import { VaccinationRecord } from "../models/vaccination-record.model.js";
 import { VaccineBatch } from "../models/vaccine-batch.model.js";
 import { Patient } from "../models/patient.model.js";
@@ -93,7 +93,6 @@ export const dashboardService = {
       todaysVaccinations,
       lowMedicineBatches,
       lowVaccineBatches,
-      doctors,
       recentNotifications,
       liveQueue,
       completedAppointments,
@@ -115,7 +114,6 @@ export const dashboardService = {
       VaccinationRecord.countDocuments({ administeredDate: { $gte: todayStart, $lt: tomorrow } }),
       MedicineBatch.countDocuments({ status: "low_stock" }),
       VaccineBatch.countDocuments({ status: "low_stock" }),
-      User.find({ role: "doctor", isActive: true }).select("fullName email primaryFacilityRef activeFacilityRef").sort({ createdAt: -1 }).limit(4).lean(),
       Notification.find().sort({ createdAt: -1 }).limit(4).lean(),
       QueueEntry.find({ queueDate: { $gte: todayStart, $lt: tomorrow }, status: { $in: ["waiting", "called", "in_consultation"] } }).sort({ checkedInAt: 1 }).limit(6).lean(),
       Appointment.countDocuments({ appointmentDate: { $gte: todayStart, $lt: tomorrow }, status: "completed", isArchived: false }),
@@ -133,7 +131,12 @@ export const dashboardService = {
         inConsultation: currentConsultations,
         pendingPrescriptions,
         lowStock: lowMedicineBatches + lowVaccineBatches,
+        patients: totalPatients,
+        newPatients: todaysPatients,
+        missed: missedAppointments,
+        emergencies: emergencyCases,
       },
+      doctors: await receptionService.doctorsToday(),
       metrics: [
         { label: "Total Patients", value: String(totalPatients), detail: "All active records", accent: "linear-gradient(135deg, #2E7D32 0%, #6bd388 100%)" },
         { label: "Today's Appointments", value: String(todaysAppointments), detail: `${todaysPatients} new registrations today`, accent: "linear-gradient(135deg, #00879a 0%, #6bd8e2 100%)" },
@@ -162,12 +165,6 @@ export const dashboardService = {
         name: patient.fullName,
         reason: patient.address?.village || "Village pending",
         status: patient.status,
-      })),
-      doctorAvailability: doctors.map((doctor) => ({
-        id: String(doctor._id),
-        name: doctor.fullName,
-        specialty: doctor.email,
-        availability: doctor.activeFacilityRef || doctor.primaryFacilityRef ? "Assigned to active facility" : "Unassigned",
       })),
       recentNotifications: recentNotifications.map((item) => ({
         id: String(item._id),

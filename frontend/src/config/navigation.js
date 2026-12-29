@@ -16,18 +16,22 @@ import {
   FiCalendar,
   FiCheckSquare,
   FiClipboard,
+  FiCamera,
   FiCpu,
+  FiCreditCard,
   FiDatabase,
   FiDroplet,
   FiFileText,
   FiGitBranch,
   FiHeart,
+  FiBarChart2,
   FiHelpCircle,
   FiHome,
   FiInfo,
   FiLayers,
   FiList,
   FiMapPin,
+  FiMail,
   FiMonitor,
   FiPackage,
   FiRepeat,
@@ -35,6 +39,8 @@ import {
   FiSettings,
   FiShield,
   FiSmartphone,
+  FiStar,
+  FiUserCheck,
   FiUserPlus,
   FiUsers,
 } from "react-icons/fi";
@@ -74,6 +80,8 @@ export const screens = {
   myRecord: { labelKey: "navigation.myRecord", to: "/my-record", icon: FiFileText, roles: [PATIENT] },
   myHealth: { labelKey: "navigation.myHealth", to: "/my-health", icon: FiHeart, roles: [PATIENT] },
   myAppointments: { labelKey: "navigation.myAppointments", to: "/my-appointments", icon: FiCalendar, roles: [PATIENT] },
+  myBills: { labelKey: "navigation.myBills", to: "/my-bills", icon: FiCreditCard, roles: [PATIENT] },
+  myFeedback: { labelKey: "navigation.myFeedback", to: "/my-feedback", icon: FiStar, roles: [PATIENT] },
   family: { labelKey: "navigation.family", to: "/family", icon: FiUsers, roles: [PATIENT] },
   doctorDashboard: { labelKey: "navigation.doctorDashboard", to: "/doctor-dashboard", icon: FiClipboard, roles: [ADMIN] },
 
@@ -85,6 +93,9 @@ export const screens = {
   calendar: { labelKey: "navigation.calendar", to: "/appointments/calendar", icon: FiCalendar, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
   queue: { labelKey: "navigation.queue", to: "/appointments/queue", icon: FiList, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
   waitingDisplay: { labelKey: "navigation.publicQueue", to: "/appointments/waiting", icon: FiMonitor, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+
+  checkIn: { labelKey: "navigation.checkIn", to: "/check-in", icon: FiCamera, roles: [ADMIN, DOCTOR, RECEPTIONIST, HEALTH_WORKER] },
+  billing: { labelKey: "navigation.billing", to: "/billing", icon: FiCreditCard, roles: [ADMIN, RECEPTIONIST, PHARMACIST] },
 
   consultation: { labelKey: "navigation.consultation", to: "/doctors", icon: FiClipboard, roles: [ADMIN, DOCTOR] },
   pharmacy: { labelKey: "navigation.pharmacy", to: "/pharmacy", icon: FiPackage, roles: [ADMIN, DOCTOR, PHARMACIST] },
@@ -103,6 +114,11 @@ export const screens = {
   reports: { labelKey: "navigation.reports", to: "/reports", icon: FiFileText, roles: ALL },
   analytics: { labelKey: "navigation.analytics", to: "/analytics", icon: FiActivity, roles: [ADMIN, DOCTOR] },
 
+  clinicInsights: { labelKey: "navigation.clinicInsights", to: "/insights", icon: FiBarChart2, roles: [ADMIN] },
+  feedback: { labelKey: "navigation.feedback", to: "/feedback", icon: FiStar, roles: [ADMIN, DOCTOR] },
+  messages: { labelKey: "navigation.messages", to: "/messages", icon: FiMail, roles: [ADMIN] },
+  staff: { labelKey: "navigation.staff", to: "/staff", icon: FiUserCheck, roles: [ADMIN] },
+
   platform: { labelKey: "navigation.platform", to: "/platform", icon: FiDatabase, roles: [ADMIN] },
   aiGovernance: { labelKey: "navigation.aiGovernance", to: "/ai-governance", icon: FiCpu, roles: [ADMIN, DOCTOR] },
   devices: { labelKey: "navigation.devices", to: "/devices", icon: FiSmartphone, roles: [ADMIN] },
@@ -116,16 +132,16 @@ export const screens = {
 
 /** Sidebar sections, in order. Empty sections are hidden for a role. */
 export const appNavigation = [
-  { labelKey: "navigation.home", children: [screens.dashboard, screens.myHealth, screens.myRecord, screens.myAppointments, screens.family, screens.doctorDashboard] },
+  { labelKey: "navigation.home", children: [screens.dashboard, screens.myHealth, screens.myRecord, screens.myAppointments, screens.myBills, screens.myFeedback, screens.family, screens.doctorDashboard] },
   { labelKey: "navigation.patients", children: [screens.patients, screens.registerPatient, screens.visitHistory] },
-  { labelKey: "navigation.appointments", children: [screens.appointments, screens.calendar, screens.queue, screens.waitingDisplay] },
+  { labelKey: "navigation.frontDesk", children: [screens.checkIn, screens.appointments, screens.calendar, screens.queue, screens.waitingDisplay, screens.billing] },
   { labelKey: "navigation.clinicalServices", children: [screens.consultation, screens.pharmacy, screens.laboratory, screens.vaccination, screens.referrals] },
   {
     labelKey: "navigation.community",
     children: [screens.todayAtPhc, screens.followUps, screens.households, screens.outreach, screens.handovers, screens.alerts, screens.verification],
   },
-  { labelKey: "navigation.insights", children: [screens.reports, screens.analytics] },
-  { labelKey: "navigation.administration", children: [screens.reminders, screens.platform, screens.aiGovernance, screens.devices] },
+  { labelKey: "navigation.insights", children: [screens.clinicInsights, screens.reports, screens.analytics, screens.feedback] },
+  { labelKey: "navigation.administration", children: [screens.messages, screens.reminders, screens.staff, screens.platform, screens.aiGovernance, screens.devices] },
 ];
 
 /** Shown at the bottom of the sidebar for everyone. */
@@ -133,22 +149,22 @@ export const utilityNavigation = [screens.notifications, screens.settings, scree
 
 /** The 4 most-used screens per role — the phone bottom tab bar. */
 const MOBILE_TABS = {
-  admin: [screens.dashboard, screens.patients, screens.reports, screens.settings],
+  admin: [screens.dashboard, screens.patients, screens.messages, screens.clinicInsights],
   doctor: [screens.dashboard, screens.queue, screens.consultation, screens.patients],
-  receptionist: [screens.dashboard, screens.patients, screens.appointments, screens.queue],
+  receptionist: [screens.dashboard, screens.checkIn, screens.appointments, screens.queue],
   pharmacist: [screens.dashboard, screens.pharmacy, screens.patients, screens.reports],
   lab_technician: [screens.dashboard, screens.laboratory, screens.patients, screens.reports],
   health_worker: [screens.dashboard, screens.patients, screens.vaccination, screens.followUps],
   // Notifications stay reachable from the bell in the header.
-  patient: [screens.dashboard, screens.myAppointments, screens.myRecord, screens.settings],
+  patient: [screens.dashboard, screens.myAppointments, screens.myRecord, screens.myHealth],
 };
 
 /** Quick actions on the dashboard, per role (max 4). */
 const QUICK_ACTIONS = {
-  admin: [screens.registerPatient, screens.appointments, screens.reports, screens.platform],
+  admin: [screens.appointments, screens.clinicInsights, screens.messages, screens.billing],
   doctor: [screens.queue, screens.consultation, screens.laboratory, screens.followUps],
   receptionist: [screens.registerPatient, screens.appointments, screens.queue, screens.waitingDisplay],
-  pharmacist: [screens.pharmacy, screens.patients, screens.handovers, screens.reports],
+  pharmacist: [screens.pharmacy, screens.billing, screens.patients, screens.handovers],
   lab_technician: [screens.laboratory, screens.patients, screens.handovers, screens.reports],
   health_worker: [screens.registerPatient, screens.vaccination, screens.followUps, screens.households],
 };
