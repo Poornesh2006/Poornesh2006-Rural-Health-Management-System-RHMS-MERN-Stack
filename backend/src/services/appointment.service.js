@@ -21,6 +21,24 @@ import { auditService } from "./audit.service.js";
 import { notificationService } from "./notification.service.js";
 import { socketService } from "./socket.service.js";
 import { queueService } from "./queue.service.js";
+import { formatClock, formatDay, patientMessageService } from "./patient-message.service.js";
+
+/** Tells the patient (and family) that an appointment was booked, moved or cancelled. */
+export function messageAboutAppointment(code, appointment) {
+  return patientMessageService.sendSafely({
+    patientRef: appointment.patientRef,
+    code,
+    category: "appointment",
+    variables: (language) => ({
+      doctor_name: appointment.doctorName || appointment.department,
+      date: formatDay(new Date(appointment.appointmentDate).toISOString().slice(0, 10), language),
+      time: formatClock(appointment.startTime, language),
+    }),
+    relatedEntityType: "appointment",
+    relatedEntityId: appointment._id,
+    dedupeKey: `${code}:${appointment._id}`,
+  });
+}
 
 const slotKeyOf = (doctorId, date, startTime) => `${doctorId}|${String(date).slice(0, 10)}|${startTime}`;
 const todayIso = () => DateTime.now().setZone(CLINIC_TIMEZONE).toISODate();
@@ -93,7 +111,7 @@ export const appointmentService = {
   },
 
   /** `allowPatient` is only passed by the patient-app booking service (own appointment). */
-  async createAppointment(payload, actor, { allowPatient = false } = {}) {
+  async createAppointment(payload, actor, { allowPatient = false, messageCode = "appointment_booked" } = {}) {
     ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "health_worker", ...(allowPatient ? ["patient"] : [])]);
     const parsedPayload = createAppointmentSchema.parse(payload);
 
@@ -174,7 +192,47 @@ export const appointmentService = {
       ...(doctor?._id ? [`doctor:${doctor._id}`] : []),
     ]);
 
+    // Walk-ins are already at the desk: no confirmation needed.
+    if (parsedPayload.bookingSource !== "walk_in") await messageAboutAppointment(messageCode, appointment);
+
     return appointment;
+  },
+
+  /** Front desk: a patient without a booking gets a visit now and a token at once. */
+  async createWalkIn({ patient, doctor, department, reason, priority }, actor) {
+    ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "health_worker"]);
+    const now = DateTime.now().setZone(CLINIC_TIMEZONE);
+    const appointment = await appointmentRepository.create({
+      appointmentNumber: await generateAppointmentNumber(),
+      patientRef: patient._id,
+      patientId: patient.patientId,
+      doctorRef: doctor._id,
+      doctorName: doctor.fullName,
+      department,
+      appointmentDate: new Date(`${now.toISODate()}T00:00:00.000Z`),
+      startTime: now.toFormat("HH:mm"),
+      endTime: now.plus({ minutes: 15 }).toFormat("HH:mm"),
+      appointmentType: "Walk-in",
+      bookingSource: "walk_in",
+      reason,
+      priority,
+      status: "confirmed",
+      createdBy: actor?.sub || null,
+      updatedBy: actor?.sub || null,
+    });
+    await auditService.record({ actor, action: "walk_in_registered", resourceType: "appointment", resourceId: appointment.appointmentNumber });
+    const queueEntry = await queueService.generateTokenForAppointment(appointment, { queueType: priority === "emergency" ? "emergency" : "walk_in", priority }, actor);
+    return { appointment, queueEntry };
+  },
+
+  /** An archived patient's future bookings are released for others. */
+  async cancelUpcomingFor(patientRef, reason, actor) {
+    const today = new Date(`${todayIso()}T00:00:00.000Z`);
+    const result = await Appointment.updateMany(
+      { patientRef, status: { $in: ["scheduled", "confirmed"] }, appointmentDate: { $gte: today } },
+      { $set: { status: "cancelled", cancelledAt: new Date(), cancellationReason: reason, updatedBy: actor?.sub || null }, $unset: { slotKey: 1 } },
+    );
+    return result.modifiedCount;
   },
 
   async listAppointments(query) {
@@ -312,6 +370,7 @@ export const appointmentService = {
       resourceId: appointment.appointmentNumber,
       metadata: { reason: parsedPayload.reason },
     });
+    await messageAboutAppointment("appointment_cancelled", appointment);
 
     return appointment.toObject();
   },
@@ -378,6 +437,7 @@ export const appointmentService = {
         notes: parsedPayload.reason || appointment.notes,
       },
       actor,
+      { messageCode: "appointment_rescheduled" },
     ).catch(async (error) => {
       appointment.status = previous.status;
       appointment.slotKey = previous.slotKey;

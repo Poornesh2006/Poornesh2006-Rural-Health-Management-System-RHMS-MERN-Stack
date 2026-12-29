@@ -1,5 +1,5 @@
-import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
+import { beginWork } from "../db/transaction.js";
 import { Patient } from "../models/patient.model.js";
 import { VaccineBatch } from "../models/vaccine-batch.model.js";
 import { Vaccine } from "../models/vaccine.model.js";
@@ -180,8 +180,8 @@ export const vaccinationService = {
   async administerVaccination(payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER, ROLES.DOCTOR]);
     const parsed = administerVaccinationSchema.parse(payload);
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    const work = await beginWork();
+    const { session } = work;
     try {
       const patient = await Patient.findOne({ patientId: parsed.patientId }).session(session);
       if (!patient) {
@@ -285,7 +285,7 @@ export const vaccinationService = {
         },
       ], { session });
 
-      await session.commitTransaction();
+      await work.commit();
 
       await notificationService.create({
         titleKey: "staffAlert.vaccinated.title",
@@ -301,10 +301,10 @@ export const vaccinationService = {
       await auditService.record({ actor, action: "vaccination_administered", resourceType: "vaccination", resourceId: record.certificateNumber });
       return record.toObject();
     } catch (error) {
-      await session.abortTransaction();
+      await work.abort();
       throw error;
     } finally {
-      session.endSession();
+      work.end();
     }
   },
 

@@ -4,7 +4,7 @@ import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { initializeSocket } from "./socket/socket-server.js";
-import { notificationSchedulerService } from "./services/notification-scheduler.service.js";
+import { jobsService } from "./services/jobs.service.js";
 import { pendingMigrations } from "./db/migrations-status.js";
 
 // Indexes and collections are created by migrations (npm run db:migrate),
@@ -27,13 +27,13 @@ async function bootstrap() {
     }
     const server = http.createServer(app);
     initializeSocket(server, env.corsOrigins);
-    notificationSchedulerService.start();
+    if (env.runJobsIn === "api") jobsService.start();
     server.listen(env.port, "0.0.0.0", () => {
       logger.info({ port: env.port }, "RHMS API listening");
     });
     const shutdown = async (signal) => {
       logger.info({ signal }, "RHMS API shutting down");
-      notificationSchedulerService.stop?.();
+      jobsService.stop();
       server.close(async () => {
         await mongoose.disconnect();
         process.exit(0);

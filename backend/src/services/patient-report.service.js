@@ -5,6 +5,7 @@ import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
 import { ROLES } from "../constants/roles.js";
 import { Patient } from "../models/patient.model.js";
 import { PatientReport, REPORT_CATEGORIES } from "../models/patient-report.model.js";
+import { messageAboutReport } from "./record-message.service.js";
 import { auditService } from "./audit.service.js";
 
 /*
@@ -102,7 +103,7 @@ export const patientReportService = {
     return this.list(patient._id, user, query);
   },
 
-  async upload(patientId, user, body, file) {
+  async upload(patientId, user, body, file, { silent = false } = {}) {
     const patient = await findPatient(patientId);
     // Check the details and the file together so every problem is reported at once.
     const parsed = metaSchema.safeParse(body || {});
@@ -147,6 +148,7 @@ export const patientReportService = {
         resourceId: String(report._id),
         metadata: { patientId: patient.patientId, title: report.title, size: report.size },
       });
+      if (!silent) await messageAboutReport(report);
       return toView(report.toObject(), user);
     } catch (error) {
       await bucket().delete(fileId).catch(() => {}); // don't leave an orphan file

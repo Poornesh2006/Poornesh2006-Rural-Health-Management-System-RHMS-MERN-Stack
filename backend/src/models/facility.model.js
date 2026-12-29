@@ -24,6 +24,8 @@ const facilitySchema = new mongoose.Schema(
     longitude: { type: Number, default: null },
     phone: { type: String, default: "" },
     email: { type: String, default: "" },
+    /** Clinic UPI address for payment links on bills, e.g. "clinic@bank". */
+    upiId: { type: String, default: "", trim: true },
     workingHours: { type: String, default: "09:00 - 16:00" },
     departments: [{ type: String }],
     services: [{ type: String }],

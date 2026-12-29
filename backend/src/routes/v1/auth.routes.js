@@ -5,7 +5,10 @@ import {
   setMyDisplaySettings,
   setMyLanguage,
   changePassword,
-  forgotPassword,
+  loginWithCode,
+  requestCode,
+  signUp,
+  verifyResetCode,
   getProfile,
   listSessions,
   login,
@@ -30,13 +33,25 @@ const loginPerAccount = createRateLimiter({
 // Per network: generous, because a whole clinic often shares one IP address.
 const loginPerNetwork = createRateLimiter({ name: "login-ip", limit: 100, windowMs: FIFTEEN_MINUTES, key: (request) => request.ip });
 
+// Each code can cost the clinic an SMS, and nobody should be flooded with them.
+const codePerPerson = createRateLimiter({
+  name: "code-request",
+  limit: 5,
+  windowMs: FIFTEEN_MINUTES,
+  key: (request) => String(request.body?.identifier || "").trim().toLowerCase(),
+  message: "Too many codes requested. Please wait 15 minutes and try again.",
+});
+
 export const authRouter = Router();
 
 authRouter.post("/login", loginPerNetwork, loginPerAccount, login);
 authRouter.post("/refresh", refreshToken);
 authRouter.post("/logout", logout);
-authRouter.post("/forgot-password", loginPerNetwork, forgotPassword);
-authRouter.post("/reset-password", resetPassword);
+authRouter.post("/code", loginPerNetwork, codePerPerson, requestCode);
+authRouter.post("/login-code", loginPerNetwork, loginWithCode);
+authRouter.post("/reset-code", loginPerNetwork, verifyResetCode);
+authRouter.post("/reset-password", loginPerNetwork, resetPassword);
+authRouter.post("/signup", loginPerNetwork, signUp);
 authRouter.get("/profile", requireAuth, getProfile);
 authRouter.get("/language", requireAuth, getMyLanguage);
 authRouter.put("/language", requireAuth, setMyLanguage);

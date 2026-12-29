@@ -9,6 +9,20 @@ import { CLINIC_TIMEZONE, DOSE_SLOTS, MAX_COURSE_DAYS, MAX_NEXT_VISIT_DAYS } fro
 import { DOSE_MISSED_AFTER_MINUTES } from "../constants/reminders.js";
 import { cancelSchema, medicationSchema, nextVisitSchema } from "../validators/care-plan.validator.js";
 import { auditService } from "./audit.service.js";
+import { formatClock, formatDay, patientMessageService } from "./patient-message.service.js";
+import { messageAboutPrescription } from "./record-message.service.js";
+
+/** Tells the patient about the visit the doctor set, moved or cancelled. */
+const messageAboutNextVisit = (code, visit) =>
+  patientMessageService.sendSafely({
+    patientRef: visit.patientRef,
+    code,
+    category: "appointment",
+    variables: (language) => ({ doctor_name: visit.doctorName, date: formatDay(visit.scheduledAt, language), time: formatClock(visit.scheduledAt, language) }),
+    relatedEntityType: "next_visit",
+    relatedEntityId: visit._id,
+    dedupeKey: `${code}:${visit._id}:${visit.version}`,
+  });
 
 /*
  * Care plan = the patient's next visit + their medicine courses.
@@ -309,6 +323,7 @@ export const carePlanService = {
     const moment = parseVisitTime(input.scheduledAt);
 
     let visit = await NextVisit.findOne({ patientRef: patient._id, status: "scheduled" });
+    const messageCode = !visit ? "appointment_booked" : +visit.scheduledAt !== +moment.toJSDate() ? "appointment_rescheduled" : "";
     if (visit) {
       if (+visit.scheduledAt !== +moment.toJSDate()) {
         visit.rescheduleHistory.push({ from: visit.scheduledAt, to: moment.toJSDate(), changedAt: new Date(), changedByName: actor.fullName });
@@ -338,6 +353,7 @@ export const carePlanService = {
       resourceId: patient.patientId,
       metadata: { scheduledAt: visit.scheduledAt, version: visit.version },
     });
+    if (messageCode) await messageAboutNextVisit(messageCode, visit);
     return buildCarePlan(patient._id);
   },
 
@@ -351,6 +367,7 @@ export const carePlanService = {
     visit.version += 1;
     await visit.save();
     await auditService.record({ actor, action: "next_visit_cancelled", resourceType: "patient", resourceId: patient.patientId });
+    await messageAboutNextVisit("appointment_cancelled", visit);
     return buildCarePlan(patient._id);
   },
 
@@ -378,6 +395,7 @@ export const carePlanService = {
       resourceId: patient.patientId,
       metadata: { medication: plan.name, startDate: plan.startDate, endDate: plan.endDate, doses },
     });
+    await messageAboutPrescription(patient._id, actor.fullName);
     return buildCarePlan(patient._id);
   },
 

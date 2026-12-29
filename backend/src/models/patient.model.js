@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from "../constants/languages.js";
 import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const patientSchema = new mongoose.Schema(
@@ -47,7 +48,12 @@ const patientSchema = new mongoose.Schema(
       pinCode: { type: String, default: "" },
     },
     guardianName: { type: String, default: "" },
+    /** Who to call in an emergency: phone, name and how they are related. */
     emergencyContact: { type: String, default: "" },
+    emergencyContactName: { type: String, default: "", trim: true },
+    emergencyContactRelation: { type: String, default: "", trim: true },
+    /** Language for messages when the patient has no app login. */
+    preferredLanguage: { type: String, enum: LANGUAGE_CODES, default: DEFAULT_LANGUAGE },
     occupation: { type: String, default: "" },
     insurance: { type: String, default: "" },
     disability: { type: String, default: "" },
@@ -71,8 +77,8 @@ const patientSchema = new mongoose.Schema(
       default: "active",
       enum: ["active", "archived", "inactive"],
     },
-    /** "family" = added by a family manager in the patient app; staff confirm details at the first visit. */
-    registeredBy: { type: String, enum: ["clinic", "family"], default: "clinic" },
+    /** "family" = added by a family manager, "self" = signed up in the app; staff confirm details at the first visit. */
+    registeredBy: { type: String, enum: ["clinic", "family", "self"], default: "clinic" },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,

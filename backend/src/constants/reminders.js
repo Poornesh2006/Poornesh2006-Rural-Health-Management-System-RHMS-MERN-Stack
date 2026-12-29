@@ -12,6 +12,9 @@ export const REMINDER_TYPES = {
   MISSED_VISIT_PATIENT: "missed_visit_patient", // patient didn't come (to patient)
   MISSED_VISIT_DOCTOR: "missed_visit_doctor", // patient didn't come (to doctor)
   HEALTH_CHECK: "health_check", // "time to check your BP" (doctor's tracking plan)
+  BIRTHDAY: "birthday", // greeting on the day
+  YEARLY_CHECKUP: "yearly_checkup", // a year after the last visit
+  VISIT_FEEDBACK: "visit_feedback", // "how was your visit?", a few hours later
 };
 
 export const REMINDER_TIMES = {
@@ -20,10 +23,14 @@ export const REMINDER_TIMES = {
   refill: "09:00",
   expiry: "09:00",
   missedVisitCheck: "20:00", // 8 PM on the visit day
+  birthday: "09:00",
+  yearlyCheckup: "10:00",
 };
 
 export const REFILL_DAYS_BEFORE_END = 2;
 export const EXPIRY_DAYS_BEFORE = 3;
+/** "How was your visit?" goes out this long after the consultation ends. */
+export const FEEDBACK_AFTER_HOURS = 3;
 
 /** A dose reminder is skipped if the scheduler finds it later than this (e.g. server was down). */
 export const DOSE_REMINDER_WINDOW_MINUTES = 120;

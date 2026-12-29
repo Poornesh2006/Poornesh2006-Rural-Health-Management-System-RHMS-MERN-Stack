@@ -73,7 +73,7 @@ organizations ─┬─ facilities ─── users (staff) ── doctor_profile
 
 <!-- GENERATED:START (npm run db:docs) -->
 
-_56 collections. Generated from `backend/src/models`; do not edit by hand._
+_63 collections. Generated from `backend/src/models`; do not edit by hand._
 
 ### Collections
 
@@ -85,6 +85,7 @@ _56 collections. Generated from `backend/src/models`; do not edit by hand._
 | [`auditlogs`](#auditlogs) | AuditLog |  |  |
 | [`backupjobs`](#backupjobs) | BackupJob |  | User |
 | [`consents`](#consents) | Consent |  | Facility, Organization, Patient, User |
+| [`contact_blocks`](#contact_blocks) | ContactBlock |  | User |
 | [`counters`](#counters) | Counter |  |  |
 | [`devices`](#devices) | Device |  | Facility, Organization, User |
 | [`dispensingrecords`](#dispensingrecords) | DispensingRecord | yes | Medicine, MedicineBatch, Patient, Prescription, User, Visit |
@@ -99,6 +100,7 @@ _56 collections. Generated from `backend/src/models`; do not edit by hand._
 | [`healthtrackingplans`](#healthtrackingplans) | HealthTrackingPlan |  | Patient, User |
 | [`households`](#households) | Household | yes | Facility, Organization, Patient, User |
 | [`integrationconnections`](#integrationconnections) | IntegrationConnection |  |  |
+| [`invoices`](#invoices) | Invoice | yes | Facility, Patient, User, Visit |
 | [`labrequests`](#labrequests) | LabRequest | yes | LabTestCatalogue, Patient, User, Visit |
 | [`labresults`](#labresults) | LabResult | yes | LabRequest, LabTestCatalogue, Patient, User, Visit |
 | [`labsamples`](#labsamples) | LabSample |  | LabRequest, User |
@@ -107,12 +109,15 @@ _56 collections. Generated from `backend/src/models`; do not edit by hand._
 | [`medicationplans`](#medicationplans) | MedicationPlan | yes | Facility, Patient, User, Visit |
 | [`medicinebatches`](#medicinebatches) | MedicineBatch |  | Medicine, Supplier, User |
 | [`medicines`](#medicines) | Medicine |  | User |
+| [`message_campaigns`](#message_campaigns) | MessageCampaign |  | User |
+| [`message_logs`](#message_logs) | MessageLog |  | MessageCampaign, MessageLog, Notification, Patient, Reminder, User |
 | [`message_outbox`](#message_outbox) | MessageOutbox |  |  |
 | [`nextvisits`](#nextvisits) | NextVisit | yes | Facility, Patient, User |
 | [`notificationpreferences`](#notificationpreferences) | NotificationPreference |  | Patient, User |
 | [`notifications`](#notifications) | Notification |  | Patient, User |
-| [`notificationtemplates`](#notificationtemplates) | NotificationTemplate |  |  |
+| [`notificationtemplates`](#notificationtemplates) | NotificationTemplate |  | User |
 | [`organizations`](#organizations) | Organization |  | User |
+| [`otp_codes`](#otp_codes) | OtpCode |  | User |
 | [`outreachcamps`](#outreachcamps) | OutreachCamp |  | Facility, Organization, User |
 | [`patientreports`](#patientreports) | PatientReport | yes | Patient, User |
 | [`patients`](#patients) | Patient | yes | Facility, Organization, User |
@@ -124,6 +129,7 @@ _56 collections. Generated from `backend/src/models`; do not edit by hand._
 | [`reminderpreferences`](#reminderpreferences) | ReminderPreference |  | Patient, User |
 | [`reminders`](#reminders) | Reminder |  | Notification, Patient, User |
 | [`savedreports`](#savedreports) | SavedReport |  |  |
+| [`service_prices`](#service_prices) | ServicePrice |  | User |
 | [`shifthandovers`](#shifthandovers) | ShiftHandover |  | Facility, Organization, User |
 | [`stockmovements`](#stockmovements) | StockMovement |  | Medicine, MedicineBatch, User |
 | [`suppliers`](#suppliers) | Supplier |  | Medicine |
@@ -134,6 +140,7 @@ _56 collections. Generated from `backend/src/models`; do not edit by hand._
 | [`vaccinationschedules`](#vaccinationschedules) | VaccinationSchedule |  | Vaccine |
 | [`vaccinebatches`](#vaccinebatches) | VaccineBatch |  | Supplier, Vaccine |
 | [`vaccines`](#vaccines) | Vaccine |  |  |
+| [`visit_feedback`](#visit_feedback) | VisitFeedback |  | Patient, User, Visit |
 | [`visits`](#visits) | Visit | yes | Appointment, Facility, Organization, Patient, QueueEntry, User |
 
 ### aiaudits
@@ -333,6 +340,20 @@ Indexes:
 - `{"status":1}`
 - `{"patient":1,"sourceFacility":1,"receivingFacility":1,"consentType":1,"status":1}`
 
+### contact_blocks
+
+Model `ContactBlock`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| address | String | yes |  |  |
+| reason | String |  | "" |  |
+| createdBy | ObjectId |  | null | → User |
+
+Indexes:
+
+- `{"address":1}` — unique
+
 ### counters
 
 Model `Counter`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
@@ -497,6 +518,7 @@ Model `Facility`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | longitude | Number |  | null |  |
 | phone | String |  | "" |  |
 | email | String |  | "" |  |
+| upiId | String |  | "" |  |
 | workingHours | String |  | "09:00 - 16:00" |  |
 | departments | String[] |  |  |  |
 | services | String[] |  |  |  |
@@ -717,6 +739,52 @@ Model `IntegrationConnection`. Primary key `_id` (ObjectId). Has `createdAt` / `
 Indexes:
 
 - `{"provider":1}` — unique
+
+### invoices
+
+Model `Invoice`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. Soft delete: `deletedAt`, `deletedBy`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| invoiceNumber | String | yes |  |  |
+| patientRef | ObjectId | yes |  | → Patient |
+| patientId | String | yes |  |  |
+| patientName | String |  | "" |  |
+| visitRef | ObjectId |  | null | → Visit |
+| facilityRef | ObjectId |  | null | → Facility |
+| items | object[] |  |  |  |
+| items[].description | String | yes |  |  |
+| items[].quantity | Number | yes |  |  |
+| items[].unitPaise | Number | yes |  |  |
+| items[].amountPaise | Number | yes |  |  |
+| subtotalPaise | Number | yes |  |  |
+| discountPaise | Number |  | 0 |  |
+| discountReason | String |  | "" |  |
+| totalPaise | Number | yes |  |  |
+| paidPaise | Number |  | 0 |  |
+| status | String |  | "unpaid" | `unpaid`, `partly_paid`, `paid`, `cancelled` |
+| payments | object[] |  |  |  |
+| payments[].receiptNumber | String | yes |  |  |
+| payments[].amountPaise | Number | yes |  |  |
+| payments[].method | String | yes |  | `cash`, `upi`, `card`, `insurance` |
+| payments[].reference | String |  | "" |  |
+| payments[].receivedBy | ObjectId |  | null | → User |
+| payments[].receivedByName | String |  | "" |  |
+| payments[].paidAt | Date |  | now |  |
+| notes | String |  | "" |  |
+| cancelReason | String |  | "" |  |
+| issuedAt | Date |  | now |  |
+| createdBy | ObjectId |  | null | → User |
+| createdByName | String |  | "" |  |
+
+Indexes:
+
+- `{"invoiceNumber":1}` — unique
+- `{"deletedAt":1}`
+- `{"patientRef":1,"issuedAt":-1}`
+- `{"status":1,"issuedAt":-1}`
+- `{"issuedAt":-1}`
+- `{"visitRef":1}`
 
 ### labrequests
 
@@ -970,6 +1038,85 @@ Indexes:
 - `{"activeStatus":1}`
 - `{"genericName":"text","brandName":"text","manufacturer":"text"}`
 
+### message_campaigns
+
+Model `MessageCampaign`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| title | String | yes |  |  |
+| message | String | yes |  |  |
+| titleTa | String |  | "" |  |
+| messageTa | String |  | "" |  |
+| channels | String[] |  |  | `in_app`, `email`, `sms`, `whatsapp` |
+| audience.type | String | yes |  | `patient`, `condition`, `village`, `everyone` |
+| audience.value | String |  | "" |  |
+| scheduledFor | Date | yes |  |  |
+| status | String |  | "scheduled" | `scheduled`, `sending`, `sent`, `cancelled` |
+| lockedUntil | Date |  | null |  |
+| recipientCount | Number |  | 0 |  |
+| startedAt | Date |  | null |  |
+| finishedAt | Date |  | null |  |
+| createdBy | ObjectId | yes |  | → User |
+| createdByName | String |  | "" |  |
+
+Indexes:
+
+- `{"status":1,"scheduledFor":1}`
+- `{"createdAt":-1}`
+
+### message_logs
+
+Model `MessageLog`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| channel | String | yes |  | `email`, `sms`, `whatsapp`, `push` |
+| templateCode | String |  | "" |  |
+| category | String |  | "system" |  |
+| language | String |  | "en" |  |
+| recipientName | String |  | "" |  |
+| address | String |  | "" |  |
+| patientRef | ObjectId |  | null | → Patient |
+| userRef | ObjectId |  | null | → User |
+| subject | String |  | "" |  |
+| body | String |  | "" |  |
+| buttonLabel | String |  | "" |  |
+| buttonUrl | String |  | "" |  |
+| optOutUrl | String |  | "" |  |
+| variables | Mixed |  | (computed) |  |
+| providerTemplateId | String |  | "" |  |
+| status | String |  | "queued" | `queued`, `sending`, `sent`, `delivered`, `failed`, `not_sent`, `cancelled` |
+| attempts | Number |  | 0 |  |
+| nextAttemptAt | Date |  | null |  |
+| expiresAt | Date |  | null |  |
+| lockedUntil | Date |  | null |  |
+| urgent | Boolean |  | false |  |
+| provider | String |  | "" |  |
+| providerMessageId | String |  | "" |  |
+| sentAt | Date |  | null |  |
+| deliveredAt | Date |  | null |  |
+| failedAt | Date |  | null |  |
+| error | String |  | "" |  |
+| fallbackPhone | String |  | "" |  |
+| fallbackOf | ObjectId |  | null | → MessageLog |
+| resendOf | ObjectId |  | null | → MessageLog |
+| notificationRef | ObjectId |  | null | → Notification |
+| reminderRef | ObjectId |  | null | → Reminder |
+| campaignRef | ObjectId |  | null | → MessageCampaign |
+| createdBy | ObjectId |  | null | → User |
+| dedupeKey | String |  |  |  |
+
+Indexes:
+
+- `{"status":1,"nextAttemptAt":1}`
+- `{"createdAt":-1}`
+- `{"channel":1,"status":1,"createdAt":-1}`
+- `{"patientRef":1,"createdAt":-1}`
+- `{"campaignRef":1,"status":1}`
+- `{"providerMessageId":1}`
+- `{"dedupeKey":1}` — unique, sparse
+
 ### message_outbox
 
 Model `MessageOutbox`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
@@ -1045,8 +1192,8 @@ Model `NotificationPreference`. Primary key `_id` (ObjectId). Has `createdAt` / 
 | securityAlerts | Boolean |  | true |  |
 | preferredLanguage | String |  | "en" | `en`, `ta` |
 | languageChosenAt | Date |  | null |  |
-| quietHoursStart | String |  | "22:00" |  |
-| quietHoursEnd | String |  | "06:00" |  |
+| quietHoursStart | String |  | "21:00" |  |
+| quietHoursEnd | String |  | "07:00" |  |
 | timezone | String |  | "Asia/Kolkata" |  |
 
 Indexes:
@@ -1115,13 +1262,16 @@ Model `NotificationTemplate`. Primary key `_id` (ObjectId). Has `createdAt` / `u
 | --- | --- | --- | --- | --- |
 | templateCode | String | yes |  |  |
 | category | String | yes |  |  |
-| channel | String | yes |  | `in_app`, `email`, `sms`, `push` |
+| channel | String | yes |  | `in_app`, `email`, `sms`, `push`, `whatsapp` |
 | language | String |  | "en" | `en`, `ta` |
 | subject | String |  | "" |  |
 | body | String | yes |  |  |
+| buttonLabel | String |  | "" |  |
+| providerTemplateId | String |  | "" |  |
 | variables | String[] |  |  |  |
 | activeStatus | Boolean |  | true |  |
 | version | Number |  | 1 |  |
+| updatedBy | ObjectId |  | null | → User |
 
 Indexes:
 
@@ -1156,6 +1306,26 @@ Model `Organization`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt
 Indexes:
 
 - `{"organizationCode":1}` — unique
+
+### otp_codes
+
+Model `OtpCode`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| purpose | String | yes |  | `login`, `reset`, `signup` |
+| identifierHash | String | yes |  |  |
+| user | ObjectId |  | null | → User |
+| codeHash | String | yes |  |  |
+| channel | String |  | "sms" | `sms`, `email` |
+| attempts | Number |  | 0 |  |
+| expiresAt | Date | yes |  |  |
+| usedAt | Date |  | null |  |
+
+Indexes:
+
+- `{"identifierHash":1,"purpose":1,"createdAt":-1}`
+- `{"expiresAt":1}` — expires after 3600s
 
 ### outreachcamps
 
@@ -1241,6 +1411,9 @@ Model `Patient`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. So
 | address.pinCode | String |  | "" |  |
 | guardianName | String |  | "" |  |
 | emergencyContact | String |  | "" |  |
+| emergencyContactName | String |  | "" |  |
+| emergencyContactRelation | String |  | "" |  |
+| preferredLanguage | String |  | "en" | `en`, `ta` |
 | occupation | String |  | "" |  |
 | insurance | String |  | "" |  |
 | disability | String |  | "" |  |
@@ -1259,7 +1432,7 @@ Model `Patient`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. So
 | facilityRef | ObjectId |  | null | → Facility |
 | homeFacilityRef | ObjectId |  | null | → Facility |
 | status | String |  | "active" | `active`, `archived`, `inactive` |
-| registeredBy | String |  | "clinic" | `clinic`, `family` |
+| registeredBy | String |  | "clinic" | `clinic`, `family`, `self` |
 | createdBy | ObjectId | yes |  |  |
 | updatedBy | ObjectId |  | null |  |
 | archivedAt | Date |  | null |  |
@@ -1459,10 +1632,17 @@ Model `ReminderPreference`. Primary key `_id` (ObjectId). Has `createdAt` / `upd
 | expiryReminders | Boolean |  | true |  |
 | missedVisitReminders | Boolean |  | true |  |
 | healthCheckReminders | Boolean |  | true |  |
+| appointmentMessages | Boolean |  | true |  |
+| recordUpdates | Boolean |  | true |  |
+| greetings | Boolean |  | true |  |
+| yearlyCheckup | Boolean |  | true |  |
+| announcements | Boolean |  | true |  |
 | channels.push | Boolean |  | true |  |
 | channels.sms | Boolean |  | false |  |
 | channels.whatsapp | Boolean |  | false |  |
-| channels.email | Boolean |  | false |  |
+| channels.email | Boolean |  | true |  |
+| smsFallback | Boolean |  | true |  |
+| optOutToken | String |  |  |  |
 | slotTimes.morning | String |  | "08:00" |  |
 | slotTimes.afternoon | String |  | "13:00" |  |
 | slotTimes.night | String |  | "20:00" |  |
@@ -1471,6 +1651,7 @@ Model `ReminderPreference`. Primary key `_id` (ObjectId). Has `createdAt` / `upd
 Indexes:
 
 - `{"patientRef":1}` — unique
+- `{"optOutToken":1}` — unique, sparse
 
 ### reminders
 
@@ -1478,14 +1659,14 @@ Model `Reminder`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 
 | Field | Type | Required | Default | Allowed values / refers to |
 | --- | --- | --- | --- | --- |
-| type | String | yes |  | `visit_day_before`, `visit_morning`, `dose`, `refill`, `expiry`, `missed_visit_patient`, `missed_visit_doctor`, `health_check` |
+| type | String | yes |  | `visit_day_before`, `visit_morning`, `dose`, `refill`, `expiry`, `missed_visit_patient`, `missed_visit_doctor`, `health_check`, `birthday`, `yearly_checkup`, `visit_feedback` |
 | dedupeKey | String | yes |  |  |
 | patientRef | ObjectId | yes |  | → Patient |
 | patientId | String |  | "" |  |
 | patientName | String |  | "" |  |
 | audience | String |  | "patient" | `patient`, `staff` |
 | recipientUser | ObjectId |  | null | → User |
-| sourceType | String | yes |  | `next_visit`, `medication`, `dose`, `health_plan` |
+| sourceType | String | yes |  | `next_visit`, `appointment`, `medication`, `dose`, `health_plan`, `patient`, `visit` |
 | sourceRef | ObjectId | yes |  |  |
 | sourceVersion | Number |  | 1 |  |
 | payload | Mixed |  | (computed) |  |
@@ -1502,6 +1683,7 @@ Model `Reminder`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | deliveries[].status | String |  |  |  |
 | deliveries[].failureReason | String |  |  |  |
 | deliveries[].recipient | String |  | "patient" |  |
+| deliveries[].messageId | String |  | "" |  |
 | notificationRef | ObjectId |  | null | → Notification |
 | sentAt | Date |  | null |  |
 | simulated | Boolean |  | false |  |
@@ -1542,6 +1724,22 @@ Indexes:
 - `{"ownerRole":1}`
 - `{"module":1}`
 - `{"ownerId":1,"module":1,"updatedAt":-1}`
+
+### service_prices
+
+Model `ServicePrice`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| name | String | yes |  |  |
+| category | String |  | "other" | `consultation`, `laboratory`, `pharmacy`, `vaccination`, `procedure`, `other` |
+| pricePaise | Number | yes |  |  |
+| activeStatus | Boolean |  | true |  |
+| updatedBy | ObjectId |  | null | → User |
+
+Indexes:
+
+- `{"name":1}` — unique
 
 ### shifthandovers
 
@@ -1841,6 +2039,28 @@ Indexes:
 - `{"vaccineName":1}`
 - `{"activeStatus":1}`
 - `{"vaccineCode":"text","vaccineName":"text","diseaseProtected":"text"}`
+
+### visit_feedback
+
+Model `VisitFeedback`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| visitRef | ObjectId | yes |  | → Visit |
+| patientRef | ObjectId | yes |  | → Patient |
+| doctorRef | ObjectId |  | null | → User |
+| doctorName | String |  | "" |  |
+| visitDate | Date | yes |  |  |
+| rating | Number | yes |  |  |
+| topics | String[] |  |  |  |
+| comment | String |  | "" |  |
+| submittedBy | ObjectId |  | null | → User |
+
+Indexes:
+
+- `{"visitRef":1}` — unique
+- `{"createdAt":-1}`
+- `{"doctorRef":1,"createdAt":-1}`
 
 ### visits
 

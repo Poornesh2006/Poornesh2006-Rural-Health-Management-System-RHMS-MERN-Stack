@@ -22,6 +22,8 @@ export const FACILITIES = [
     shortName: "PHC Kallur",
     address: { line1: "Main Road", village: "Kallur", block: "Kaniyambadi", district: "Vellore", state: "Tamil Nadu", pinCode: "632102" },
     phone: "0416 227 4310",
+    latitude: 12.8493,
+    longitude: 79.1174,
     email: "phc.kallur@rphc.gov",
     workingHours: CLINIC_HOURS,
     departments: ["General Medicine", "Paediatrics", "Obstetrics & Gynaecology", "Dental", "Pharmacy", "Laboratory", "Vaccination"],

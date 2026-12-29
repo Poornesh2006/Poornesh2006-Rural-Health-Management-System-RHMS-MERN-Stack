@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import { beginWork } from "../db/transaction.js";
 import { Appointment } from "../models/appointment.model.js";
 import { QueueEntry } from "../models/queue-entry.model.js";
 import { Visit } from "../models/visit.model.js";
@@ -11,6 +11,7 @@ import { socketService } from "./socket.service.js";
 import { appointmentService } from "./appointment.service.js";
 import { laboratoryService } from "./laboratory.service.js";
 import { pharmacyService } from "./pharmacy.service.js";
+import { messageAboutPrescription } from "./record-message.service.js";
 
 export const consultationService = {
   async startConsultation(payload, actor) {
@@ -53,8 +54,8 @@ export const consultationService = {
 
   async completeConsultation(payload, actor) {
     const parsedPayload = completeConsultationSchema.parse(payload);
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    const work = await beginWork();
+    const { session } = work;
 
     try {
       const queueEntry = await QueueEntry.findById(parsedPayload.queueEntryId).session(session);
@@ -154,7 +155,7 @@ export const consultationService = {
         );
       }
 
-      await session.commitTransaction();
+      await work.commit();
 
       const response = {
         visit: visit.toObject(),
@@ -181,16 +182,17 @@ export const consultationService = {
       if (prescription) {
         socketService.emit("pharmacy:prescription-updated", { prescriptionId: String(prescription._id), status: prescription.status }, ["role:pharmacist"]);
       }
+      if (prescription) await messageAboutPrescription(visit.patientRef, visit.doctorName);
       if (labRequests.length) {
         socketService.emit("lab:request-updated", { count: labRequests.length }, ["role:lab_technician"]);
       }
 
       return response;
     } catch (error) {
-      await session.abortTransaction();
+      await work.abort();
       throw error;
     } finally {
-      session.endSession();
+      work.end();
     }
   },
 };

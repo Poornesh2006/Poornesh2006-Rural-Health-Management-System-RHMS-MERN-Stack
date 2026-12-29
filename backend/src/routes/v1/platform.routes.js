@@ -21,28 +21,33 @@ import {
   switchFacility,
   updateReferralStatus,
 } from "../../controllers/platform.controller.js";
-import { requireAuth, requireStaff } from "../../middlewares/auth.js";
+import { ROLES } from "../../constants/roles.js";
+import { requireAuth, requireRoles, requireStaff } from "../../middlewares/auth.js";
+
+const clinicians = requireRoles(ROLES.ADMIN, ROLES.DOCTOR);
+const outreachTeam = requireRoles(ROLES.ADMIN, ROLES.HEALTH_WORKER);
+const adminOnly = requireRoles(ROLES.ADMIN);
 
 export const platformRouter = Router();
 
 platformRouter.use(requireAuth, requireStaff);
 platformRouter.get("/context", listPlatformContext);
 platformRouter.post("/switch-facility", switchFacility);
-platformRouter.get("/consents", listConsents);
-platformRouter.post("/consents", createConsent);
-platformRouter.post("/consents/:consentId/revoke", revokeConsent);
-platformRouter.get("/referrals", listReferrals);
-platformRouter.post("/referrals", createReferral);
-platformRouter.post("/referrals/:referralId/status", updateReferralStatus);
-platformRouter.get("/referrals/:referralId/pdf", downloadReferralPdf);
-platformRouter.get("/fhir/export", exportFhirBundle);
+platformRouter.get("/consents", clinicians, listConsents);
+platformRouter.post("/consents", clinicians, createConsent);
+platformRouter.post("/consents/:consentId/revoke", clinicians, revokeConsent);
+platformRouter.get("/referrals", clinicians, listReferrals);
+platformRouter.post("/referrals", clinicians, createReferral);
+platformRouter.post("/referrals/:referralId/status", clinicians, updateReferralStatus);
+platformRouter.get("/referrals/:referralId/pdf", clinicians, downloadReferralPdf);
+platformRouter.get("/fhir/export", clinicians, exportFhirBundle);
 platformRouter.get("/integrations", getIntegrationStatus);
-platformRouter.post("/ai/visit-summary", generateAiSummary);
-platformRouter.get("/ai/duplicates", detectDuplicates);
-platformRouter.post("/ai/reviews/:auditId", reviewAiOutput);
-platformRouter.get("/ai/governance", getAiGovernance);
-platformRouter.get("/devices", listDevices);
-platformRouter.post("/devices", registerDevice);
-platformRouter.post("/devices/:deviceId/revoke", revokeDevice);
-platformRouter.get("/outreach-camps", listOutreachCamps);
-platformRouter.post("/outreach-camps", createOutreachCamp);
+platformRouter.post("/ai/visit-summary", clinicians, generateAiSummary);
+platformRouter.get("/ai/duplicates", clinicians, detectDuplicates);
+platformRouter.post("/ai/reviews/:auditId", clinicians, reviewAiOutput);
+platformRouter.get("/ai/governance", clinicians, getAiGovernance);
+platformRouter.get("/devices", adminOnly, listDevices);
+platformRouter.post("/devices", adminOnly, registerDevice);
+platformRouter.post("/devices/:deviceId/revoke", adminOnly, revokeDevice);
+platformRouter.get("/outreach-camps", outreachTeam, listOutreachCamps);
+platformRouter.post("/outreach-camps", outreachTeam, createOutreachCamp);

@@ -1,5 +1,5 @@
-import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
+import { beginWork } from "../db/transaction.js";
 import { MedicineBatch } from "../models/medicine-batch.model.js";
 import { Medicine } from "../models/medicine.model.js";
 import { DispensingRecord } from "../models/dispensing-record.model.js";
@@ -286,8 +286,8 @@ export const pharmacyService = {
   async dispensePrescription(id, payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.PHARMACIST]);
     const parsed = prescriptionDispenseSchema.parse(payload);
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    const work = await beginWork();
+    const { session } = work;
 
     try {
       const prescription = await Prescription.findById(id).session(session);
@@ -434,7 +434,7 @@ export const pharmacyService = {
         },
       ], { session }).then((items) => items[0]);
 
-      await session.commitTransaction();
+      await work.commit();
 
       await auditService.record({
         actor,
@@ -462,10 +462,10 @@ export const pharmacyService = {
         dispensingRecord: dispensingRecord.toObject(),
       };
     } catch (error) {
-      await session.abortTransaction();
+      await work.abort();
       throw error;
     } finally {
-      session.endSession();
+      work.end();
     }
   },
 

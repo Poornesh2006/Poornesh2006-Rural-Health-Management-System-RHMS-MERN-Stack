@@ -1,4 +1,5 @@
 import { User } from "../models/user.model.js";
+import { escapeRegex } from "../utils/security.js";
 import { tenantService } from "../services/tenant.service.js";
 
 export const userRepository = {
@@ -22,11 +23,8 @@ export const userRepository = {
     query.role = role && role !== "patient" ? role : { $ne: "patient" };
 
     if (search) {
-      query.$or = [
-        { fullName: new RegExp(search, "i") },
-        { email: new RegExp(search, "i") },
-        { phone: new RegExp(search, "i") },
-      ];
+      const text = new RegExp(escapeRegex(search), "i");
+      query.$or = [{ fullName: text }, { email: text }, { phone: text }];
     }
 
     const skip = (page - 1) * limit;

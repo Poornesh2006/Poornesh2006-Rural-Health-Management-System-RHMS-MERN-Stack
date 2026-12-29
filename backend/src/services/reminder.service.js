@@ -3,11 +3,11 @@ import mongoose from "mongoose";
 import { env } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
-import { ROLES } from "../constants/roles.js";
 import {
   DOSE_MISSED_AFTER_MINUTES,
   DOSE_REMINDER_WINDOW_MINUTES,
   EXPIRY_DAYS_BEFORE,
+  FEEDBACK_AFTER_HOURS,
   MAX_DELIVERY_ATTEMPTS,
   PROCESSING_LOCK_MINUTES,
   REFILL_DAYS_BEFORE_END,
@@ -24,12 +24,13 @@ import { NextVisit } from "../models/next-visit.model.js";
 import { Patient } from "../models/patient.model.js";
 import { Reminder } from "../models/reminder.model.js";
 import { User } from "../models/user.model.js";
-import { getReminderChannels } from "../models/reminder-preference.model.js";
 import { Visit } from "../models/visit.model.js";
 import { notificationPreferenceService } from "./notification-preference.service.js";
 import { notificationService } from "./notification.service.js";
-import { buildFamilyReminderMessage, buildReminderMessage, reminderCategory } from "./reminder-messages.js";
-import { familyService } from "./family.service.js";
+import { buildFamilyReminderMessage, buildReminderMessage, buildTemplateVariables, reminderCategory, TEMPLATE_CODE } from "./reminder-messages.js";
+import { Appointment } from "../models/appointment.model.js";
+import { VisitFeedback } from "../models/visit-feedback.model.js";
+import { patientMessageService } from "./patient-message.service.js";
 import { patientReminderService } from "./patient-reminder.service.js";
 
 /*
@@ -94,7 +95,7 @@ async function planVisitReminders(asOf, simulated) {
       sourceType: "next_visit",
       sourceRef: visit._id,
       sourceVersion: visit.version,
-      payload: { scheduledAt: visit.scheduledAt, reason: visit.reason, notes: visit.notes },
+      payload: { scheduledAt: visit.scheduledAt, reason: visit.reason, notes: visit.notes, doctorName: visit.doctorName },
       simulated,
     };
     const stamp = new Date(visit.scheduledAt).getTime(); // a moved visit gets fresh reminders
@@ -107,6 +108,116 @@ async function planVisitReminders(asOf, simulated) {
     if (asOf >= morningAt && morningAt < localDay(visit.scheduledAt)) {
       if (await createOnce({ ...base, type: REMINDER_TYPES.VISIT_MORNING, dedupeKey: `visit_morning:${visit._id}:${stamp}`, dueAt: morningAt.toJSDate() })) created += 1;
     }
+  }
+  return created;
+}
+
+/** "2027-01-04" + "10:30" of a booked appointment as a clinic-local moment. */
+const appointmentMoment = (appointment) => at(new Date(appointment.appointmentDate).toISOString().slice(0, 10), appointment.startTime);
+
+/**
+ * Booked appointments get the same two reminders as a doctor's "next visit".
+ * Skipped when the patient also has a next visit that day (one reminder is enough).
+ */
+async function planAppointmentReminders(asOf, simulated) {
+  const today = new Date(`${asOf.toISODate()}T00:00:00.000Z`);
+  const appointments = await Appointment.find({
+    status: { $in: ["scheduled", "confirmed"] },
+    isArchived: { $ne: true },
+    appointmentDate: { $gte: today, $lte: new Date(today.getTime() + 86400000) },
+  }).lean();
+  if (!appointments.length) return 0;
+  const [patients, nextVisits] = await Promise.all([
+    patientSummaries(appointments.map((item) => item.patientRef)),
+    NextVisit.find({ patientRef: { $in: appointments.map((item) => item.patientRef) }, status: "scheduled" }, "patientRef scheduledAt").lean(),
+  ]);
+  const planned = new Set(nextVisits.map((visit) => `${visit.patientRef}|${localDay(visit.scheduledAt).toISODate()}`));
+  let created = 0;
+
+  for (const appointment of appointments) {
+    const moment = appointmentMoment(appointment);
+    const day = moment.toISODate();
+    if (planned.has(`${appointment.patientRef}|${day}`)) continue;
+    const base = {
+      patientRef: appointment.patientRef,
+      patientId: appointment.patientId,
+      patientName: patients.get(String(appointment.patientRef))?.fullName || "",
+      sourceType: "appointment",
+      sourceRef: appointment._id,
+      payload: { scheduledAt: moment.toJSDate(), reason: appointment.reason, notes: "", doctorName: appointment.doctorName },
+      simulated,
+    };
+    const dayBeforeAt = at(day, REMINDER_TIMES.visitDayBefore).minus({ days: 1 });
+    const morningAt = at(day, REMINDER_TIMES.visitMorning);
+    if (asOf >= dayBeforeAt && asOf < at(day, "00:00")) {
+      if (await createOnce({ ...base, type: REMINDER_TYPES.VISIT_DAY_BEFORE, dedupeKey: `appointment_day_before:${appointment._id}`, dueAt: dayBeforeAt.toJSDate() })) created += 1;
+    }
+    if (asOf >= morningAt && morningAt < moment && asOf < moment) {
+      if (await createOnce({ ...base, type: REMINDER_TYPES.VISIT_MORNING, dedupeKey: `appointment_morning:${appointment._id}`, dueAt: morningAt.toJSDate() })) created += 1;
+    }
+  }
+  return created;
+}
+
+/** Birthday wishes, the yearly check-up nudge and "how was your visit?". */
+async function planCareMessages(asOf, simulated) {
+  let created = 0;
+  const today = asOf.toISODate();
+  const add = async (patient, type, dedupeKey, dueAt, extra = {}) => {
+    const reminder = await createOnce({
+      type,
+      dedupeKey,
+      patientRef: patient._id,
+      patientId: patient.patientId,
+      patientName: patient.fullName,
+      sourceType: "patient",
+      sourceRef: patient._id,
+      payload: {},
+      dueAt: dueAt.toJSDate(),
+      simulated,
+      ...extra,
+    });
+    if (reminder) created += 1;
+  };
+
+  const birthdayAt = at(today, REMINDER_TIMES.birthday);
+  if (asOf >= birthdayAt && asOf < birthdayAt.plus({ hours: 10 })) {
+    const people = await Patient.find(
+      { status: "active", dateOfBirth: { $ne: null }, $expr: { $and: [{ $eq: [{ $month: "$dateOfBirth" }, asOf.month] }, { $eq: [{ $dayOfMonth: "$dateOfBirth" }, asOf.day] }] } },
+      "patientId fullName",
+    ).lean();
+    for (const patient of people) await add(patient, REMINDER_TYPES.BIRTHDAY, `birthday:${patient._id}:${asOf.year}`, birthdayAt);
+  }
+
+  const checkupAt = at(today, REMINDER_TIMES.yearlyCheckup);
+  if (asOf >= checkupAt && asOf < checkupAt.plus({ hours: 8 })) {
+    // Last visit 365 to 372 days ago, and nothing booked since.
+    const lastVisits = await Visit.aggregate([
+      { $match: { visitStatus: { $ne: "cancelled" }, deletedAt: null } },
+      { $group: { _id: "$patientRef", last: { $max: "$visitDate" } } },
+      { $match: { last: { $lte: asOf.minus({ days: 365 }).toJSDate(), $gt: asOf.minus({ days: 372 }).toJSDate() } } },
+      { $limit: 200 },
+    ]);
+    const people = await patientSummaries(lastVisits.map((row) => row._id));
+    for (const row of lastVisits) {
+      const patient = people.get(String(row._id));
+      if (patient) await add(patient, REMINDER_TYPES.YEARLY_CHECKUP, `yearly_checkup:${row._id}:${localDay(row.last).toISODate()}`, checkupAt);
+    }
+  }
+
+  const visits = await Visit.find({
+    visitStatus: { $in: ["completed", "follow_up_due"] },
+    visitDate: { $lte: asOf.minus({ hours: FEEDBACK_AFTER_HOURS }).toJSDate(), $gt: asOf.minus({ hours: 36 }).toJSDate() },
+  }).lean();
+  const people = await patientSummaries(visits.map((visit) => visit.patientRef));
+  for (const visit of visits) {
+    const patient = people.get(String(visit.patientRef));
+    if (!patient) continue;
+    await add(patient, REMINDER_TYPES.VISIT_FEEDBACK, `visit_feedback:${visit._id}`, DateTime.fromJSDate(visit.visitDate).plus({ hours: FEEDBACK_AFTER_HOURS }), {
+      sourceType: "visit",
+      sourceRef: visit._id,
+      payload: { visitDate: visit.visitDate, doctorName: visit.doctorName },
+    });
   }
   return created;
 }
@@ -270,7 +381,7 @@ async function checkMissedVisits(asOf, simulated) {
       sourceType: "next_visit",
       sourceRef: visit._id,
       sourceVersion: claimed.version,
-      payload: { scheduledAt: visit.scheduledAt, reason: visit.reason },
+      payload: { scheduledAt: visit.scheduledAt, reason: visit.reason, doctorName: visit.doctorName },
       dueAt: checkAt.toJSDate(),
       simulated,
     };
@@ -286,6 +397,44 @@ async function checkMissedVisits(asOf, simulated) {
     }
   }
   return result;
+}
+
+/** Booked appointments nobody checked in for by the evening count as missed. */
+async function checkMissedAppointments(asOf, simulated) {
+  const day = new Date(`${asOf.toISODate()}T00:00:00.000Z`);
+  const overdue = await Appointment.find({
+    status: { $in: ["scheduled", "confirmed"] },
+    isArchived: { $ne: true },
+    appointmentDate: { $lte: day, $gte: new Date(day.getTime() - 3 * 86400000) },
+  }).lean();
+  const patients = await patientSummaries(overdue.map((item) => item.patientRef));
+  let missed = 0;
+  for (const appointment of overdue) {
+    const moment = appointmentMoment(appointment);
+    const checkAt = DateTime.max(at(moment.toISODate(), REMINDER_TIMES.missedVisitCheck), moment.plus({ hours: 1 }));
+    if (asOf < checkAt) continue;
+    const claimed = await Appointment.updateOne({ _id: appointment._id, status: appointment.status }, { $set: { status: "missed", missedAt: new Date() }, $unset: { slotKey: 1 } });
+    if (claimed.modifiedCount !== 1) continue;
+    missed += 1;
+    // A doctor's "next visit" on the same day already sends these messages.
+    const nextVisit = await NextVisit.exists({ patientRef: appointment.patientRef, scheduledAt: { $gte: moment.startOf("day").toJSDate(), $lte: moment.endOf("day").toJSDate() } });
+    if (nextVisit) continue;
+    const base = {
+      patientRef: appointment.patientRef,
+      patientId: appointment.patientId,
+      patientName: patients.get(String(appointment.patientRef))?.fullName || "",
+      sourceType: "appointment",
+      sourceRef: appointment._id,
+      payload: { scheduledAt: moment.toJSDate(), reason: appointment.reason, doctorName: appointment.doctorName },
+      dueAt: checkAt.toJSDate(),
+      simulated,
+    };
+    await createOnce({ ...base, type: REMINDER_TYPES.MISSED_VISIT_PATIENT, dedupeKey: `missed_appointment_patient:${appointment._id}` });
+    if (appointment.doctorRef) {
+      await createOnce({ ...base, type: REMINDER_TYPES.MISSED_VISIT_DOCTOR, dedupeKey: `missed_appointment_doctor:${appointment._id}`, audience: "staff", recipientUser: appointment.doctorRef });
+    }
+  }
+  return missed;
 }
 
 async function housekeeping(asOf) {
@@ -314,6 +463,14 @@ async function staleReason(reminder) {
     if (+new Date(visit.scheduledAt) !== +new Date(payload.scheduledAt)) return "Visit was moved to a new time";
     return null;
   }
+  if (reminder.sourceType === "appointment") {
+    const appointment = await Appointment.findById(sourceRef, "status appointmentDate startTime").lean();
+    const missedType = type === REMINDER_TYPES.MISSED_VISIT_PATIENT || type === REMINDER_TYPES.MISSED_VISIT_DOCTOR;
+    const expected = missedType ? ["missed"] : ["scheduled", "confirmed"];
+    return appointment && expected.includes(appointment.status) ? null : "Appointment was cancelled, moved or already handled";
+  }
+  if (reminder.sourceType === "patient") return null;
+  if (reminder.sourceType === "visit") return (await VisitFeedback.exists({ visitRef: sourceRef })) ? "Feedback was already given" : null;
   if (reminder.sourceType === "dose") {
     const dose = await MedicationDose.findById(sourceRef, "status").lean();
     if (!dose || dose.status !== "pending") return `Dose is already ${dose?.status || "removed"}`;
@@ -336,19 +493,65 @@ async function staleReason(reminder) {
   return null;
 }
 
-async function resolveRecipient(reminder) {
-  if (reminder.audience === "staff") {
-    return User.findOne({ _id: reminder.recipientUser, isActive: true }, "_id role").lean();
-  }
-  return User.findOne({ role: ROLES.PATIENT, patientRef: reminder.patientRef, isActive: true }, "_id role").lean();
-}
-
 const PRIORITY = {
   [REMINDER_TYPES.VISIT_MORNING]: "high",
   [REMINDER_TYPES.EXPIRY]: "high",
   [REMINDER_TYPES.MISSED_VISIT_PATIENT]: "high",
   [REMINDER_TYPES.MISSED_VISIT_DOCTOR]: "high",
 };
+
+/** After this moment the email / SMS copy of a reminder is no longer useful. */
+function expiryOf(reminder) {
+  const p = reminder.payload || {};
+  if (reminder.type === REMINDER_TYPES.VISIT_DAY_BEFORE || reminder.type === REMINDER_TYPES.VISIT_MORNING) return new Date(p.scheduledAt);
+  if (reminder.type === REMINDER_TYPES.DOSE) return new Date(new Date(p.scheduledFor).getTime() + DOSE_REMINDER_WINDOW_MINUTES * 60000);
+  if (reminder.type === REMINDER_TYPES.HEALTH_CHECK) return new Date(new Date(reminder.dueAt).getTime() + HEALTH_CHECK_WINDOW_MINUTES * 60000);
+  return null;
+}
+
+/** Staff alerts (missed visits): the bell, plus push if they turned it on. */
+async function deliverToStaff(reminder) {
+  const recipient = await User.findOne({ _id: reminder.recipientUser, isActive: true }, "_id").lean();
+  if (!recipient) return { skipped: "Staff account not found or disabled" };
+  const preference = await notificationPreferenceService.getForUser(recipient._id);
+  const { title, message } = buildReminderMessage(reminder, preference.preferredLanguage);
+  const channels = ["in_app", "push"];
+  const notification = await notificationService.create({
+    category: reminderCategory(reminder.type),
+    priority: PRIORITY[reminder.type] || "normal",
+    relatedEntityType: "reminder",
+    relatedEntityId: String(reminder._id),
+    recipientUser: recipient._id,
+    recipientPatient: reminder.patientRef,
+    title,
+    message,
+    channels,
+    actionUrl: `/patients/${reminder.patientId}`,
+    metadata: { reminderType: reminder.type, simulated: reminder.simulated, channelSource: "reminder-settings" },
+  });
+  const deliveries = (notification.deliveries || []).map(({ channel, status, failureReason }) => ({ channel, status, failureReason: failureReason || "", recipient: "staff" }));
+  return { deliveries, channels, notificationRef: notification._id };
+}
+
+/** The patient and their family managers: app, push, email, SMS and WhatsApp as each one chose. */
+function deliverToPatient(reminder) {
+  return patientMessageService.send({
+    patientRef: reminder.patientRef,
+    code: TEMPLATE_CODE[reminder.type],
+    variables: (language) => buildTemplateVariables(reminder, language),
+    inApp: (language, familyName) => (familyName ? buildFamilyReminderMessage(reminder, language, familyName) : buildReminderMessage(reminder, language)),
+    category: reminderCategory(reminder.type),
+    priority: PRIORITY[reminder.type] || "normal",
+    relatedEntityType: "reminder",
+    relatedEntityId: String(reminder._id),
+    actionUrl: reminder.sourceType === "visit" ? `/my-feedback?visit=${reminder.sourceRef}` : undefined,
+    reminderRef: reminder._id,
+    expiresAt: expiryOf(reminder),
+    metadata: { reminderType: reminder.type, simulated: reminder.simulated },
+    // A second try after an error must not send the same email or SMS twice.
+    dedupeKey: `reminder:${reminder._id}`,
+  });
+}
 
 async function deliverOne(reminder) {
   const finish = (patch) => Reminder.updateOne({ _id: reminder._id }, { $set: { lockedUntil: null, ...patch } });
@@ -361,74 +564,10 @@ async function deliverOne(reminder) {
       return (await finish({ status: "skipped", skipReason: "Patient turned this reminder off" }), "skipped");
     }
 
-    const recipient = await resolveRecipient(reminder);
-    // Family managers who look after this patient get it too (Family accounts).
-    const managers = reminder.audience === "patient" ? await familyService.managersToNotify(reminder.patientRef) : [];
-    if (!recipient && !managers.length) {
-      const why = reminder.audience === "staff" ? "Staff account not found or disabled" : "Patient has no active app login or family manager";
-      return (await finish({ status: "skipped", skipReason: why }), "skipped");
-    }
+    const result = reminder.audience === "staff" ? await deliverToStaff(reminder) : await deliverToPatient(reminder);
+    if (result.skipped) return (await finish({ status: "skipped", skipReason: result.skipped }), "skipped");
 
-    const base = {
-      category: reminderCategory(reminder.type),
-      priority: PRIORITY[reminder.type] || "normal",
-      relatedEntityType: "reminder",
-      relatedEntityId: String(reminder._id),
-    };
-    const notifications = [];
-    const deliveries = [];
-    const record = (notification, who) =>
-      (notification.deliveries || []).forEach(({ channel, status, failureReason }) =>
-        deliveries.push({ channel, status, failureReason: failureReason || "", recipient: who }),
-      );
-
-    // 1) The patient themself (or the staff member).
-    let channels = [];
-    if (recipient) {
-      const preference = await notificationPreferenceService.getForUser(recipient._id);
-      const { title, message } = buildReminderMessage(reminder, preference.preferredLanguage);
-      // Patients: the channels they picked. Staff alerts: bell + push (if they turned it on).
-      channels = reminder.audience === "patient" ? await getReminderChannels(reminder.patientRef) : ["in_app", "push"];
-      const notification = await notificationService.create({
-        ...base,
-        recipientUser: recipient._id,
-        recipientPatient: reminder.patientRef,
-        title,
-        message,
-        channels,
-        actionUrl: reminder.audience === "staff" ? `/patients/${reminder.patientId}` : reminder.type === REMINDER_TYPES.HEALTH_CHECK ? "/my-health" : "/",
-        metadata: { reminderType: reminder.type, simulated: reminder.simulated, channelSource: "reminder-settings" },
-      });
-      notifications.push(notification);
-      record(notification, "patient");
-    }
-
-    // 2) Each family manager, in their own language and on their own channels.
-    for (const manager of managers) {
-      const preference = await notificationPreferenceService.getForUser(manager.user._id);
-      const { title, message } = buildFamilyReminderMessage(reminder, preference.preferredLanguage, manager.name);
-      const managerChannels = manager.user.patientRef ? await getReminderChannels(manager.user.patientRef) : ["in_app"];
-      const notification = await notificationService.create({
-        ...base,
-        recipientUser: manager.user._id,
-        recipientPatient: manager.user.patientRef || null,
-        title,
-        message,
-        channels: managerChannels,
-        actionUrl: "/",
-        metadata: {
-          reminderType: reminder.type,
-          simulated: reminder.simulated,
-          channelSource: "reminder-settings",
-          forFamilyMember: reminder.patientId,
-        },
-      });
-      notifications.push(notification);
-      record(notification, `family:${manager.name}`);
-      channels = [...new Set([...channels, ...managerChannels])];
-    }
-
-    await finish({ status: "sent", sentAt: new Date(), notificationRef: notifications[0]._id, channels, deliveries, lastError: "" });
+    await finish({ status: "sent", sentAt: new Date(), notificationRef: result.notificationRef || null, channels: result.channels, deliveries: result.deliveries, lastError: "" });
     return "sent";
   } catch (error) {
     const giveUp = reminder.attempts >= MAX_DELIVERY_ATTEMPTS;
@@ -494,12 +633,14 @@ export const reminderService = {
     running = true;
     try {
       const planned = {
-        visits: await planVisitReminders(moment, simulated),
+        visits: (await planVisitReminders(moment, simulated)) + (await planAppointmentReminders(moment, simulated)),
         doses: await planDoseReminders(moment, simulated),
         courses: await planCourseReminders(moment, simulated),
         healthChecks: await planHealthChecks(moment, simulated),
+        careMessages: await planCareMessages(moment, simulated),
       };
       const visitChecks = await checkMissedVisits(moment, simulated);
+      visitChecks.missed += await checkMissedAppointments(moment, simulated);
       // Don't mark real doses missed / courses finished because of a pretend time.
       const cleanup = simulated ? { dosesMarkedMissed: 0, coursesCompleted: 0 } : await housekeeping(moment);
       const delivered = await deliverDue();

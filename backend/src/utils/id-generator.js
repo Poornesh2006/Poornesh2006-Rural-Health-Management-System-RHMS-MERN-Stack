@@ -40,6 +40,9 @@ export const generateCertificateNumber = (date) => buildStampedId("VAC", date);
 export const generateMedicineCode = (date) => buildStampedId("MED", date);
 export const generateSupplierCode = (date) => buildStampedId("SUP", date);
 export const generateVaccineCode = (date) => buildStampedId("VAX", date);
+/** Bills and receipts are numbered without gaps in the date part, e.g. BILL-20261230-000012 */
+export const generateInvoiceNumber = (date) => buildStampedId("BILL", date);
+export const generateReceiptNumber = (date) => buildStampedId("RCPT", date);
 export const generateAuditId = (prefix = "AUD", date = undefined) => buildStampedId(prefix, date);
 
 /** Token for public links: random, so nobody can guess another document's link. */

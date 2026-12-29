@@ -5,7 +5,7 @@ import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
 import { ROLES } from "../constants/roles.js";
 import { Appointment } from "../models/appointment.model.js";
 import { User } from "../models/user.model.js";
-import { appointmentService } from "./appointment.service.js";
+import { appointmentService, messageAboutAppointment } from "./appointment.service.js";
 import { auditService } from "./audit.service.js";
 import { notificationService } from "./notification.service.js";
 
@@ -176,6 +176,7 @@ export const patientAppointmentService = {
         })
         .catch(() => {});
     }
+    await messageAboutAppointment("appointment_cancelled", appointment);
     return toView(appointment.toObject());
   },
 };

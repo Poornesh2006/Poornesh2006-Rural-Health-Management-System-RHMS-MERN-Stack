@@ -17,7 +17,7 @@ const reminderSchema = new mongoose.Schema(
     audience: { type: String, enum: ["patient", "staff"], default: "patient" },
     recipientUser: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
 
-    sourceType: { type: String, enum: ["next_visit", "medication", "dose", "health_plan"], required: true },
+    sourceType: { type: String, enum: ["next_visit", "appointment", "medication", "dose", "health_plan", "patient", "visit"], required: true },
     sourceRef: { type: mongoose.Schema.Types.ObjectId, required: true },
     /** Version of the visit/medicine when planned; a changed source makes this stale. */
     sourceVersion: { type: Number, default: 1 },
@@ -39,7 +39,7 @@ const reminderSchema = new mongoose.Schema(
     channels: [{ type: String }],
     /** Result per channel, e.g. [{ channel: "sms", status: "sent" }]. */
     // recipient: "patient", or "family:<name>" for a family manager copy.
-    deliveries: [{ channel: String, status: String, failureReason: String, recipient: { type: String, default: "patient" }, _id: false }],
+    deliveries: [{ channel: String, status: String, failureReason: String, recipient: { type: String, default: "patient" }, messageId: { type: String, default: "" }, _id: false }],
     notificationRef: { type: mongoose.Schema.Types.ObjectId, ref: "Notification", default: null },
     sentAt: { type: Date, default: null },
     /** True if created by an admin's test "time travel" run. */

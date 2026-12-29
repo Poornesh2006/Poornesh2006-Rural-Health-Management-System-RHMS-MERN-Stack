@@ -19,6 +19,7 @@ import { env } from "../config/env.js";
 import { loadAllModels } from "../db/model-indexes.js";
 import { pendingMigrations } from "../db/migrations-status.js";
 import { buildCare } from "../seed/build-care.js";
+import { buildEngagement } from "../seed/build-engagement.js";
 import { buildOperations } from "../seed/build-operations.js";
 import { buildCatalogues, buildOrganisationAndStaff, buildPatients } from "../seed/build-people.js";
 import { createRandom } from "../seed/random.js";
@@ -85,6 +86,7 @@ async function run() {
   const people = await buildPatients(ctx, { ...org, patientPassword });
   const care = await buildCare(ctx, { ...org, ...catalogues, ...people });
   const operations = await buildOperations(ctx, { ...org, ...people });
+  const engagement = await buildEngagement(ctx, { ...org, ...people });
 
   const { lastVisit, ...careCounts } = care;
   const counts = {
@@ -94,6 +96,7 @@ async function run() {
     medicines: Object.keys(catalogues.medicines).length,
     ...careCounts,
     ...operations,
+    ...engagement,
   };
   console.log("Done:");
   for (const [name, value] of Object.entries(counts)) console.log(`  ${name.padEnd(16)} ${value}`);

@@ -95,12 +95,14 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
     labActor,
     { title: "Blood sugar profile", category: "lab_result", reportDate: ctx.day(-7), notes: "Fasting and post-meal sugar with HbA1c." },
     { buffer: await labReportPdf(patients.selvi, facilities.kallur.name, ctx.day(-7), [["Fasting blood sugar", "142 mg/dL", "70 – 100", "HIGH"], ["Post-meal blood sugar", "198 mg/dL", "Below 140", "HIGH"], ["HbA1c", "7.4 %", "Below 5.7", "HIGH"]]), originalname: "blood-sugar-profile.pdf" },
+    { silent: true },
   );
   await patientReportService.upload(
     patients.selvi.patientId,
     doctorActor,
     { title: "Abdomen ultrasound", category: "scan", reportDate: ctx.day(-20), notes: "Done at the district hospital. No gall stones." },
     { buffer: scanPng(), originalname: "abdomen-ultrasound.png" },
+    { silent: true },
   );
   summary.reports = 2;
 

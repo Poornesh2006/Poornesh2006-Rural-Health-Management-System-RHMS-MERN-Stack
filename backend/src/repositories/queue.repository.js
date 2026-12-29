@@ -1,5 +1,9 @@
 import { QueueEntry } from "../models/queue-entry.model.js";
 
+/** Emergencies first, then people who shouldn't wait long, then by token. */
+const PRIORITY_RANK = { emergency: 0, pregnant: 1, senior_citizen: 1, disability: 1, child: 1, normal: 2 };
+const byUrgency = (a, b) => (PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2) || a.tokenNumber - b.tokenNumber;
+
 export const queueRepository = {
   async create(payload, options = {}) {
     const entries = await QueueEntry.create([payload], options);
@@ -39,7 +43,7 @@ export const queueRepository = {
       query.queueDate = { $gte: start, $lt: end };
     }
 
-    return QueueEntry.find(query).sort({ priority: -1, tokenNumber: 1 }).lean();
+    return (await QueueEntry.find(query).lean()).sort(byUrgency);
   },
 
   async findNextToken({ doctorId, department, date }) {
@@ -47,12 +51,14 @@ export const queueRepository = {
     start.setHours(0, 0, 0, 0);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
-    return QueueEntry.findOne({
+    const waiting = await QueueEntry.find({
       queueDate: { $gte: start, $lt: end },
       ...(doctorId ? { doctorRef: doctorId } : {}),
       ...(department ? { department } : {}),
       status: { $in: ["waiting", "skipped"] },
-    }).sort({ priority: -1, tokenNumber: 1 });
+    });
+    // People who were skipped once come after everyone still waiting.
+    return waiting.sort((a, b) => Number(a.status === "skipped") - Number(b.status === "skipped") || byUrgency(a, b))[0] || null;
   },
 
   async findLastTokenForDate(queueDate, prefix) {

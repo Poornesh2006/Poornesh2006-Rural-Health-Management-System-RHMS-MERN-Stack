@@ -14,13 +14,22 @@ const reminderPreferenceSchema = new mongoose.Schema(
     expiryReminders: { type: Boolean, default: true },
     missedVisitReminders: { type: Boolean, default: true },
     healthCheckReminders: { type: Boolean, default: true }, // "time to check your BP"
+    appointmentMessages: { type: Boolean, default: true }, // booked / moved / cancelled
+    recordUpdates: { type: Boolean, default: true }, // new prescription, report or receipt; "how was your visit?"
+    greetings: { type: Boolean, default: true }, // birthday wishes
+    yearlyCheckup: { type: Boolean, default: true },
+    announcements: { type: Boolean, default: true }, // clinic news written by an admin
     /** Extra ways to reach the patient. In-app (the bell) is always on. */
     channels: {
       push: { type: Boolean, default: true }, // only devices where they tapped "Turn on"
       sms: { type: Boolean, default: false },
       whatsapp: { type: Boolean, default: false },
-      email: { type: Boolean, default: false },
+      email: { type: Boolean, default: true }, // used only when an address is on file
     },
+    /** Send an SMS when email can't reach them. Off = no SMS at all unless channels.sms is on. */
+    smsFallback: { type: Boolean, default: true },
+    /** Random code in the "stop messages" link of every email and SMS. */
+    optOutToken: { type: String, default: undefined },
     slotTimes: {
       morning: { type: String, default: DOSE_SLOTS.morning },
       afternoon: { type: String, default: DOSE_SLOTS.afternoon },
@@ -31,6 +40,8 @@ const reminderPreferenceSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+reminderPreferenceSchema.index({ optOutToken: 1 }, { unique: true, sparse: true });
+
 export const ReminderPreference = mongoose.model("ReminderPreference", reminderPreferenceSchema);
 
 export const DEFAULT_REMINDER_PREFERENCE = {
@@ -40,7 +51,13 @@ export const DEFAULT_REMINDER_PREFERENCE = {
   expiryReminders: true,
   missedVisitReminders: true,
   healthCheckReminders: true,
-  channels: { push: true, sms: false, whatsapp: false, email: false },
+  appointmentMessages: true,
+  recordUpdates: true,
+  greetings: true,
+  yearlyCheckup: true,
+  announcements: true,
+  channels: { push: true, sms: false, whatsapp: false, email: true },
+  smsFallback: true,
   slotTimes: { ...DOSE_SLOTS },
 };
 

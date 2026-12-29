@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "start:worker": "node src/worker.js",
+    "test": "node --test tests/*.test.js",
     "db:migrate": "migrate-mongo up",
     "db:rollback": "migrate-mongo down",
     "db:status": "migrate-mongo status",

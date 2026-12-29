@@ -7,13 +7,13 @@ import { User } from "../models/user.model.js";
 import { notificationRepository } from "../repositories/notification.repository.js";
 import { generateAuditId } from "../utils/id-generator.js";
 import { socketService } from "./socket.service.js";
-import { emailProviderService } from "./email-provider.service.js";
 import { metricsService } from "./metrics.service.js";
 import { notificationPreferenceService } from "./notification-preference.service.js";
 import { notificationTemplateService } from "./notification-template.service.js";
 import { pushProviderService } from "./push-provider.service.js";
-import { smsProviderService } from "./sms-provider.service.js";
-import { whatsappProviderService } from "./whatsapp-provider.service.js";
+import { messageQueueService } from "./message-queue.service.js";
+import { optOutLink } from "./opt-out.service.js";
+import { env } from "../config/env.js";
 
 function mapLegacyPriority(type = "info") {
   if (type === "danger") return "critical";
@@ -40,9 +40,6 @@ async function loadRecipients(notification) {
 
   return [];
 }
-
-const escapeHtml = (text = "") =>
-  String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
 /** Placeholder login emails given to patients without an email address. */
 const isPlaceholderEmail = (email = "") => email.endsWith("@patient.rhms.local");
@@ -77,34 +74,34 @@ async function sendChannel(notification, recipient, channel, preference) {
   const title = rendered?.subject || notification.title;
   const message = rendered?.body || notification.message;
 
-  if (channel === "email") {
-    const to = await emailFor(recipient, notification);
-    if (!to) return { channel, status: "cancelled", failureReason: "No email address on file" };
-    const result = await emailProviderService.send({
-      to,
-      subject: title,
-      html: `<p>${escapeHtml(message)}</p>`,
-      text: message,
+  // Email, SMS and WhatsApp go through the message queue (logged, retried, quiet hours).
+  if (channel === "email" || channel === "sms" || channel === "whatsapp") {
+    const address = channel === "email" ? await emailFor(recipient, notification) : recipient.phone;
+    if (!address) return { channel, status: "cancelled", failureReason: channel === "email" ? "No email address on file" : "No mobile number" };
+    const askedFor = notification.metadata?.reminderType === "test"; // the person is waiting for it
+    const log = await messageQueueService.enqueue({
+      channel,
+      raw: { subject: title, body: message, buttonLabel: notification.actionUrl ? translate(preference.preferredLanguage, "email.openApp") : "" },
+      language: preference.preferredLanguage,
+      address,
+      recipientName: recipient.fullName || "",
+      userRef: recipient._id,
+      patientRef: notification.recipientPatient,
+      category: notification.category,
+      buttonUrl: notification.actionUrl ? `${env.frontendUrl.replace(/\/$/, "")}${notification.actionUrl}` : "",
+      optOutUrl: recipient.patientRef ? await optOutLink(recipient.patientRef) : "",
+      urgent: askedFor,
+      notificationRef: notification._id,
     });
-    return { channel, status: "sent", providerMessageId: result.providerMessageId, deliveredAt: new Date() };
-  }
-
-  if (channel === "sms") {
-    if (!recipient.phone) return { channel, status: "cancelled", failureReason: "No mobile number" };
-    const result = await smsProviderService.send({ phone: recipient.phone, message, title });
-    return { channel, status: "sent", providerMessageId: result.providerMessageId, deliveredAt: new Date() };
-  }
-
-  if (channel === "whatsapp") {
-    if (!recipient.phone) return { channel, status: "cancelled", failureReason: "No mobile number" };
-    const result = await whatsappProviderService.send({ phone: recipient.phone, message, title, language: preference.preferredLanguage });
-    return { channel, status: "sent", providerMessageId: result.providerMessageId, deliveredAt: new Date() };
+    const result = askedFor ? await messageQueueService.sendNow(log) : log;
+    return { channel, status: result.status === "not_sent" ? "cancelled" : result.status, failureReason: result.error || "", providerMessageId: result.providerMessageId || "", deliveredAt: result.sentAt || null };
   }
 
   if (channel === "push") {
     const subscriptions = await PushSubscription.find({ user: recipient._id, activeStatus: true }).lean();
     if (!subscriptions.length) return { channel, status: "cancelled", failureReason: "Phone notifications not turned on" };
     const sent = await pushProviderService.send({ ...notification, title, message }, subscriptions);
+    await messageQueueService.logPush({ notification, recipient, title, message, sent: sent.length > 0, error: sent.length ? "" : "Push service rejected the message" });
     return {
       channel,
       status: sent.length ? "sent" : "failed",

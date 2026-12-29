@@ -8,7 +8,6 @@ import { userRepository } from "../repositories/user.repository.js";
 import { env } from "../config/env.js";
 import {
   changePasswordSchema,
-  forgotPasswordSchema,
   loginSchema,
   refreshSchema,
   resetPasswordSchema,
@@ -66,7 +65,7 @@ export function normalizePhone(value = "") {
  *  - looks like a phone   → patient account with that mobile number
  *  - anything else        → Patient ID (e.g. RPHC-PAT-2026-000184)
  */
-async function findUserForLogin(identifier) {
+export async function findUserForLogin(identifier) {
   const value = identifier.trim();
 
   if (value.includes("@")) {
@@ -107,6 +106,11 @@ export const authService = {
       throw error;
     }
 
+    return this.createSession(user, context);
+  },
+
+  /** Signs a verified person in (password or one-time code): new tokens + device entry. */
+  async createSession(user, context = {}) {
     const sessionId = createRequestId();
     user.__sessionId = sessionId;
     const accessToken = buildAccessToken(user);
@@ -230,23 +234,13 @@ export const authService = {
     return { success: true };
   },
 
-  async forgotPassword(payload) {
-    const parsedPayload = forgotPasswordSchema.parse(payload);
-    const user = await userRepository.findByEmail(parsedPayload.email);
-
-    if (!user) {
-      return { success: true };
-    }
-
+  /** After a correct reset code: a 15-minute pass to choose a new password. */
+  async issueResetToken(user) {
     const resetToken = createRandomToken();
     user.resetPasswordTokenHash = createSha256Hash(resetToken);
-    user.resetPasswordExpiresAt = new Date(Date.now() + 1000 * 60 * 30);
+    user.resetPasswordExpiresAt = new Date(Date.now() + 1000 * 60 * 15);
     await user.save();
-
-    return {
-      success: true,
-      ...(env.nodeEnv === "development" ? { debugResetToken: resetToken } : {}),
-    };
+    return resetToken;
   },
 
   async resetPassword(payload) {
@@ -264,6 +258,7 @@ export const authService = {
     }
 
     user.passwordHash = await bcrypt.hash(parsedPayload.password, 12);
+    user.mustChangePassword = false; // they just chose their own
     user.resetPasswordTokenHash = "";
     user.resetPasswordExpiresAt = null;
     user.refreshTokens = [];

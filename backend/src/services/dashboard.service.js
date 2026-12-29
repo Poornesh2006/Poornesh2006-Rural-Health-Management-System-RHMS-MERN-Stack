@@ -117,7 +117,7 @@ export const dashboardService = {
       VaccineBatch.countDocuments({ status: "low_stock" }),
       User.find({ role: "doctor", isActive: true }).select("fullName email primaryFacilityRef activeFacilityRef").sort({ createdAt: -1 }).limit(4).lean(),
       Notification.find().sort({ createdAt: -1 }).limit(4).lean(),
-      QueueEntry.find({ queueDate: { $gte: todayStart, $lt: tomorrow }, status: { $in: ["waiting", "called", "in_consultation"] } }).sort({ priority: -1, position: 1 }).limit(6).lean(),
+      QueueEntry.find({ queueDate: { $gte: todayStart, $lt: tomorrow }, status: { $in: ["waiting", "called", "in_consultation"] } }).sort({ checkedInAt: 1 }).limit(6).lean(),
       Appointment.countDocuments({ appointmentDate: { $gte: todayStart, $lt: tomorrow }, status: "completed", isArchived: false }),
     ]);
 
