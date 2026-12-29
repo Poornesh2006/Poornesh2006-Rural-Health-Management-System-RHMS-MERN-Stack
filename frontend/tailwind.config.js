@@ -1,28 +1,44 @@
+/**
+ * Tailwind is wired to the CSS variables in src/index.css so that utility
+ * classes (bg-primary, text-muted, border-default …) and the light/dark
+ * themes always share one palette.
+ */
+const v = (name) => `var(--${name})`;
+
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["Inter", "Noto Sans Tamil", "Nirmala UI", "Segoe UI", "system-ui", "sans-serif"],
+      },
       colors: {
-        brand: {
-          50: "#eef9f0",
-          100: "#d6efda",
-          500: "#2E7D32",
-          600: "#25692a",
-          700: "#1f5622",
-        },
-        accent: "#00ACC1",
-        surface: "#f5f7fa",
-        ink: "#163021",
+        primary: { DEFAULT: v("color-primary"), hover: v("color-primary-hover"), soft: v("color-primary-soft") },
+        accent: { DEFAULT: v("color-accent"), soft: v("color-accent-soft") },
+        success: { DEFAULT: v("color-success"), soft: v("color-success-bg") },
+        warning: { DEFAULT: v("color-warning"), soft: v("color-warning-bg") },
+        danger: { DEFAULT: v("color-danger"), soft: v("color-danger-bg") },
+        info: { DEFAULT: v("color-info"), soft: v("color-info-bg") },
+        canvas: v("color-bg"),
+        surface: { DEFAULT: v("color-surface"), hover: v("color-surface-hover"), muted: v("color-surface-muted"), active: v("color-surface-active") },
+        line: { DEFAULT: v("color-border"), strong: v("color-border-strong") },
+        fg: { DEFAULT: v("color-text-primary"), secondary: v("color-text-secondary"), muted: v("color-text-muted"), inverse: v("color-text-inverse") },
+        // Legacy names still referenced by a few components.
+        brand: { 50: v("color-primary-soft"), 100: v("color-primary-soft"), 500: v("color-primary"), 600: v("color-primary-hover"), 700: v("color-primary-hover") },
+        ink: v("color-text-primary"),
+      },
+      // One radius scale: 8px for controls, 12px for cards and panels.
+      // The larger legacy sizes are clamped so older markup stays consistent.
+      borderRadius: {
+        "2xl": "0.75rem",
+        "3xl": "0.75rem",
+        "4xl": "0.75rem",
       },
       boxShadow: {
-        panel: "0 18px 60px rgba(23, 43, 33, 0.12)",
-      },
-      borderRadius: {
-        "4xl": "2rem",
-      },
-      backgroundImage: {
-        "hero-grid":
-          "radial-gradient(circle at top left, rgba(67,160,71,0.18), transparent 28%), radial-gradient(circle at top right, rgba(0,172,193,0.14), transparent 24%)",
+        quiet: v("shadow-quiet"),
+        soft: v("shadow-soft"),
+        float: v("shadow-float"),
+        panel: v("shadow-soft"),
       },
     },
   },

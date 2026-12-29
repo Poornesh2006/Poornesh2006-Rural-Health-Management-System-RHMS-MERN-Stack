@@ -1,4 +1,5 @@
 import { Notification } from "../models/notification.model.js";
+import { Patient } from "../models/patient.model.js";
 import { PushSubscription } from "../models/push-subscription.model.js";
 import { User } from "../models/user.model.js";
 import { notificationRepository } from "../repositories/notification.repository.js";
@@ -10,6 +11,7 @@ import { notificationPreferenceService } from "./notification-preference.service
 import { notificationTemplateService } from "./notification-template.service.js";
 import { pushProviderService } from "./push-provider.service.js";
 import { smsProviderService } from "./sms-provider.service.js";
+import { whatsappProviderService } from "./whatsapp-provider.service.js";
 
 function mapLegacyPriority(type = "info") {
   if (type === "danger") return "critical";
@@ -37,8 +39,27 @@ async function loadRecipients(notification) {
   return [];
 }
 
+const escapeHtml = (text = "") =>
+  String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+
+/** Placeholder login emails given to patients without an email address. */
+const isPlaceholderEmail = (email = "") => email.endsWith("@patient.rhms.local");
+
+/** Real email for a recipient: the user's, or for patients the one on their record. */
+async function emailFor(recipient, notification) {
+  if (recipient.email && !isPlaceholderEmail(recipient.email)) return recipient.email;
+  if (notification.recipientPatient) {
+    const patient = await Patient.findById(notification.recipientPatient, "email").lean();
+    if (patient?.email) return patient.email;
+  }
+  return "";
+}
+
 async function sendChannel(notification, recipient, channel, preference) {
-  if (!notificationPreferenceService.allowsChannel(preference, notification.category, channel)) {
+  // Reminders carry channels the patient chose in their reminder settings,
+  // so the older per-user channel switches don't apply to them.
+  const chosenByPatient = notification.metadata?.channelSource === "reminder-settings";
+  if (!chosenByPatient && !notificationPreferenceService.allowsChannel(preference, notification.category, channel)) {
     return { channel, status: "cancelled", failureReason: "Preference disabled" };
   }
 
@@ -54,33 +75,40 @@ async function sendChannel(notification, recipient, channel, preference) {
   const title = rendered?.subject || notification.title;
   const message = rendered?.body || notification.message;
 
-  if (channel === "email" && recipient.email) {
+  if (channel === "email") {
+    const to = await emailFor(recipient, notification);
+    if (!to) return { channel, status: "cancelled", failureReason: "No email address on file" };
     const result = await emailProviderService.send({
-      to: recipient.email,
+      to,
       subject: title,
-      html: `<p>${message}</p>`,
+      html: `<p>${escapeHtml(message)}</p>`,
       text: message,
     });
     return { channel, status: "sent", providerMessageId: result.providerMessageId, deliveredAt: new Date() };
   }
 
-  if (channel === "sms" && recipient.phone) {
-    const result = await smsProviderService.send({
-      phone: recipient.phone,
-      message,
-    });
+  if (channel === "sms") {
+    if (!recipient.phone) return { channel, status: "cancelled", failureReason: "No mobile number" };
+    const result = await smsProviderService.send({ phone: recipient.phone, message, title });
+    return { channel, status: "sent", providerMessageId: result.providerMessageId, deliveredAt: new Date() };
+  }
+
+  if (channel === "whatsapp") {
+    if (!recipient.phone) return { channel, status: "cancelled", failureReason: "No mobile number" };
+    const result = await whatsappProviderService.send({ phone: recipient.phone, message, title, language: preference.preferredLanguage });
     return { channel, status: "sent", providerMessageId: result.providerMessageId, deliveredAt: new Date() };
   }
 
   if (channel === "push") {
     const subscriptions = await PushSubscription.find({ user: recipient._id, activeStatus: true }).lean();
-    const sent = await pushProviderService.send(notification, subscriptions);
+    if (!subscriptions.length) return { channel, status: "cancelled", failureReason: "Phone notifications not turned on" };
+    const sent = await pushProviderService.send({ ...notification, title, message }, subscriptions);
     return {
       channel,
       status: sent.length ? "sent" : "failed",
       providerMessageId: sent[0]?.providerMessageId || "",
       deliveredAt: sent.length ? new Date() : null,
-      failureReason: sent.length ? "" : "No active push subscriptions",
+      failureReason: sent.length ? "" : "Push service rejected the message",
     };
   }
 
@@ -132,7 +160,12 @@ export const notificationService = {
       for (const recipient of recipients) {
         const preference = await notificationPreferenceService.getForUser(recipient._id);
         for (const channel of notification.channels) {
-          const delivery = await sendChannel(notification, recipient, channel, preference);
+          // One failing channel (e.g. SMS provider down) must not block the others.
+          const delivery = await sendChannel(notification, recipient, channel, preference).catch((error) => ({
+            channel,
+            status: "failed",
+            failureReason: error.message,
+          }));
           deliveries.push({
             ...delivery,
             attempts: 1,

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 import {
   deleteSavedReport,
   exportReport,
@@ -12,7 +12,7 @@ import {
 
 export const reportRouter = Router();
 
-reportRouter.use(requireAuth);
+reportRouter.use(requireAuth, requireStaff);
 reportRouter.get("/preview", previewReport);
 reportRouter.get("/export", exportReport);
 reportRouter.get("/templates", listReportTemplates);

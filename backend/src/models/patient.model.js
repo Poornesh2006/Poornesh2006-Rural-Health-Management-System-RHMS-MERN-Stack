@@ -70,6 +70,8 @@ const patientSchema = new mongoose.Schema(
       default: "active",
       enum: ["active", "archived", "inactive"],
     },
+    /** "family" = added by a family manager in the patient app; staff confirm details at the first visit. */
+    registeredBy: { type: String, enum: ["clinic", "family"], default: "clinic" },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,

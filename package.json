@@ -15,6 +15,9 @@
     "build:frontend": "npm --workspace frontend run build",
     "start:backend": "npm --workspace backend run start",
     "audit:synthetic-data": "npm --workspace backend run audit:synthetic-data",
+    "seed:reminders": "npm --workspace backend run seed:reminders",
+    "seed:dashboard": "npm --workspace backend run seed:dashboard",
+    "seed:reports": "npm --workspace backend run seed:reports",
     "bootstrap:admin": "npm --workspace backend run bootstrap:admin"
   },
   "dependencies": {

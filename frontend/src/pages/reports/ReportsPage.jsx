@@ -9,7 +9,11 @@ import { Input } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Tabs } from "../../components/ui/Tabs";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale, tr, codeLabel } from "../../i18n";
 
+
+/** Report field names are database keys; show a readable name in the app language. */
+const fieldLabel = (field) => tr(`reportsPage.fields.${field}`, { defaultValue: field });
 function toQueryString(params) {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -120,17 +124,17 @@ export function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Template reports, saved presets, custom report preview, and PDF/XLSX/CSV exports now run from real backend report services."
-        eyebrow="Reports"
-        title="Reporting workspace"
+        description={tr("reportsPage.templateReportsSavedPresets")}
+        eyebrow={tr("reportsPage.reports")}
+        title={tr("reportsPage.reportingWorkspace")}
       />
 
       <Tabs
         items={[
-          { label: "Templates", value: "templates" },
-          { label: "Builder", value: "builder" },
-          { label: "Saved", value: "saved" },
-          { label: "Preview", value: "preview" },
+          { get label() { return tr("reportsPage.templates"); }, value: "templates" },
+          { get label() { return tr("reportsPage.builder"); }, value: "builder" },
+          { get label() { return tr("reportsPage.saved"); }, value: "saved" },
+          { get label() { return tr("reportsPage.preview"); }, value: "preview" },
         ]}
         onChange={setActiveTab}
         value={activeTab}
@@ -140,11 +144,11 @@ export function ReportsPage() {
         <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {templates.map((template) => (
             <Card key={template.id}>
-              <CardHeader eyebrow={template.module.replaceAll("_", " ")} title={template.label} />
+              <CardHeader eyebrow={codeLabel(template.module)} title={tr(`reportsPage.templateNames.${template.id}`, { defaultValue: template.label })} />
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                   {template.columns.map((column) => (
-                    <Badge key={column} tone="neutral">{column}</Badge>
+                    <Badge key={column} tone="neutral">{fieldLabel(column)}</Badge>
                   ))}
                 </div>
                 <Button
@@ -155,7 +159,7 @@ export function ReportsPage() {
                   size="lg"
                   type="button"
                 >
-                  Use template
+                  {tr("reportsPage.useTemplate")}
                 </Button>
               </CardContent>
             </Card>
@@ -166,47 +170,47 @@ export function ReportsPage() {
       {activeTab === "builder" ? (
         <section className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
           <Card>
-            <CardHeader eyebrow="Custom Builder" title="Build a role-controlled report" />
+            <CardHeader eyebrow={tr("reportsPage.customBuilder")} title={tr("reportsPage.buildRoleControlledReport")} />
             <CardContent className="grid gap-4 md:grid-cols-2">
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Module</span>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("reportsPage.module")}</span>
                 <select
-                  className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                   onChange={(event) => setBuilder((current) => ({ ...current, module: event.target.value, fields: [] }))}
                   value={builder.module}
                 >
-                  <option value="patients">Patients</option>
-                  <option value="visits">Visits</option>
-                  <option value="appointments">Appointments</option>
-                  <option value="queue">Queue</option>
-                  <option value="prescriptions">Prescriptions</option>
-                  <option value="pharmacy_stock">Pharmacy stock</option>
-                  <option value="lab_requests">Lab requests</option>
-                  <option value="lab_results">Lab results</option>
-                  <option value="vaccinations">Vaccinations</option>
-                  <option value="follow_ups">Follow-ups</option>
-                  <option value="audit_logs">Audit logs</option>
+                  <option value="patients">{tr("reportsPage.patients")}</option>
+                  <option value="visits">{tr("reportsPage.visits")}</option>
+                  <option value="appointments">{tr("reportsPage.appointments")}</option>
+                  <option value="queue">{tr("reportsPage.queue")}</option>
+                  <option value="prescriptions">{tr("reportsPage.prescriptions")}</option>
+                  <option value="pharmacy_stock">{tr("reportsPage.pharmacyStock")}</option>
+                  <option value="lab_requests">{tr("reportsPage.labRequests")}</option>
+                  <option value="lab_results">{tr("reportsPage.labResults")}</option>
+                  <option value="vaccinations">{tr("reportsPage.vaccinations")}</option>
+                  <option value="follow_ups">{tr("reportsPage.followUps")}</option>
+                  <option value="audit_logs">{tr("reportsPage.auditLogs")}</option>
                 </select>
               </label>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Preset</span>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("reportsPage.preset")}</span>
                 <select
-                  className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                   onChange={(event) => setBuilder((current) => ({ ...current, preset: event.target.value }))}
                   value={builder.preset}
                 >
-                  <option value="today">Today</option>
-                  <option value="this_week">This week</option>
-                  <option value="this_month">This month</option>
-                  <option value="last_month">Last month</option>
-                  <option value="this_year">This year</option>
+                  <option value="today">{tr("reportsPage.today")}</option>
+                  <option value="this_week">{tr("reportsPage.week")}</option>
+                  <option value="this_month">{tr("reportsPage.month")}</option>
+                  <option value="last_month">{tr("reportsPage.lastMonth")}</option>
+                  <option value="this_year">{tr("reportsPage.year")}</option>
                 </select>
               </label>
-              <Input label="Village filter" onChange={(event) => setBuilder((current) => ({ ...current, village: event.target.value }))} value={builder.village} />
-              <Input label="Department filter" onChange={(event) => setBuilder((current) => ({ ...current, department: event.target.value }))} value={builder.department} />
+              <Input label={tr("reportsPage.villageFilter")} onChange={(event) => setBuilder((current) => ({ ...current, village: event.target.value }))} value={builder.village} />
+              <Input label={tr("reportsPage.departmentFilter")} onChange={(event) => setBuilder((current) => ({ ...current, department: event.target.value }))} value={builder.department} />
               <label className="block md:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Columns</span>
-                <div className="flex flex-wrap gap-2 rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] p-3">
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("reportsPage.columns")}</span>
+                <div className="flex flex-wrap gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] p-3">
                   {availableFields.map((field) => {
                     const active = builder.fields.includes(field);
                     return (
@@ -221,50 +225,50 @@ export function ReportsPage() {
                         }
                         type="button"
                       >
-                        {field}
+                        {fieldLabel(field)}
                       </button>
                     );
                   })}
                 </div>
               </label>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Export format</span>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("reportsPage.exportFormat")}</span>
                 <select
-                  className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                   onChange={(event) => setBuilder((current) => ({ ...current, exportFormat: event.target.value }))}
                   value={builder.exportFormat}
                 >
-                  <option value="pdf">PDF</option>
-                  <option value="xlsx">XLSX</option>
-                  <option value="csv">CSV</option>
+                  <option value="pdf">{tr("reportsPage.pdf")}</option>
+                  <option value="xlsx">{tr("reportsPage.xlsx")}</option>
+                  <option value="csv">{tr("reportsPage.csv")}</option>
                 </select>
               </label>
-              <Input label="Report title" onChange={(event) => setBuilder((current) => ({ ...current, reportTitle: event.target.value }))} value={builder.reportTitle} />
+              <Input label={tr("reportsPage.reportTitle")} onChange={(event) => setBuilder((current) => ({ ...current, reportTitle: event.target.value }))} value={builder.reportTitle} />
               <div className="md:col-span-2 flex flex-wrap gap-3">
-                <Button onClick={handlePreview} size="lg" type="button">Preview report</Button>
-                <Button onClick={() => downloadExport(builder)} size="lg" type="button" variant="secondary">Export now</Button>
+                <Button onClick={handlePreview} size="lg" type="button">{tr("reportsPage.previewReport")}</Button>
+                <Button onClick={() => downloadExport(builder)} size="lg" type="button" variant="secondary">{tr("reportsPage.exportNow")}</Button>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader eyebrow="Save Preset" title="Saved report configuration" />
+            <CardHeader eyebrow={tr("reportsPage.savePreset")} title={tr("reportsPage.savedReportConfiguration")} />
             <CardContent className="space-y-4">
-              <Input label="Report name" onChange={(event) => setSaveForm((current) => ({ ...current, reportName: event.target.value }))} value={saveForm.reportName} />
-              <Input label="Description" onChange={(event) => setSaveForm((current) => ({ ...current, description: event.target.value }))} value={saveForm.description} />
+              <Input label={tr("reportsPage.reportName")} onChange={(event) => setSaveForm((current) => ({ ...current, reportName: event.target.value }))} value={saveForm.reportName} />
+              <Input label={tr("reportsPage.description")} onChange={(event) => setSaveForm((current) => ({ ...current, description: event.target.value }))} value={saveForm.description} />
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Visibility</span>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("reportsPage.visibility")}</span>
                 <select
-                  className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                   onChange={(event) => setSaveForm((current) => ({ ...current, visibility: event.target.value }))}
                   value={saveForm.visibility}
                 >
-                  <option value="private">Private</option>
-                  <option value="role">Role</option>
-                  <option value="organization">Organization</option>
+                  <option value="private">{tr("reportsPage.private")}</option>
+                  <option value="role">{tr("reportsPage.role")}</option>
+                  <option value="organization">{tr("reportsPage.organization")}</option>
                 </select>
               </label>
-              <Button onClick={handleSavePreset} size="lg" type="button">Save preset</Button>
+              <Button onClick={handleSavePreset} size="lg" type="button">{tr("reportsPage.savePreset2")}</Button>
             </CardContent>
           </Card>
         </section>
@@ -272,17 +276,17 @@ export function ReportsPage() {
 
       {activeTab === "saved" ? (
         <Card>
-          <CardHeader eyebrow="Presets" title="Saved reports" />
+          <CardHeader eyebrow={tr("reportsPage.presets")} title={tr("reportsPage.savedReports")} />
           <CardContent>
             <DataTable
               columns={[
-                { key: "reportName", label: "Report" },
-                { key: "module", label: "Module" },
-                { key: "visibility", label: "Visibility", render: (value) => <Badge tone="info">{value}</Badge> },
-                { key: "updatedAt", label: "Updated", render: (value) => new Date(value).toLocaleString("en-IN") },
+                { key: "reportName", get label() { return tr("reportsPage.report"); } },
+                { key: "module", get label() { return tr("reportsPage.module"); } },
+                { key: "visibility", get label() { return tr("reportsPage.visibility"); }, render: (value) => <Badge tone="info">{codeLabel(value)}</Badge> },
+                { key: "updatedAt", get label() { return tr("reportsPage.updated"); }, render: (value) => new Date(value).toLocaleString(currentLocale()) },
                 {
                   key: "actions",
-                  label: "Actions",
+                  get label() { return tr("reportsPage.actions"); },
                   render: (_value, row) => (
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -302,7 +306,7 @@ export function ReportsPage() {
                         size="sm"
                         type="button"
                       >
-                        Load
+                        {tr("reportsPage.load")}
                       </Button>
                       <Button
                         onClick={async () => {
@@ -313,7 +317,7 @@ export function ReportsPage() {
                         type="button"
                         variant="ghost"
                       >
-                        Delete
+                        {tr("reportsPage.delete")}
                       </Button>
                     </div>
                   ),
@@ -327,15 +331,15 @@ export function ReportsPage() {
 
       {activeTab === "preview" ? (
         <Card>
-          <CardHeader eyebrow="Preview" title={builder.reportTitle} />
+          <CardHeader eyebrow={tr("reportsPage.preview")} title={builder.reportTitle} />
           <CardContent className="space-y-4">
             {preview ? (
               <>
-                <Badge tone="success">{preview.module}</Badge>
-                <DataTable columns={preview.columns.map((column) => ({ key: column, label: column }))} rows={preview.rows} />
+                <Badge tone="success">{codeLabel(preview.module)}</Badge>
+                <DataTable columns={preview.columns.map((column) => ({ key: column, label: fieldLabel(column) }))} rows={preview.rows} />
               </>
             ) : (
-              <p className="text-sm text-[var(--color-foreground-muted)]">Generate a preview from the custom builder to inspect rows before exporting.</p>
+              <p className="text-sm text-[var(--color-foreground-muted)]">{tr("reportsPage.generatePreviewFromCustom")}</p>
             )}
           </CardContent>
         </Card>

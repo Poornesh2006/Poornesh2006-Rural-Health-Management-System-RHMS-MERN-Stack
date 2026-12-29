@@ -1,111 +1,191 @@
+/*
+ * Navigation and screen access — the single source of truth.
+ *
+ * Every screen lists the roles allowed to open it. The sidebar, mobile tab
+ * bar, command palette, quick actions and the router guards all read from
+ * here, so a role only ever sees (and can only open) its own screens.
+ *
+ * Roles: admin, doctor, receptionist, pharmacist, lab_technician, health_worker
+ * (clinic staff) and patient (the patient app — own records only).
+ * The backend still enforces its own permissions; this is for a clean UI.
+ */
 import {
   FiActivity,
+  FiAlertTriangle,
   FiBell,
   FiCalendar,
   FiCheckSquare,
   FiClipboard,
   FiCpu,
   FiDatabase,
-  FiGitBranch,
+  FiDroplet,
   FiFileText,
+  FiGitBranch,
+  FiHeart,
   FiHelpCircle,
   FiHome,
   FiInfo,
   FiLayers,
+  FiList,
+  FiMapPin,
+  FiMonitor,
   FiPackage,
-  FiPlusCircle,
+  FiRepeat,
   FiSearch,
-  FiSmartphone,
   FiSettings,
   FiShield,
-  FiTool,
+  FiSmartphone,
+  FiUserPlus,
   FiUsers,
 } from "react-icons/fi";
 
+export const ROLES = {
+  ADMIN: "admin",
+  DOCTOR: "doctor",
+  RECEPTIONIST: "receptionist",
+  PHARMACIST: "pharmacist",
+  LAB_TECHNICIAN: "lab_technician",
+  HEALTH_WORKER: "health_worker",
+  PATIENT: "patient",
+};
+
+const { ADMIN, DOCTOR, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER, PATIENT } = ROLES;
+/** All clinic staff (no patients). */
+const ALL = [ADMIN, DOCTOR, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER];
+/** Staff and patients. */
+const EVERYONE = [...ALL, PATIENT];
+
+/** Human-readable role names (English; Tamil comes from i18n `roles.*`). */
+export const ROLE_LABELS = {
+  admin: "Administrator",
+  doctor: "Doctor",
+  receptionist: "Receptionist",
+  pharmacist: "Pharmacist",
+  lab_technician: "Lab technician",
+  health_worker: "Health worker",
+  patient: "Patient",
+};
+
+/** Every screen in the app with the roles that may open it. */
+export const screens = {
+  // "/" shows the staff dashboard, or the patient home for patients.
+  dashboard: { labelKey: "navigation.dashboard", to: "/", icon: FiHome, roles: EVERYONE },
+  // Doctors already get this on "/"; admins open it here to view any doctor's day.
+  myRecord: { labelKey: "navigation.myRecord", to: "/my-record", icon: FiFileText, roles: [PATIENT] },
+  myHealth: { labelKey: "navigation.myHealth", to: "/my-health", icon: FiHeart, roles: [PATIENT] },
+  myAppointments: { labelKey: "navigation.myAppointments", to: "/my-appointments", icon: FiCalendar, roles: [PATIENT] },
+  family: { labelKey: "navigation.family", to: "/family", icon: FiUsers, roles: [PATIENT] },
+  doctorDashboard: { labelKey: "navigation.doctorDashboard", to: "/doctor-dashboard", icon: FiClipboard, roles: [ADMIN] },
+
+  patients: { labelKey: "navigation.patients", to: "/patients", icon: FiUsers, roles: ALL },
+  registerPatient: { labelKey: "navigation.registerPatient", to: "/patients/register", icon: FiUserPlus, roles: [ADMIN, DOCTOR, RECEPTIONIST, HEALTH_WORKER] },
+  visitHistory: { labelKey: "navigation.visitHistory", to: "/patients/visits", icon: FiClipboard, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+
+  appointments: { labelKey: "navigation.appointments", to: "/appointments", icon: FiCalendar, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+  calendar: { labelKey: "navigation.calendar", to: "/appointments/calendar", icon: FiCalendar, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+  queue: { labelKey: "navigation.queue", to: "/appointments/queue", icon: FiList, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+  waitingDisplay: { labelKey: "navigation.publicQueue", to: "/appointments/waiting", icon: FiMonitor, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+
+  consultation: { labelKey: "navigation.consultation", to: "/doctors", icon: FiClipboard, roles: [ADMIN, DOCTOR] },
+  pharmacy: { labelKey: "navigation.pharmacy", to: "/pharmacy", icon: FiPackage, roles: [ADMIN, DOCTOR, PHARMACIST] },
+  laboratory: { labelKey: "navigation.laboratory", to: "/laboratory", icon: FiDroplet, roles: [ADMIN, DOCTOR, LAB_TECHNICIAN] },
+  vaccination: { labelKey: "navigation.vaccination", to: "/vaccination", icon: FiShield, roles: [ADMIN, DOCTOR, HEALTH_WORKER] },
+  referrals: { labelKey: "navigation.referrals", to: "/referrals", icon: FiGitBranch, roles: [ADMIN, DOCTOR] },
+
+  todayAtPhc: { labelKey: "navigation.todayAtPhc", to: "/operations", icon: FiHome, roles: [ADMIN, DOCTOR, RECEPTIONIST, HEALTH_WORKER] },
+  households: { labelKey: "navigation.households", to: "/operations/households", icon: FiLayers, roles: [ADMIN, HEALTH_WORKER] },
+  followUps: { labelKey: "navigation.followUpBoard", to: "/operations/follow-ups", icon: FiCheckSquare, roles: [ADMIN, DOCTOR, HEALTH_WORKER] },
+  handovers: { labelKey: "navigation.shiftHandovers", to: "/operations/handovers", icon: FiRepeat, roles: [ADMIN, DOCTOR, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER] },
+  alerts: { labelKey: "navigation.alertCenter", to: "/operations/alerts", icon: FiAlertTriangle, roles: [ADMIN, DOCTOR] },
+  outreach: { labelKey: "navigation.villageHealth", to: "/outreach", icon: FiMapPin, roles: [ADMIN, HEALTH_WORKER] },
+  verification: { labelKey: "navigation.verification", to: "/operations/verification", icon: FiSearch, roles: [ADMIN, RECEPTIONIST] },
+
+  reports: { labelKey: "navigation.reports", to: "/reports", icon: FiFileText, roles: ALL },
+  analytics: { labelKey: "navigation.analytics", to: "/analytics", icon: FiActivity, roles: [ADMIN, DOCTOR] },
+
+  platform: { labelKey: "navigation.platform", to: "/platform", icon: FiDatabase, roles: [ADMIN] },
+  aiGovernance: { labelKey: "navigation.aiGovernance", to: "/ai-governance", icon: FiCpu, roles: [ADMIN, DOCTOR] },
+  devices: { labelKey: "navigation.devices", to: "/devices", icon: FiSmartphone, roles: [ADMIN] },
+  reminders: { labelKey: "navigation.reminders", to: "/reminders", icon: FiBell, roles: [ADMIN, DOCTOR] },
+
+  notifications: { labelKey: "common.notifications", to: "/notifications", icon: FiBell, roles: EVERYONE },
+  settings: { labelKey: "common.settings", to: "/settings", icon: FiSettings, roles: EVERYONE },
+  help: { labelKey: "common.helpCenter", to: "/help", icon: FiHelpCircle, roles: EVERYONE },
+  about: { labelKey: "navigation.aboutProject", to: "/about-project", icon: FiInfo, roles: ALL },
+};
+
+/** Sidebar sections, in order. Empty sections are hidden for a role. */
 export const appNavigation = [
+  { labelKey: "navigation.home", children: [screens.dashboard, screens.myHealth, screens.myRecord, screens.myAppointments, screens.family, screens.doctorDashboard] },
+  { labelKey: "navigation.patients", children: [screens.patients, screens.registerPatient, screens.visitHistory] },
+  { labelKey: "navigation.appointments", children: [screens.appointments, screens.calendar, screens.queue, screens.waitingDisplay] },
+  { labelKey: "navigation.clinicalServices", children: [screens.consultation, screens.pharmacy, screens.laboratory, screens.vaccination, screens.referrals] },
   {
-    labelKey: "navigation.patientCare",
-    icon: FiUsers,
-    children: [
-      { labelKey: "navigation.patients", to: "/patients", icon: FiUsers },
-      { labelKey: "navigation.registerPatient", to: "/patients/register", icon: FiPlusCircle },
-      { labelKey: "navigation.visitHistory", to: "/patients/visits", icon: FiClipboard },
-      { labelKey: "navigation.appointments", to: "/appointments", icon: FiCalendar },
-      { labelKey: "navigation.queue", to: "/appointments/queue", icon: FiClipboard },
-      { labelKey: "navigation.publicQueue", to: "/appointments/waiting", icon: FiUsers },
-      { labelKey: "navigation.consultation", to: "/doctors", icon: FiClipboard },
-    ],
+    labelKey: "navigation.community",
+    children: [screens.todayAtPhc, screens.followUps, screens.households, screens.outreach, screens.handovers, screens.alerts, screens.verification],
   },
-  {
-    labelKey: "navigation.clinicalServices",
-    icon: FiPackage,
-    children: [
-      { labelKey: "navigation.pharmacy", to: "/pharmacy", icon: FiPackage },
-      { labelKey: "navigation.laboratory", to: "/laboratory", icon: FiTool },
-      { labelKey: "navigation.vaccination", to: "/vaccination", icon: FiShield },
-    ],
-  },
-  {
-    labelKey: "navigation.insights",
-    icon: FiActivity,
-    children: [
-      { labelKey: "navigation.reports", to: "/reports", icon: FiFileText },
-      { labelKey: "navigation.analytics", to: "/analytics", icon: FiActivity },
-      { labelKey: "navigation.villageHealth", to: "/outreach", icon: FiShield },
-    ],
-  },
-  {
-    labelKey: "navigation.operations",
-    icon: FiHome,
-    children: [
-      { labelKey: "navigation.todayAtPhc", to: "/operations", icon: FiHome },
-      { labelKey: "navigation.households", to: "/operations/households", icon: FiLayers },
-      { labelKey: "navigation.followUpBoard", to: "/operations/follow-ups", icon: FiCheckSquare },
-      { labelKey: "navigation.shiftHandovers", to: "/operations/handovers", icon: FiClipboard },
-      { labelKey: "navigation.alertCenter", to: "/operations/alerts", icon: FiBell },
-      { labelKey: "navigation.verification", to: "/operations/verification", icon: FiSearch },
-    ],
-  },
-  {
-    labelKey: "navigation.administration",
-    icon: FiSettings,
-    children: [
-      { labelKey: "navigation.staffRoles", to: "/doctors", icon: FiUsers },
-      { labelKey: "common.notifications", to: "/notifications", icon: FiBell },
-      { labelKey: "common.settings", to: "/settings", icon: FiSettings },
-      { labelKey: "navigation.auditLogs", to: "/platform", icon: FiDatabase },
-    ],
-  },
-  {
-    labelKey: "navigation.support",
-    icon: FiHelpCircle,
-    children: [
-      { labelKey: "common.helpCenter", to: "/help", icon: FiHelpCircle },
-      { labelKey: "navigation.aboutProject", to: "/about-project", icon: FiInfo },
-    ],
-  },
+  { labelKey: "navigation.insights", children: [screens.reports, screens.analytics] },
+  { labelKey: "navigation.administration", children: [screens.reminders, screens.platform, screens.aiGovernance, screens.devices] },
 ];
 
-export const quickActionLinks = [
-  { labelKey: "navigation.todayAtPhc", to: "/operations", icon: FiHome },
-  { labelKey: "navigation.registerPatient", to: "/patients/register", icon: FiPlusCircle },
-  { labelKey: "navigation.bookAppointment", to: "/appointments", icon: FiCalendar },
-  { labelKey: "navigation.generateToken", to: "/appointments/queue", icon: FiClipboard },
-  { labelKey: "navigation.openQueue", to: "/appointments/waiting", icon: FiUsers },
-  { labelKey: "navigation.openPharmacy", to: "/pharmacy", icon: FiPackage },
-  { labelKey: "navigation.uploadLabReport", to: "/laboratory", icon: FiTool },
-  { labelKey: "navigation.analytics", to: "/analytics", icon: FiActivity },
-  { labelKey: "navigation.aboutProject", to: "/about-project", icon: FiInfo },
-  { labelKey: "navigation.platform", to: "/platform", icon: FiDatabase },
-  { labelKey: "navigation.referrals", to: "/referrals", icon: FiGitBranch },
-  { labelKey: "navigation.aiGovernance", to: "/ai-governance", icon: FiCpu },
-  { labelKey: "navigation.devices", to: "/devices", icon: FiSmartphone },
-  { labelKey: "navigation.outreach", to: "/outreach", icon: FiShield },
-  { labelKey: "navigation.verification", to: "/operations/verification", icon: FiSearch },
-  { labelKey: "navigation.reports", to: "/reports", icon: FiFileText },
-  { labelKey: "common.settings", to: "/settings", icon: FiSettings },
-];
+/** Shown at the bottom of the sidebar for everyone. */
+export const utilityNavigation = [screens.notifications, screens.settings, screens.help, screens.about];
 
-export function flattenNavigation(items = appNavigation) {
-  return items.flatMap((item) => (item.children ? item.children : [item]));
+/** The 4 most-used screens per role — the phone bottom tab bar. */
+const MOBILE_TABS = {
+  admin: [screens.dashboard, screens.patients, screens.reports, screens.settings],
+  doctor: [screens.dashboard, screens.queue, screens.consultation, screens.patients],
+  receptionist: [screens.dashboard, screens.patients, screens.appointments, screens.queue],
+  pharmacist: [screens.dashboard, screens.pharmacy, screens.patients, screens.reports],
+  lab_technician: [screens.dashboard, screens.laboratory, screens.patients, screens.reports],
+  health_worker: [screens.dashboard, screens.patients, screens.vaccination, screens.followUps],
+  // Notifications stay reachable from the bell in the header.
+  patient: [screens.dashboard, screens.myAppointments, screens.myRecord, screens.settings],
+};
+
+/** Quick actions on the dashboard, per role (max 4). */
+const QUICK_ACTIONS = {
+  admin: [screens.registerPatient, screens.appointments, screens.reports, screens.platform],
+  doctor: [screens.queue, screens.consultation, screens.laboratory, screens.followUps],
+  receptionist: [screens.registerPatient, screens.appointments, screens.queue, screens.waitingDisplay],
+  pharmacist: [screens.pharmacy, screens.patients, screens.handovers, screens.reports],
+  lab_technician: [screens.laboratory, screens.patients, screens.handovers, screens.reports],
+  health_worker: [screens.registerPatient, screens.vaccination, screens.followUps, screens.households],
+};
+
+export function canAccess(screen, role) {
+  return Boolean(screen && role && screen.roles.includes(role));
+}
+
+/** Sidebar sections filtered to what this role can open. */
+export function getNavigationForRole(role) {
+  return appNavigation
+    .map((group) => ({ ...group, children: group.children.filter((item) => canAccess(item, role)) }))
+    .filter((group) => group.children.length);
+}
+
+export function getMobileTabs(role) {
+  return (MOBILE_TABS[role] || [screens.dashboard, screens.patients, screens.reports, screens.settings]).filter((item) => canAccess(item, role));
+}
+
+export function getQuickActions(role) {
+  return (QUICK_ACTIONS[role] || []).filter((item) => canAccess(item, role));
+}
+
+/** Legacy export kept for older imports — now role-filtered by callers. */
+export const quickActionLinks = QUICK_ACTIONS.admin;
+
+/** Flat list of every screen this role can open (for search / command palette). */
+export function flattenNavigation(items = appNavigation, role) {
+  const flat = [...items.flatMap((item) => (item.children ? item.children : [item])), ...utilityNavigation];
+  const unique = [...new Map(flat.map((item) => [item.to, item])).values()];
+  return role ? unique.filter((item) => canAccess(item, role)) : unique;
+}
+
+/** Finds the screen config whose path matches the current URL (longest match wins). */
+export function findScreenByPath(pathname) {
+  const all = Object.values(screens);
+  return all
+    .filter((screen) => (screen.to === "/" ? pathname === "/" : pathname === screen.to || pathname.startsWith(`${screen.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0];
 }

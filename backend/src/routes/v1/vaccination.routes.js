@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 import {
   administerVaccination,
   createVaccinationSchedule,
@@ -19,7 +19,7 @@ import {
 
 export const vaccinationRouter = Router();
 
-vaccinationRouter.use(requireAuth);
+vaccinationRouter.use(requireAuth, requireStaff);
 vaccinationRouter.get("/vaccines", listVaccines);
 vaccinationRouter.post("/vaccines", createVaccine);
 vaccinationRouter.patch("/vaccines/:vaccineId", updateVaccine);

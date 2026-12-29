@@ -27,6 +27,12 @@ const envSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().default(""),
   TWILIO_AUTH_TOKEN: z.string().default(""),
   TWILIO_PHONE_NUMBER: z.string().default(""),
+  TWILIO_WHATSAPP_FROM: z.string().default(""),
+  WHATSAPP_PROVIDER: z.enum(["mock", "twilio", "meta"]).default("mock"),
+  WHATSAPP_TOKEN: z.string().default(""),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
+  WHATSAPP_TEMPLATE_NAME: z.string().default(""),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().default("en"),
   PUSH_PUBLIC_KEY: z.string().default(""),
   PUSH_PRIVATE_KEY: z.string().default(""),
   PUSH_SUBJECT: z.string().default("mailto:admin@rphc.gov"),
@@ -34,6 +40,10 @@ const envSchema = z.object({
   BACKUP_ENCRYPTION_KEY: z.string().default("rhms-development-backup-key"),
   RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   SESSION_TIMEOUT_MINUTES: z.coerce.number().int().positive().default(30),
+  CLINIC_TIMEZONE: z.string().default("Asia/Kolkata"),
+  // Reminders: "auto" = test tools on in development, off in production.
+  REMINDER_TEST_MODE: z.enum(["auto", "true", "false"]).default("auto"),
+  REMINDER_TICK_SECONDS: z.coerce.number().int().min(5).max(3600).optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -45,7 +55,26 @@ if (!parsedEnv.success) {
 
 const source = parsedEnv.data;
 
+// Refuse to run in production with the built-in development secrets.
+if (source.NODE_ENV === "production") {
+  const weak = [];
+  if (source.JWT_SECRET === "change-me" || source.JWT_SECRET.length < 32) weak.push("JWT_SECRET");
+  if (source.JWT_REFRESH_SECRET === "change-refresh-me" || source.JWT_REFRESH_SECRET.length < 32) weak.push("JWT_REFRESH_SECRET");
+  if (source.JWT_SECRET === source.JWT_REFRESH_SECRET) weak.push("JWT_REFRESH_SECRET (must differ from JWT_SECRET)");
+  if (source.BACKUP_ENCRYPTION_KEY === "rhms-development-backup-key") weak.push("BACKUP_ENCRYPTION_KEY");
+  if (weak.length) {
+    throw new Error(`Set strong values (32+ random characters) for: ${weak.join(", ")}`);
+  }
+}
+
+// Test mode adds a fast scheduler tick and "pretend it's a later time" tools.
+// It is never allowed in production because time travel changes real records.
+const reminderTestMode = source.NODE_ENV !== "production" && (source.REMINDER_TEST_MODE === "true" || (source.REMINDER_TEST_MODE === "auto" && source.NODE_ENV === "development"));
+
 export const env = {
+  clinicTimezone: source.CLINIC_TIMEZONE,
+  reminderTestMode,
+  reminderTickSeconds: source.REMINDER_TICK_SECONDS || (reminderTestMode ? 15 : 60),
   port: source.PORT,
   nodeEnv: source.NODE_ENV,
   mongoUri: source.MONGODB_URI,
@@ -69,6 +98,12 @@ export const env = {
   twilioAccountSid: source.TWILIO_ACCOUNT_SID,
   twilioAuthToken: source.TWILIO_AUTH_TOKEN,
   twilioPhoneNumber: source.TWILIO_PHONE_NUMBER,
+  twilioWhatsappFrom: source.TWILIO_WHATSAPP_FROM,
+  whatsappProvider: source.WHATSAPP_PROVIDER,
+  whatsappToken: source.WHATSAPP_TOKEN,
+  whatsappPhoneNumberId: source.WHATSAPP_PHONE_NUMBER_ID,
+  whatsappTemplateName: source.WHATSAPP_TEMPLATE_NAME,
+  whatsappTemplateLanguage: source.WHATSAPP_TEMPLATE_LANGUAGE,
   pushPublicKey: source.PUSH_PUBLIC_KEY,
   pushPrivateKey: source.PUSH_PRIVATE_KEY,
   pushSubject: source.PUSH_SUBJECT,

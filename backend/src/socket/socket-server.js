@@ -2,6 +2,7 @@ import { metricsService } from "../services/metrics.service.js";
 import jwt from "jsonwebtoken";
 import { Server } from "socket.io";
 import { env } from "../config/env.js";
+import { ROLES } from "../constants/roles.js";
 
 let io;
 
@@ -62,13 +63,18 @@ export function initializeSocket(httpServer, corsOrigin) {
     });
 
     socket.on("subscribe:department", (department) => {
-      if (!department) {
+      if (!department || typeof department !== "string") {
         return;
       }
 
-      socket.join(`department:${department}`);
+      // Public waiting-room screens only get the public (token-number) feed.
+      // Department rooms carry staff queue data, so patient accounts never join them.
+      const isStaff = socket.data.user && socket.data.user.role !== ROLES.PATIENT;
+      if (isStaff) {
+        socket.join(`department:${department}`);
+      }
 
-      if (socket.data.publicDisplay || socket.data.user) {
+      if (socket.data.publicDisplay || isStaff) {
         socket.join(`public-display:${department}`);
       }
     });

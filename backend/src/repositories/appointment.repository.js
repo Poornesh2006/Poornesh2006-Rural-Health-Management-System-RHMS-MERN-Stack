@@ -1,3 +1,4 @@
+import { escapeRegex } from "../utils/security.js";
 import { Appointment } from "../models/appointment.model.js";
 
 export const appointmentRepository = {
@@ -25,6 +26,9 @@ export const appointmentRepository = {
       status,
       priority,
       date,
+      from,
+      to,
+      patientRefs,
       sortBy = "appointmentDate",
       sortOrder = "asc",
     } = filters;
@@ -44,12 +48,23 @@ export const appointmentRepository = {
       query.appointmentDate = { $gte: start, $lt: end };
     }
 
+    // from / to: clinic-local days "YYYY-MM-DD" (stored as UTC midnight).
+    if (from || to) {
+      query.appointmentDate = {
+        ...(query.appointmentDate || {}),
+        ...(from ? { $gte: new Date(`${from}T00:00:00.000Z`) } : {}),
+        ...(to ? { $lte: new Date(`${to}T00:00:00.000Z`) } : {}),
+      };
+    }
+
     if (search) {
+      const pattern = new RegExp(escapeRegex(search), "i");
       query.$or = [
-        { appointmentNumber: new RegExp(search, "i") },
-        { patientId: new RegExp(search, "i") },
-        { doctorName: new RegExp(search, "i") },
-        { reason: new RegExp(search, "i") },
+        { appointmentNumber: pattern },
+        { patientId: pattern },
+        { doctorName: pattern },
+        { reason: pattern },
+        ...(patientRefs?.length ? [{ patientRef: { $in: patientRefs } }] : []),
       ];
     }
 

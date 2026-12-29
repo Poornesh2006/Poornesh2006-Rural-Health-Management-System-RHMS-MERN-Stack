@@ -1,32 +1,33 @@
 import { Badge } from "../ui/Badge";
 import { Card, CardContent, CardHeader } from "../ui/Card";
 import { DataTable } from "../ui/DataTable";
+import { tr } from "../../i18n";
 
 export function QueuePanel({ items = [] }) {
   const queueColumns = [
-    { key: "service", label: "Service" },
-    { key: "average", label: "Average Wait" },
-    { key: "throughput", label: "Today's Throughput" },
+    { key: "service", get label() { return tr("queueStaff.service"); } },
+    { key: "average", get label() { return tr("queueStaff.averageWait"); } },
+    { key: "throughput", get label() { return tr("queueStaff.todaySThroughput"); } },
   ];
 
   return (
     <Card>
       <CardHeader
-        action={<Badge tone="success">Queue Active</Badge>}
-        description="Priority triage, emergency routing, and throughput monitoring from one surface."
-        eyebrow="Live Queue"
-        title="Consultation flow and token priority"
+        action={<Badge tone="success">{tr("queueStaff.queueActive")}</Badge>}
+        description={tr("queueStaff.priorityTriageEmergencyRouting")}
+        eyebrow={tr("queueStaff.liveQueue")}
+        title={tr("queueStaff.consultationFlowTokenPriority")}
       />
 
       <CardContent className="space-y-4">
         {items.map((item) => (
           <article
             key={item.token}
-            className="flex flex-col gap-3 rounded-[1.5rem] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4 md:flex-row md:items-center md:justify-between"
+            className="flex flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4 md:flex-row md:items-center md:justify-between"
           >
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--color-foreground-muted)]">
-                Token {item.token}
+                {tr("queueStaff.token")} {item.token}
               </p>
               <h4 className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{item.name}</h4>
               <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{item.reason}</p>

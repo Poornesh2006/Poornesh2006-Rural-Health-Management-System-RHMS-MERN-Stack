@@ -1,219 +1,149 @@
 import { useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
-import { Badge } from "../../components/ui/Badge";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
-import { DataTable } from "../../components/ui/DataTable";
-import { PageHeader } from "../../components/ui/PageHeader";
+import { Breadcrumbs } from "../../components/ui/Breadcrumbs";
 import { Tabs } from "../../components/ui/Tabs";
-import { EmptyState } from "../../components/ui/EmptyState";
+import { ErrorState } from "../../components/ui/EmptyState";
+import { LoadingBlock } from "../../components/ui/Spinner";
+import { PatientAppAccessCard } from "../../components/patients/PatientAppAccessCard";
+import { FamilyAccessCard } from "../../components/patients/FamilyAccessCard";
+import { CarePlanCard } from "../../components/care-plan/CarePlanCard";
+import {
+  LabResultsSection,
+  MedicalHistorySection,
+  OverviewSection,
+  PrescriptionsSection,
+  ProfileHeader,
+  VisitsSection,
+} from "../../components/patient-profile/ProfileSections";
+import { ReportsPanel } from "../../components/reports/ReportsPanel";
+import { HealthPanel } from "../../components/health/HealthPanel";
+import { useAuth } from "../../context/AuthContext";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale, tr } from "../../i18n";
 
+const TABS = [
+  { value: "overview", get label() { return tr("patientsStaff.overview"); } },
+  { value: "history", get label() { return tr("patientsStaff.medicalHistory"); } },
+  { value: "visits", get label() { return tr("patientsStaff.visits"); } },
+  { value: "prescriptions", get label() { return tr("patientsStaff.prescriptions"); } },
+  { value: "reports", get label() { return tr("patientsStaff.reports"); } },
+  { value: "health", get label() { return tr("patientsStaff.healthReadings"); } },
+  { value: "reminders", get label() { return tr("patientsStaff.carePlanReminders"); } },
+];
+
+/** Same list as the server's REPORT_UPLOADERS. */
+const REPORT_UPLOADERS = ["admin", "doctor", "lab_technician", "receptionist", "health_worker"];
+// Who may set a patient's home tracking plan (same as the care plan).
+const CARE_PLAN_EDITORS = ["admin", "doctor"];
+
+/**
+ * Staff view of one patient: a header with the key facts, then tabs.
+ * The open tab is kept in the URL (?tab=reports) so it can be linked.
+ */
 export function PatientDetailsPage() {
   const location = useLocation();
   const { patientId } = useParams();
-  const [activeTab, setActiveTab] = useState("overview");
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = TABS.some((tab) => tab.value === searchParams.get("tab")) ? searchParams.get("tab") : "overview";
   const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadPatientProfile() {
+      setLoading(true);
       try {
         const response = await api.get(`/patients/${patientId}/clinical-profile`);
-        setProfile(response.data.data);
+        if (!cancelled) setProfile(response.data.data);
       } catch {
-        setProfile(null);
+        if (!cancelled) setProfile(null);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
-
     loadPatientProfile();
-  }, [patientId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [patientId, reloadKey]);
 
   const patient = profile?.patient;
-  const visits = profile?.visits || [];
-  const prescriptions = profile?.prescriptions || [];
-  const labResults = profile?.labResults || [];
-  const vaccinations = profile?.vaccinations || [];
-  const timeline = profile?.timeline || [];
 
+  if (loading) return <LoadingBlock label={tr("patientsStaff.loadingPatient")} />;
   if (!patient) {
-    return <EmptyState description="We could not load this patient record." title="Patient not available" />;
+    return <ErrorState description={tr("patientsStaff.weCouldNotLoad")} onRetry={() => setReloadKey((key) => key + 1)} title={tr("patientsStaff.patientNotAvailable")} />;
   }
+
+  const setTab = (value) => setSearchParams(value === "overview" ? {} : { tab: value }, { replace: true });
+  const counts = { visits: profile.visits?.length, prescriptions: profile.prescriptions?.length };
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Patient details, QR identity, clinical tabs, and longitudinal timeline are now loaded from the patient APIs."
-        eyebrow="Patient Details"
-        title={patient.fullName}
-      />
+      <Breadcrumbs items={getBreadcrumbs(location.pathname)} />
+      <ProfileHeader patient={patient} />
 
-      <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <Card>
-          <CardHeader
-            description={`${patient.gender}, ${patient.age || "Age pending"} years, ${patient.address?.village || "Village pending"}`}
-            eyebrow={patient.patientId}
-            title="Unified patient profile"
-          />
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Status</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Badge tone="success">{patient.status}</Badge>
-                <Badge tone="info">{patient.bloodGroup || "Blood group pending"}</Badge>
-              </div>
-            </div>
-            <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Emergency contact</p>
-              <p className="mt-2 font-semibold text-[var(--color-foreground)]">+91 {patient.emergencyContact || patient.phone}</p>
-            </div>
-            <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">QR Identity</p>
-              <img
-                alt={`QR code for ${patient.fullName}`}
-                className="mt-3 h-28 w-28 rounded-2xl border border-[var(--color-border)] bg-white p-2"
-                src={`https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(patient.qrCodeValue)}`}
-              />
-            </div>
-            <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Last updated</p>
-              <p className="mt-2 font-semibold text-[var(--color-foreground)]">{new Date(patient.updatedAt).toLocaleDateString("en-IN")}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader eyebrow="Timeline" title="Recent medical activity" />
-          <CardContent className="space-y-5">
-            {visits.length ? (
-              timeline.slice(0, 8).map((event, index) => (
-                <div key={`${event.type}-${event.date}-${index}`} className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className="h-3 w-3 rounded-full bg-[var(--color-brand)]" />
-                    {index < timeline.length - 1 ? <div className="mt-2 h-full w-px bg-[var(--color-border)]" /> : null}
-                  </div>
-                  <div>
-                    <p className="text-sm text-[var(--color-foreground-muted)]">
-                      {new Date(event.date).toLocaleDateString("en-IN")}
-                    </p>
-                    <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{event.title}</h4>
-                    <p className="mt-2 text-sm text-[var(--color-foreground-muted)]">{event.note}</p>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <EmptyState description="No visit history has been recorded for this patient yet." title="No visits yet" />
-            )}
-          </CardContent>
-        </Card>
-      </section>
-
-      <Tabs
-        items={[
-          { label: "Overview", value: "overview" },
-          { label: "Visits", value: "visits" },
-          { label: "Prescriptions", value: "prescriptions" },
-          { label: "Lab Reports", value: "lab" },
-          { label: "Vaccination", value: "vaccination" },
-          { label: "Documents", value: "documents" },
-        ]}
-        onChange={setActiveTab}
-        value={activeTab}
-      />
+      <Tabs ariaLabel={tr("patientsStaff.patientRecordSections")} items={TABS.map((tab) => ({ ...tab, count: counts[tab.value] || undefined }))} onChange={setTab} value={activeTab} />
 
       {activeTab === "overview" ? (
-        <Card>
-          <CardHeader eyebrow="Summary" title="Clinical overview" />
-          <CardContent className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Total visits</p>
-              <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{visits.length}</p>
-            </div>
-            <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Prescriptions</p>
-              <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{prescriptions.length}</p>
-            </div>
-            <div className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Vaccinations</p>
-              <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{vaccinations.length}</p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {activeTab === "visits" ? (
-        <Card>
-          <CardHeader eyebrow="Visits" title="Visit history" />
-          <CardContent>
-            <DataTable
-              columns={[
-                { key: "visitId", label: "Visit ID" },
-                { key: "visitDate", label: "Date", render: (value) => new Date(value).toLocaleDateString("en-IN") },
-                { key: "diagnosis", label: "Diagnosis" },
-                { key: "visitStatus", label: "Status", render: (value) => <Badge tone={value === "completed" ? "success" : "warning"}>{value}</Badge> },
-              ]}
-              rows={visits}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {activeTab === "prescriptions" ? (
-        <Card>
-          <CardHeader eyebrow="Pharmacy" title="Prescription history" />
-          <CardContent>
-            <DataTable
-              columns={[
-                { key: "prescriptionNumber", label: "Prescription" },
-                { key: "doctorName", label: "Doctor" },
-                { key: "issuedAt", label: "Issued", render: (value) => new Date(value).toLocaleDateString("en-IN") },
-                { key: "status", label: "Status", render: (value) => <Badge tone={value === "fully_dispensed" ? "success" : value === "partially_dispensed" ? "warning" : "info"}>{value}</Badge> },
-              ]}
-              rows={prescriptions}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {activeTab === "lab" ? (
-        <Card>
-          <CardHeader eyebrow="Laboratory" title="Lab results" />
-          <CardContent>
-            <DataTable
-              columns={[
-                { key: "testName", label: "Test" },
-                { key: "updatedAt", label: "Updated", render: (value) => new Date(value).toLocaleDateString("en-IN") },
-                { key: "criticalFlag", label: "Critical", render: (value) => <Badge tone={value ? "danger" : "success"}>{value ? "critical" : "normal"}</Badge> },
-                { key: "reviewNote", label: "Doctor note" },
-              ]}
-              rows={labResults}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {activeTab === "vaccination" ? (
-        <Card>
-          <CardHeader eyebrow="Immunization" title="Vaccination history" />
-          <CardContent>
-            <DataTable
-              columns={[
-                { key: "certificateNumber", label: "Certificate" },
-                { key: "doseNumber", label: "Dose" },
-                { key: "administeredDate", label: "Date", render: (value) => new Date(value).toLocaleDateString("en-IN") },
-                { key: "nextDoseDate", label: "Next due", render: (value) => value ? new Date(value).toLocaleDateString("en-IN") : "Not scheduled" },
-              ]}
-              rows={vaccinations}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {activeTab === "documents" ? (
-        <EmptyState
-          description="Generated certificates, reports, and slips are now linked through their source module records. A dedicated document browser can be added in the next phase."
-          title="Document integration foundation active"
+        <OverviewSection
+          aside={
+            <Card>
+              <CardHeader title={tr("patientsStaff.identityContact")} />
+              <CardContent className="space-y-3 text-sm">
+                <p>
+                  <span className="text-fg-muted">{tr("patientsStaff.emergencyContact")} </span>
+                  <span className="font-medium text-fg">+91 {patient.emergencyContact || patient.phone}</span>
+                </p>
+                {patient.guardianName ? (
+                  <p>
+                    <span className="text-fg-muted">{tr("patientsStaff.guardian")} </span>
+                    <span className="font-medium text-fg">{patient.guardianName}</span>
+                  </p>
+                ) : null}
+                <p>
+                  <span className="text-fg-muted">{tr("patientsStaff.recordUpdated")} </span>
+                  <span className="font-medium text-fg">{new Date(patient.updatedAt).toLocaleDateString(currentLocale())}</span>
+                </p>
+                {patient.qrCodeValue ? (
+                  <img
+                    alt={tr("patientsStaff.qrFor", { name: patient.fullName })}
+                    className="h-28 w-28 rounded-xl border border-line bg-white p-2"
+                    src={`https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(patient.qrCodeValue)}`}
+                  />
+                ) : null}
+              </CardContent>
+            </Card>
+          }
+          record={profile}
+          timeline={profile.timeline}
         />
+      ) : null}
+
+      {activeTab === "history" ? <MedicalHistorySection patient={patient} vaccinations={profile.vaccinations} /> : null}
+      {activeTab === "visits" ? <VisitsSection visits={profile.visits} /> : null}
+      {activeTab === "prescriptions" ? <PrescriptionsSection prescriptions={profile.prescriptions} /> : null}
+
+      {activeTab === "reports" ? (
+        <div className="space-y-6">
+          <ReportsPanel basePath={`/patients/${patient.patientId}`} canUpload={REPORT_UPLOADERS.includes(user?.role)} />
+          <LabResultsSection labResults={profile.labResults} />
+        </div>
+      ) : null}
+
+      {activeTab === "health" ? (
+        <HealthPanel basePath={`/patients/${patient.patientId}`} canEditPlan={CARE_PLAN_EDITORS.includes(user?.role)} patientId={patient.patientId} staff />
+      ) : null}
+
+      {activeTab === "reminders" ? (
+        <div className="space-y-6">
+          <CarePlanCard patientId={patient.patientId} patientName={patient.fullName} />
+          <PatientAppAccessCard patientId={patient.patientId} patientName={patient.fullName} />
+          <FamilyAccessCard patientId={patient.patientId} patientName={patient.fullName} />
+        </div>
       ) : null}
     </div>
   );

@@ -1,17 +1,18 @@
 import { Card, CardContent, CardHeader } from "../ui/Card";
+import { tr } from "../../i18n";
 
 export function ActivityTimeline({ activities = [] }) {
   return (
     <Card>
       <CardHeader
-        description="Designed to evolve into a full audit log, role activity stream, and notification feed."
-        eyebrow="Activity Feed"
-        title="Operational audit highlights"
+        description={tr("staffDash.designedEvolveIntoFull")}
+        eyebrow={tr("staffDash.activityFeed")}
+        title={tr("staffDash.operationalAuditHighlights")}
       />
 
       <CardContent className="space-y-5">
-        {activities.map((activity) => (
-          <div key={`${activity.time}-${activity.title}`} className="flex gap-4">
+        {activities.map((activity, index) => (
+          <div key={`${activity.time}-${activity.title}-${index}`} className="flex gap-4">
             <div className="flex flex-col items-center">
               <div className="h-3 w-3 rounded-full bg-[var(--color-brand)]" />
               <div className="mt-2 h-full w-px bg-[var(--color-border)]" />

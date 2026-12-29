@@ -48,11 +48,19 @@ const appointmentSchema = new mongoose.Schema(
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     notes: { type: String, default: "" },
     isArchived: { type: Boolean, default: false, index: true },
+    /**
+     * "doctorId|YYYY-MM-DD|HH:mm" while the appointment holds its slot; removed
+     * when cancelled / missed / moved. The unique index stops two bookings of
+     * the same slot even if they arrive at the same moment.
+     */
+    slotKey: { type: String, default: undefined },
   },
   { timestamps: true },
 );
 
 appointmentSchema.index({ doctorRef: 1, appointmentDate: 1, startTime: 1 });
+appointmentSchema.index({ slotKey: 1 }, { unique: true, sparse: true });
+appointmentSchema.index({ patientRef: 1, appointmentDate: 1, status: 1 });
 appointmentSchema.index({ patientId: 1, appointmentDate: -1 });
 appointmentSchema.index({ appointmentDate: 1, status: 1 });
 appointmentSchema.index({ facilityRef: 1, appointmentDate: 1, status: 1 });

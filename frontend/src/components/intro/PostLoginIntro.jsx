@@ -19,7 +19,7 @@ export function PostLoginIntro({ duration, greeting, onSkip, showSuccess, status
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(14,116,144,0.32),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(5,150,105,0.18),transparent_28%)]" />
       <motion.div
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="relative w-full max-w-3xl overflow-hidden rounded-[2rem] border border-white/10 bg-[var(--gradient-brand)] p-10 text-center text-white shadow-[0_30px_90px_rgba(7,89,133,0.34)]"
+        className="relative w-full max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-[var(--gradient-brand)] p-10 text-center text-white shadow-soft"
         initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.98, y: reduceMotion ? 0 : 16 }}
         exit={{ opacity: 0, scale: 1.01 }}
       >
@@ -51,7 +51,7 @@ export function PostLoginIntro({ duration, greeting, onSkip, showSuccess, status
         <IntroMedicalIcons />
         <IntroProgress duration={duration} />
 
-        <motion.div animate={{ opacity: 1, y: 0 }} className="mt-6 rounded-[1.4rem] bg-white/10 px-5 py-4" initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }} transition={{ delay: reduceMotion ? 0.3 : 3.35, duration: 0.3 }}>
+        <motion.div animate={{ opacity: 1, y: 0 }} className="mt-6 rounded-xl bg-white/10 px-5 py-4" initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }} transition={{ delay: reduceMotion ? 0.3 : 3.35, duration: 0.3 }}>
           <p className="text-sm font-medium uppercase tracking-[0.16em] text-white/72">{t("intro.status")}</p>
           <p className="mt-2 text-xl font-semibold">{statusMessage}</p>
         </motion.div>

@@ -10,46 +10,47 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { Tabs } from "../../components/ui/Tabs";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale, tr } from "../../i18n";
 
 function AnalyticsFilterBar({ filters, onChange, onApply }) {
   return (
     <Card>
-      <CardHeader eyebrow="Shared Filters" title="Analytics filters and comparison" />
+      <CardHeader eyebrow={tr("analyticsPage.sharedFilters")} title={tr("analyticsPage.analyticsFiltersComparison")} />
       <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
         <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Preset</span>
+          <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("analyticsPage.preset")}</span>
           <select
-            className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+            className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
             onChange={(event) => onChange("preset", event.target.value)}
             value={filters.preset}
           >
-            <option value="today">Today</option>
-            <option value="this_week">This week</option>
-            <option value="this_month">This month</option>
-            <option value="last_month">Last month</option>
-            <option value="this_year">This year</option>
-            <option value="custom">Custom</option>
+            <option value="today">{tr("analyticsPage.today")}</option>
+            <option value="this_week">{tr("analyticsPage.week")}</option>
+            <option value="this_month">{tr("analyticsPage.month")}</option>
+            <option value="last_month">{tr("analyticsPage.lastMonth")}</option>
+            <option value="this_year">{tr("analyticsPage.year")}</option>
+            <option value="custom">{tr("analyticsPage.custom")}</option>
           </select>
         </label>
-        <Input label="From" onChange={(event) => onChange("from", event.target.value)} type="date" value={filters.from} />
-        <Input label="To" onChange={(event) => onChange("to", event.target.value)} type="date" value={filters.to} />
-        <Input label="Village" onChange={(event) => onChange("village", event.target.value)} value={filters.village} />
-        <Input label="Department" onChange={(event) => onChange("department", event.target.value)} value={filters.department} />
+        <Input label={tr("analyticsPage.from")} onChange={(event) => onChange("from", event.target.value)} type="date" value={filters.from} />
+        <Input label={tr("analyticsPage.to")} onChange={(event) => onChange("to", event.target.value)} type="date" value={filters.to} />
+        <Input label={tr("analyticsPage.village")} onChange={(event) => onChange("village", event.target.value)} value={filters.village} />
+        <Input label={tr("analyticsPage.department")} onChange={(event) => onChange("department", event.target.value)} value={filters.department} />
         <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Comparison</span>
+          <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("analyticsPage.comparison")}</span>
           <select
-            className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+            className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
             onChange={(event) => onChange("comparison", event.target.value)}
             value={filters.comparison}
           >
-            <option value="none">None</option>
-            <option value="previous_period">Previous period</option>
-            <option value="previous_month">Previous month</option>
-            <option value="previous_year">Previous year</option>
+            <option value="none">{tr("analyticsPage.none")}</option>
+            <option value="previous_period">{tr("analyticsPage.previousPeriod")}</option>
+            <option value="previous_month">{tr("analyticsPage.previousMonth")}</option>
+            <option value="previous_year">{tr("analyticsPage.previousYear")}</option>
           </select>
         </label>
         <div className="xl:col-span-6">
-          <Button onClick={onApply} size="lg" type="button">Apply filters</Button>
+          <Button onClick={onApply} size="lg" type="button">{tr("analyticsPage.applyFilters")}</Button>
         </div>
       </CardContent>
     </Card>
@@ -61,7 +62,7 @@ function SimpleBarChart({ title, description, data = [] }) {
 
   return (
     <Card>
-      <CardHeader description={description} eyebrow="Chart" title={title} />
+      <CardHeader description={description} eyebrow={tr("analyticsPage.chart")} title={title} />
       <CardContent className="space-y-4">
         {data.length ? (
           data.map((item) => {
@@ -82,12 +83,15 @@ function SimpleBarChart({ title, description, data = [] }) {
             );
           })
         ) : (
-          <p className="text-sm text-[var(--color-foreground-muted)]">Insufficient data for this chart.</p>
+          <p className="text-sm text-[var(--color-foreground-muted)]">{tr("analyticsPage.insufficientDataChart")}</p>
         )}
       </CardContent>
     </Card>
   );
 }
+
+/** KPI names come from the server in English; show them in the app language. */
+const kpiLabel = (item) => (item.key ? tr(`analyticsPage.kpi.${item.key}`, { defaultValue: item.label }) : item.label);
 
 function SummaryCards({ metrics = [] }) {
   return (
@@ -97,11 +101,11 @@ function SummaryCards({ metrics = [] }) {
           accent="linear-gradient(135deg,#2E7D32,#6bd388)"
           detail={
             item.comparison?.percentageChange === null || item.comparison?.percentageChange === undefined
-              ? item.label
-              : `${item.comparison.percentageChange}% vs previous`
+              ? kpiLabel(item)
+              : tr("analyticsPage.vsPrevious", { percent: item.comparison.percentageChange })
           }
           key={item.key || item.label}
-          label={item.label}
+          label={kpiLabel(item)}
           value={String(item.value)}
         />
       ))}
@@ -158,9 +162,9 @@ export function AnalyticsPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Executive and operational analytics now run from live MongoDB aggregates with role-aware access and shared filters."
-        eyebrow="Analytics"
-        title="Advanced analytics"
+        description={tr("analyticsPage.executiveOperationalAnalyticsNow")}
+        eyebrow={tr("analyticsPage.analytics")}
+        title={tr("analyticsPage.advancedAnalytics")}
       />
 
       <AnalyticsFilterBar
@@ -171,18 +175,18 @@ export function AnalyticsPage() {
 
       <Tabs
         items={[
-          { label: "Executive", value: "executive" },
-          { label: "Patients", value: "patients" },
-          { label: "Appointments", value: "appointments" },
-          { label: "Queue", value: "queue" },
-          { label: "Doctors", value: "doctors" },
-          { label: "Pharmacy", value: "pharmacy" },
-          { label: "Laboratory", value: "laboratory" },
-          { label: "Vaccination", value: "vaccination" },
-          { label: "Village", value: "village" },
-          { label: "Disease", value: "disease" },
-          { label: "Follow-ups", value: "followUps" },
-          { label: "Data Quality", value: "dataQuality" },
+          { get label() { return tr("analyticsPage.executive"); }, value: "executive" },
+          { get label() { return tr("analyticsPage.patients"); }, value: "patients" },
+          { get label() { return tr("analyticsPage.appointments"); }, value: "appointments" },
+          { get label() { return tr("analyticsPage.queue"); }, value: "queue" },
+          { get label() { return tr("analyticsPage.doctors"); }, value: "doctors" },
+          { get label() { return tr("analyticsPage.pharmacy"); }, value: "pharmacy" },
+          { get label() { return tr("analyticsPage.laboratory"); }, value: "laboratory" },
+          { get label() { return tr("analyticsPage.vaccination"); }, value: "vaccination" },
+          { get label() { return tr("analyticsPage.village"); }, value: "village" },
+          { get label() { return tr("analyticsPage.disease"); }, value: "disease" },
+          { get label() { return tr("analyticsPage.followUps"); }, value: "followUps" },
+          { get label() { return tr("analyticsPage.dataQuality"); }, value: "dataQuality" },
         ]}
         onChange={setActiveTab}
         value={activeTab}
@@ -193,16 +197,16 @@ export function AnalyticsPage() {
           <SummaryCards metrics={executiveMetrics} />
           <section className="grid gap-6 xl:grid-cols-2">
             <SimpleBarChart
-              data={Object.entries(data.operations || {}).map(([label, value]) => ({ label, value }))}
-              description="Real-time executive operational counts"
-              title="Operational highlights"
+              data={Object.entries(data.operations || {}).map(([key, value]) => ({ label: kpiLabel({ key, label: key }), value }))}
+              description={tr("analyticsPage.realTimeExecutiveOperational")}
+              title={tr("analyticsPage.operationalHighlights")}
             />
             <Card>
-              <CardHeader eyebrow="Context" title="Executive notes" />
+              <CardHeader eyebrow={tr("analyticsPage.context")} title={tr("analyticsPage.executiveNotes")} />
               <CardContent className="space-y-3 text-sm text-[var(--color-foreground-muted)]">
-                <p>Metrics are aggregated from live appointments, visits, prescriptions, laboratory, and vaccination records.</p>
-                <p>Comparison values are shown only where a previous period is available and meaningful.</p>
-                <Badge tone="info">Last updated {data.lastUpdatedAt ? new Date(data.lastUpdatedAt).toLocaleString("en-IN") : "pending"}</Badge>
+                <p>{tr("analyticsPage.metricsAggregatedFromLive")}</p>
+                <p>{tr("analyticsPage.comparisonValuesShownOnly")}</p>
+                <Badge tone="info">{tr("analyticsPage.lastUpdated")} {data.lastUpdatedAt ? new Date(data.lastUpdatedAt).toLocaleString(currentLocale()) : tr("analyticsPage.pending")}</Badge>
               </CardContent>
             </Card>
           </section>
@@ -211,13 +215,13 @@ export function AnalyticsPage() {
 
       {activeTab === "patients" ? (
         <section className="grid gap-6 xl:grid-cols-2">
-          <SimpleBarChart data={Object.entries(data.distributions?.gender || {}).map(([label, value]) => ({ label, value }))} description="Registrations by gender" title="Gender distribution" />
-          <SimpleBarChart data={Object.entries(data.distributions?.ageGroup || {}).map(([label, value]) => ({ label, value }))} description="Configured age bands" title="Age-group distribution" />
-          <SimpleBarChart data={Object.entries(data.distributions?.village || {}).map(([label, value]) => ({ label, value: typeof value === "string" ? Number(value.replace(/\D/g, "")) : value }))} description="Village-level registrations with small-number protection" title="Village distribution" />
+          <SimpleBarChart data={Object.entries(data.distributions?.gender || {}).map(([label, value]) => ({ label, value }))} description={tr("analyticsPage.registrationsGender")} title={tr("analyticsPage.genderDistribution")} />
+          <SimpleBarChart data={Object.entries(data.distributions?.ageGroup || {}).map(([label, value]) => ({ label, value }))} description={tr("analyticsPage.configuredAgeBands")} title={tr("analyticsPage.ageGroupDistribution")} />
+          <SimpleBarChart data={Object.entries(data.distributions?.village || {}).map(([label, value]) => ({ label, value: typeof value === "string" ? Number(value.replace(/\D/g, "")) : value }))} description={tr("analyticsPage.villageLevelRegistrationsSmall")} title={tr("analyticsPage.villageDistribution")} />
           <Card>
-            <CardHeader eyebrow="Drill-down" title="High-frequency visitors" />
+            <CardHeader eyebrow={tr("analyticsPage.drillDown")} title={tr("analyticsPage.highFrequencyVisitors")} />
             <CardContent>
-              <DataTable columns={[{ key: "patientId", label: "Patient ID" }, { key: "count", label: "Visits" }]} rows={data.drilldowns?.highFrequencyVisitors || []} />
+              <DataTable columns={[{ key: "patientId", get label() { return tr("analyticsPage.patientId"); } }, { key: "count", get label() { return tr("analyticsPage.visits"); } }]} rows={data.drilldowns?.highFrequencyVisitors || []} />
             </CardContent>
           </Card>
         </section>
@@ -225,37 +229,37 @@ export function AnalyticsPage() {
 
       {activeTab === "appointments" ? (
         <section className="grid gap-6 xl:grid-cols-2">
-          <SimpleBarChart data={(data.trends?.byDay || []).map((item) => ({ label: item.date, value: item.count }))} description="Appointments across the selected period" title="Appointments by day" />
-          <SimpleBarChart data={toEntries(data.distributions?.byDepartment)} description="Operational volume by department" title="By department" />
-          <SimpleBarChart data={toEntries(data.distributions?.byDoctor)} description="Assigned appointments by doctor" title="By doctor" />
-          <SimpleBarChart data={toEntries(data.distributions?.byStatus)} description="Lifecycle status split" title="Status distribution" />
+          <SimpleBarChart data={(data.trends?.byDay || []).map((item) => ({ label: item.date, value: item.count }))} description={tr("analyticsPage.appointmentsAcrossSelectedPeriod")} title={tr("analyticsPage.appointmentsDay")} />
+          <SimpleBarChart data={toEntries(data.distributions?.byDepartment)} description={tr("analyticsPage.operationalVolumeDepartment")} title={tr("analyticsPage.department2")} />
+          <SimpleBarChart data={toEntries(data.distributions?.byDoctor)} description={tr("analyticsPage.assignedAppointmentsDoctor")} title={tr("analyticsPage.doctor")} />
+          <SimpleBarChart data={toEntries(data.distributions?.byStatus)} description={tr("analyticsPage.lifecycleStatusSplit")} title={tr("analyticsPage.statusDistribution")} />
         </section>
       ) : null}
 
       {activeTab === "queue" ? (
         <section className="grid gap-6 xl:grid-cols-2">
           <Card>
-            <CardHeader eyebrow="Metrics" title="Queue timing summary" />
+            <CardHeader eyebrow={tr("analyticsPage.metrics")} title={tr("analyticsPage.queueTimingSummary")} />
             <CardContent className="grid gap-4 md:grid-cols-2">
               {Object.entries(data.totals || {}).map(([label, value]) => (
-                <div key={label} className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
-                  <p className="text-sm text-[var(--color-foreground-muted)]">{label}</p>
+                <div key={label} className="rounded-xl border border-[var(--color-border)] p-4">
+                  <p className="text-sm text-[var(--color-foreground-muted)]">{kpiLabel({ key: label, label })}</p>
                   <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{String(value)}</p>
                 </div>
               ))}
             </CardContent>
           </Card>
-          <SimpleBarChart data={toEntries(data.trends?.byHour)} description="Patients served by queue hour bucket" title="Queue length by hour" />
+          <SimpleBarChart data={toEntries(data.trends?.byHour)} description={tr("analyticsPage.patientsServedQueueHour")} title={tr("analyticsPage.queueLengthHour")} />
         </section>
       ) : null}
 
       {["doctors", "pharmacy", "laboratory", "vaccination", "followUps"].includes(activeTab) ? (
         <section className="grid gap-6 xl:grid-cols-2">
           <Card>
-            <CardHeader eyebrow="Metrics" title="Operational summary" />
+            <CardHeader eyebrow={tr("analyticsPage.metrics")} title={tr("analyticsPage.operationalSummary")} />
             <CardContent className="grid gap-4 md:grid-cols-2">
               {Object.entries(data.totals || {}).map(([label, value]) => (
-                <div key={label} className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
+                <div key={label} className="rounded-xl border border-[var(--color-border)] p-4">
                   <p className="text-sm text-[var(--color-foreground-muted)]">{label}</p>
                   <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{String(value)}</p>
                 </div>
@@ -270,22 +274,22 @@ export function AnalyticsPage() {
                 data.distributions?.byVillage ||
                 {},
             )}
-            description="Top operational breakdown for the selected module"
-            title="Primary distribution"
+            description={tr("analyticsPage.topOperationalBreakdownSelected")}
+            title={tr("analyticsPage.primaryDistribution")}
           />
         </section>
       ) : null}
 
       {activeTab === "village" ? (
         <Card>
-          <CardHeader eyebrow="Village Health" title="Village comparison table" />
+          <CardHeader eyebrow={tr("analyticsPage.villageHealth")} title={tr("analyticsPage.villageComparisonTable")} />
           <CardContent>
             <DataTable
               columns={[
-                { key: "village", label: "Village" },
-                { key: "registeredPatients", label: "Registered" },
-                { key: "visits", label: "Visits" },
-                { key: "vaccinations", label: "Vaccinations" },
+                { key: "village", get label() { return tr("analyticsPage.village"); } },
+                { key: "registeredPatients", get label() { return tr("analyticsPage.registered"); } },
+                { key: "visits", get label() { return tr("analyticsPage.visits"); } },
+                { key: "vaccinations", get label() { return tr("analyticsPage.vaccinations"); } },
               ]}
               rows={data.summary || []}
             />
@@ -295,19 +299,19 @@ export function AnalyticsPage() {
 
       {activeTab === "disease" ? (
         <section className="grid gap-6 xl:grid-cols-2">
-          <SimpleBarChart data={(data.trends?.recordedDiagnosisTrend || []).map((item) => ({ label: item.date, value: item.count }))} description="Recorded diagnosis counts over time" title="Recorded diagnosis trend" />
-          <SimpleBarChart data={(data.trends?.byDiagnosis || []).map((item) => ({ label: item.diagnosis, value: typeof item.count === "string" ? Number(item.count.replace(/\D/g, "")) : item.count }))} description="Most recorded diagnoses with suppression" title="Top diagnosis categories" />
+          <SimpleBarChart data={(data.trends?.recordedDiagnosisTrend || []).map((item) => ({ label: item.date, value: item.count }))} description={tr("analyticsPage.recordedDiagnosisCountsOver")} title={tr("analyticsPage.recordedDiagnosisTrend")} />
+          <SimpleBarChart data={(data.trends?.byDiagnosis || []).map((item) => ({ label: item.diagnosis, value: typeof item.count === "string" ? Number(item.count.replace(/\D/g, "")) : item.count }))} description={tr("analyticsPage.mostRecordedDiagnosesSuppression")} title={tr("analyticsPage.topDiagnosisCategories")} />
         </section>
       ) : null}
 
       {activeTab === "dataQuality" ? (
         <Card>
-          <CardHeader eyebrow="Data Quality" title="Quality indicators" />
+          <CardHeader eyebrow={tr("analyticsPage.dataQuality")} title={tr("analyticsPage.qualityIndicators")} />
           <CardContent>
             <DataTable
               columns={[
-                { key: "label", label: "Indicator" },
-                { key: "value", label: "Count" },
+                { key: "label", get label() { return tr("analyticsPage.indicator"); } },
+                { key: "value", get label() { return tr("analyticsPage.count"); } },
               ]}
               rows={Object.entries(data.indicators || {}).map(([label, value]) => ({ label, value }))}
             />
@@ -316,13 +320,13 @@ export function AnalyticsPage() {
       ) : null}
 
       <Card>
-        <CardHeader eyebrow="Next Actions" title="Report and export workflows" />
+        <CardHeader eyebrow={tr("analyticsPage.nextActions")} title={tr("analyticsPage.reportExportWorkflows")} />
         <CardContent className="flex flex-wrap gap-3">
           <Link to="/reports">
-            <Button size="lg" type="button">Open reports workspace</Button>
+            <Button size="lg" type="button">{tr("analyticsPage.openReportsWorkspace")}</Button>
           </Link>
           <Link to="/patients">
-            <Button size="lg" type="button" variant="secondary">Open patient list</Button>
+            <Button size="lg" type="button" variant="secondary">{tr("analyticsPage.openPatientList")}</Button>
           </Link>
         </CardContent>
       </Card>

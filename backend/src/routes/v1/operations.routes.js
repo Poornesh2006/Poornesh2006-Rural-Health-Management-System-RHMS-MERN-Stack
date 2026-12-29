@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 import {
   createAlert,
   createDocumentVerification,
@@ -22,7 +22,7 @@ import {
 export const operationsRouter = Router();
 
 operationsRouter.get("/verify/:publicToken", verifyDocument);
-operationsRouter.use(requireAuth);
+operationsRouter.use(requireAuth, requireStaff);
 operationsRouter.get("/households", listHouseholds);
 operationsRouter.post("/households", createHousehold);
 operationsRouter.get("/households/:householdId", getHouseholdById);

@@ -4,7 +4,7 @@ const deliverySchema = new mongoose.Schema(
   {
     channel: {
       type: String,
-      enum: ["in_app", "email", "sms", "push"],
+      enum: ["in_app", "email", "sms", "push", "whatsapp"],
       required: true,
     },
     status: {
@@ -41,7 +41,7 @@ const notificationSchema = new mongoose.Schema(
       default: "normal",
       index: true,
     },
-    channels: [{ type: String, enum: ["in_app", "email", "sms", "push"] }],
+    channels: [{ type: String, enum: ["in_app", "email", "sms", "push", "whatsapp"] }],
     status: {
       type: String,
       enum: ["queued", "sent", "delivered", "read", "failed", "cancelled"],

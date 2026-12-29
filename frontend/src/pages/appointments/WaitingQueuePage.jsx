@@ -6,17 +6,18 @@ import { Badge } from "../../components/ui/Badge";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { tr } from "../../i18n";
 
 function QueueColumn({ title, items }) {
   return (
     <Card>
-      <CardHeader eyebrow="Waiting Hall" title={title} />
+      <CardHeader eyebrow={tr("queueStaff.waitingHall")} title={title} />
       <CardContent className="space-y-3">
         {items.length ? (
           items.map((item) => (
             <div
               key={item._id}
-              className="rounded-[1.5rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-4"
+              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-4"
             >
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -25,7 +26,7 @@ function QueueColumn({ title, items }) {
                   </p>
                   <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{item.displayToken}</p>
                   <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">
-                    Room: {item.consultationRoom || item.department}
+                    {tr("queueStaff.room")}: {item.consultationRoom || item.department}
                   </p>
                 </div>
                 <Badge tone={item.status === "called" ? "info" : item.status === "in_consultation" ? "warning" : "neutral"}>
@@ -35,7 +36,7 @@ function QueueColumn({ title, items }) {
             </div>
           ))
         ) : (
-          <p className="text-sm text-[var(--color-foreground-muted)]">No tokens to display right now.</p>
+          <p className="text-sm text-[var(--color-foreground-muted)]">{tr("queueStaff.noTokensDisplayRight")}</p>
         )}
       </CardContent>
     </Card>
@@ -91,34 +92,34 @@ export function WaitingQueuePage({ publicMode = false }) {
   return (
     <div className={wrapperClassName}>
       {publicMode ? (
-        <section className="mx-auto mb-8 max-w-7xl rounded-[2rem] border border-white/10 bg-white/5 p-6 backdrop-blur">
-          <p className="text-sm uppercase tracking-[0.32em] text-emerald-200/80">Rural Health Management System</p>
+        <section className="mx-auto mb-8 max-w-7xl rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur">
+          <p className="text-sm uppercase tracking-[0.32em] text-emerald-200/80">{tr("queueStaff.ruralHealthManagementSystem")}</p>
           <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <h1 className="text-4xl font-semibold tracking-tight">Live Token Display</h1>
+              <h1 className="text-4xl font-semibold tracking-tight">{tr("queueStaff.liveTokenDisplay")}</h1>
               <p className="mt-2 text-base text-emerald-50/80">
-                Please wait for your token to be called and proceed to the assigned consultation room.
+                {tr("queueStaff.pleaseWaitTokenCalled")}
               </p>
             </div>
-            <div className="rounded-[1.5rem] border border-white/10 bg-black/10 px-4 py-3 text-sm text-emerald-50/80">
-              Auto-refresh enabled through live queue updates
+            <div className="rounded-xl border border-white/10 bg-black/10 px-4 py-3 text-sm text-emerald-50/80">
+              {tr("queueStaff.autoRefreshEnabledThrough")}
             </div>
           </div>
         </section>
       ) : (
         <PageHeader
           breadcrumbs={getBreadcrumbs(location.pathname)}
-          description="Privacy-safe waiting hall display backed by the live queue feed."
-          eyebrow="Public Display"
-          title="Waiting hall display"
+          description={tr("queueStaff.privacySafeWaitingHall")}
+          eyebrow={tr("queueStaff.publicDisplay")}
+          title={tr("queueStaff.waitingHallDisplay")}
         />
       )}
 
       <section className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-2">
-        <QueueColumn items={grouped.current} title="Currently Consulting" />
-        <QueueColumn items={grouped.called} title="Called Next" />
-        <QueueColumn items={grouped.waiting} title="Waiting" />
-        <QueueColumn items={grouped.completed} title="Recently Completed" />
+        <QueueColumn items={grouped.current} title={tr("queueStaff.currentlyConsulting")} />
+        <QueueColumn items={grouped.called} title={tr("queueStaff.calledNext")} />
+        <QueueColumn items={grouped.waiting} title={tr("queueStaff.waiting")} />
+        <QueueColumn items={grouped.completed} title={tr("queueStaff.recentlyCompleted")} />
       </section>
     </div>
   );

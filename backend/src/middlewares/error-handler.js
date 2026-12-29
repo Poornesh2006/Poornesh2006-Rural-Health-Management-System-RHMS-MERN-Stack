@@ -26,18 +26,22 @@ export function errorHandler(error, request, response, _next) {
     });
   }
 
-  logger.error({
-    requestId: request.id,
-    message: error.message,
-    stack: error.stack,
-    statusCode: error.statusCode || 500,
-  }, "Unhandled application error");
-
   const statusCode = error.statusCode || 500;
+
+  // 4xx are expected outcomes (wrong password, no permission): log briefly as warnings.
+  // Only real server faults (5xx) are errors with a stack trace.
+  if (statusCode < 500) {
+    logger.warn({ requestId: request.id, statusCode, message: error.message }, "Request rejected");
+  } else {
+    logger.error({ requestId: request.id, message: error.message, stack: error.stack, statusCode }, "Unhandled application error");
+  }
+
   return response.status(statusCode).json({
     success: false,
     message: statusCode >= 500 && process.env.NODE_ENV === "production"
       ? "Internal server error"
       : error.message || "Internal server error",
+    // Optional per-field messages, e.g. [{ field: "endDate", message: "..." }].
+    ...(statusCode < 500 && Array.isArray(error.errors) ? { errors: error.errors } : {}),
   });
 }

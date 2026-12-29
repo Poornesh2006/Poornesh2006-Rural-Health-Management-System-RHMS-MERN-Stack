@@ -1,20 +1,21 @@
 import { cn } from "../../lib/cn";
 
+/** Small status label. Always pair colour with readable text (never colour alone). */
 const toneClasses = {
-  neutral: "bg-[var(--color-surface-active)] text-[var(--color-sidebar-active-text,var(--color-brand))] ring-1 ring-[var(--color-border)]",
-  brand: "bg-[var(--color-primary-soft)] text-[var(--color-primary)] ring-1 ring-[color:var(--color-primary-soft)]",
-  success: "bg-[var(--color-success-bg)] text-[var(--color-success)] ring-1 ring-[color:var(--color-success-bg)]",
-  warning: "bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-1 ring-[color:var(--color-warning-bg)]",
-  danger: "bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-1 ring-[color:var(--color-danger-bg)]",
-  info: "bg-[var(--color-info-bg)] text-[var(--color-info)] ring-1 ring-[color:var(--color-info-bg)]",
+  neutral: "bg-surface-muted text-fg-secondary ring-line",
+  brand: "bg-primary-soft text-primary ring-transparent",
+  success: "bg-success-soft text-success ring-transparent",
+  warning: "bg-warning-soft text-warning ring-transparent",
+  danger: "bg-danger-soft text-danger ring-transparent",
+  info: "bg-info-soft text-info ring-transparent",
 };
 
 export function Badge({ children, className, tone = "neutral" }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]",
-        toneClasses[tone],
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
+        toneClasses[tone] || toneClasses.neutral,
         className,
       )}
     >

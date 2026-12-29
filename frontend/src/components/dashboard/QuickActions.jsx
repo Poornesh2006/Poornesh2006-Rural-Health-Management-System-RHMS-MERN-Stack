@@ -1,35 +1,36 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { quickActionLinks } from "../../config/navigation";
-import { Button } from "../ui/Button";
+import { FiArrowRight } from "react-icons/fi";
+import { getQuickActions } from "../../config/navigation";
+import { useAuth } from "../../context/AuthContext";
 import { Card, CardContent, CardHeader } from "../ui/Card";
+import { tr } from "../../i18n";
 
+/** The 4 shortcuts that matter most for the signed-in role. */
 export function QuickActions() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const actions = getQuickActions(user?.role);
+
+  if (!actions.length) return null;
 
   return (
-    <Card className="overflow-hidden section-hero text-white">
-      <CardHeader
-        description="Reusable CTA cluster for registration, queue, consultation, and escalation actions."
-        eyebrow="Quick Actions"
-        title="Front-desk shortcuts for peak-hour speed"
-      />
-
-      <CardContent className="grid gap-3 sm:grid-cols-2">
-        {quickActionLinks.map((action) => {
+    <Card>
+      <CardHeader title={tr("staffDash.quickActions")} />
+      <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {actions.map((action) => {
           const Icon = action.icon;
-
           return (
-            <Link key={action.to} to={action.to}>
-              <Button
-                className="w-full justify-start border border-white/20 bg-white/10 text-left text-white hover:bg-white/16"
-                size="lg"
-                type="button"
-                variant="ghost"
-              >
+            <Link
+              key={action.to}
+              className="group flex items-center gap-3 rounded-lg border border-line px-3 py-3 text-sm font-medium text-fg transition-colors hover:border-primary hover:bg-primary-soft"
+              to={action.to}
+            >
+              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
                 <Icon size={18} />
-                {t(action.labelKey)}
-              </Button>
+              </span>
+              <span className="flex-1">{t(action.labelKey)}</span>
+              <FiArrowRight aria-hidden="true" className="text-fg-muted group-hover:text-primary" size={16} />
             </Link>
           );
         })}

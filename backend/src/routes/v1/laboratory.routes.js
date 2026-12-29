@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 import {
   acknowledgeLabRequest,
   collectLabSample,
@@ -20,7 +20,7 @@ import {
 
 export const laboratoryRouter = Router();
 
-laboratoryRouter.use(requireAuth);
+laboratoryRouter.use(requireAuth, requireStaff);
 laboratoryRouter.get("/tests", listLabTests);
 laboratoryRouter.post("/tests", createLabTest);
 laboratoryRouter.patch("/tests/:testId", updateLabTest);

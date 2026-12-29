@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { createRequestId } from "../utils/request-context.js";
 import { User } from "../models/user.model.js";
+import { Patient } from "../models/patient.model.js";
 import { userRepository } from "../repositories/user.repository.js";
 import { env } from "../config/env.js";
 import {
@@ -52,10 +53,44 @@ function buildRefreshToken(user) {
   );
 }
 
+/** Last 10 digits of an Indian mobile number, or "" if it doesn't look like one. */
+export function normalizePhone(value = "") {
+  const digits = String(value).replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : "";
+}
+
+/**
+ * Finds the account for a login identifier:
+ *  - contains "@"         → staff or patient email
+ *  - looks like a phone   → patient account with that mobile number
+ *  - anything else        → Patient ID (e.g. RPHC-PAT-2026-000184)
+ */
+async function findUserForLogin(identifier) {
+  const value = identifier.trim();
+
+  if (value.includes("@")) {
+    return userRepository.findByEmail(value);
+  }
+
+  const phone = normalizePhone(value);
+  if (phone && /^[+\d\s-]+$/.test(value)) {
+    const matches = await User.find({ role: "patient", phone }).limit(2);
+    if (matches.length > 1) {
+      const error = new Error("More than one patient uses this phone number. Please sign in with your Patient ID.");
+      error.statusCode = 409;
+      throw error;
+    }
+    return matches[0] || null;
+  }
+
+  const patient = await Patient.findOne({ patientId: value.toUpperCase(), deletedAt: null }).select("_id").lean();
+  return patient ? User.findOne({ role: "patient", patientRef: patient._id }) : null;
+}
+
 export const authService = {
   async login(payload, context = {}) {
     const parsedPayload = loginSchema.parse(payload);
-    const user = await userRepository.findByEmail(parsedPayload.email);
+    const user = await findUserForLogin(parsedPayload.email);
 
     if (!user || !user.isActive) {
       const error = new Error("Invalid credentials");
@@ -77,9 +112,15 @@ export const authService = {
     const refreshToken = buildRefreshToken(user);
     const decodedRefresh = jwt.verify(refreshToken, env.jwtRefreshSecret);
 
-    user.refreshTokens = Array.isArray(user.refreshTokens) ? user.refreshTokens : [];
+    // Drop expired refresh tokens and their sessions so these lists don't grow forever.
+    const now = new Date();
+    user.refreshTokens = (Array.isArray(user.refreshTokens) ? user.refreshTokens : []).filter((entry) => entry.expiresAt > now);
+    const liveTokenIds = new Set(user.refreshTokens.map((entry) => entry.token));
+    user.activeSessions = (Array.isArray(user.activeSessions) ? user.activeSessions : []).filter(
+      (session) => !session.revokedAt && liveTokenIds.has(session.refreshTokenId),
+    );
     user.loginHistory = Array.isArray(user.loginHistory) ? user.loginHistory : [];
-    user.activeSessions = Array.isArray(user.activeSessions) ? user.activeSessions : [];
+    user.lastLoginAt = now;
     user.refreshTokens.push({
       token: decodedRefresh.tokenId,
       sessionId,
@@ -121,15 +162,18 @@ export const authService = {
 
     const user = await userRepository.findById(decoded.sub);
 
-    if (!user) {
-      const error = new Error("User not found");
-      error.statusCode = 404;
+    if (!user || !user.isActive) {
+      const error = new Error("Account is not active");
+      error.statusCode = 401;
       throw error;
     }
 
     const tokenExists = user.refreshTokens.some((tokenEntry) => tokenEntry.token === decoded.tokenId);
+    const sessionRevoked = (user.activeSessions || []).some(
+      (session) => session.sessionId === decoded.sessionId && session.revokedAt,
+    );
 
-    if (!tokenExists) {
+    if (!tokenExists || sessionRevoked) {
       const error = new Error("Refresh token is no longer valid");
       error.statusCode = 401;
       throw error;
@@ -146,6 +190,8 @@ export const authService = {
     );
     await user.save();
 
+    // Keep the same session id in the new access token so revocation still works.
+    user.__sessionId = decoded.sessionId || "";
     return {
       accessToken: buildAccessToken(user),
       user: sanitizeUser(user),
@@ -154,7 +200,13 @@ export const authService = {
 
   async logout(payload) {
     const parsedPayload = refreshSchema.parse(payload);
-    const decoded = jwt.verify(parsedPayload.refreshToken, env.jwtRefreshSecret);
+    let decoded;
+    try {
+      decoded = jwt.verify(parsedPayload.refreshToken, env.jwtRefreshSecret);
+    } catch {
+      // An expired or invalid token is already unusable — signing out still succeeds.
+      return { success: true };
+    }
     const user = await userRepository.findById(decoded.sub);
 
     if (user) {
@@ -236,7 +288,14 @@ export const authService = {
       throw error;
     }
 
+    if (parsedPayload.currentPassword === parsedPayload.newPassword) {
+      const error = new Error("New password must be different from the current one");
+      error.statusCode = 400;
+      throw error;
+    }
+
     user.passwordHash = await bcrypt.hash(parsedPayload.newPassword, 12);
+    user.mustChangePassword = false;
     await user.save();
 
     return { success: true };

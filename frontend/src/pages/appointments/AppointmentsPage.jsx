@@ -1,364 +1,282 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
+import { FiCalendar, FiPlus, FiSearch, FiX } from "react-icons/fi";
 import { api } from "../../services/api";
-import { Button } from "../../components/ui/Button";
-import { DataTable } from "../../components/ui/DataTable";
+import { BookAppointmentDialog } from "../../components/appointments/BookAppointmentDialog";
 import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
-import { FilterBar } from "../../components/ui/FilterBar";
-import { Input } from "../../components/ui/Input";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { DataTable } from "../../components/ui/DataTable";
+import { Input, Select } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { SearchBar } from "../../components/ui/SearchBar";
+import { Pagination } from "../../components/ui/Pagination";
 import { StatCard } from "../../components/ui/StatCard";
-import { useConnectivity } from "../../context/ConnectivityContext";
+import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { offlineDb } from "../../services/offline-db";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { todayIso } from "../../utils/care-plan";
+import { clock, shortDay } from "../../utils/time-slots";
 
-function getTodayDate() {
-  return new Date().toISOString().split("T")[0];
-}
+const PAGE_SIZE = 15;
+const STATUSES = ["scheduled", "confirmed", "checked_in", "waiting", "called", "in_consultation", "completed", "cancelled", "missed", "rescheduled"];
+const CANCELLABLE = ["scheduled", "confirmed", "checked_in", "waiting"];
+const EMPTY_FILTERS = { search: "", from: "", to: "", doctorId: "", status: "" };
 
-function AppointmentForm({ doctors, onCreated }) {
-  const { isOnline, queueMutation } = useConnectivity();
-  const [patientSearch, setPatientSearch] = useState("");
-  const [patients, setPatients] = useState([]);
-  const [slots, setSlots] = useState([]);
-  const [selectedPatientId, setSelectedPatientId] = useState("");
-  const [form, setForm] = useState({
-    doctorId: "",
-    department: "General OP",
-    appointmentDate: getTodayDate(),
-    startTime: "",
-    endTime: "",
-    appointmentType: "general_consultation",
-    bookingSource: "reception",
-    reason: "",
-    symptomsSummary: "",
-    priority: "normal",
-  });
-  const [errorMessage, setErrorMessage] = useState("");
-  const [saving, setSaving] = useState(false);
+const statusTone = (status) =>
+  status === "completed" ? "success" : ["cancelled", "missed"].includes(status) ? "danger" : status === "scheduled" ? "neutral" : "info";
 
-  useEffect(() => {
-    async function searchPatients() {
-      try {
-        const response = await api.get("/patients", { params: { search: patientSearch } });
-        setPatients(response.data.data.items);
-      } catch {
-        setPatients([]);
-      }
-    }
-
-    searchPatients();
-  }, [patientSearch]);
-
-  useEffect(() => {
-    async function loadSlots() {
-      if (!form.doctorId || !form.appointmentDate) {
-        setSlots([]);
-        return;
-      }
-
-      try {
-        const response = await api.get("/doctor-schedules/slots", {
-          params: {
-            doctorId: form.doctorId,
-            date: form.appointmentDate,
-          },
-        });
-        setSlots(response.data.data);
-      } catch {
-        setSlots([]);
-      }
-    }
-
-    loadSlots();
-  }, [form.appointmentDate, form.doctorId]);
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setSaving(true);
-    setErrorMessage("");
-
-    const payload = {
-      patientId: selectedPatientId,
-      doctorId: form.doctorId,
-      doctorName: doctors.find((doctor) => doctor._id === form.doctorId)?.fullName || "",
-      department: form.department,
-      appointmentDate: form.appointmentDate,
-      startTime: form.startTime,
-      endTime: form.endTime,
-      appointmentType: form.appointmentType,
-      bookingSource: form.bookingSource,
-      reason: form.reason,
-      symptomsSummary: form.symptomsSummary,
-      priority: form.priority,
-    };
-
-    try {
-      if (!isOnline) {
-        await queueMutation({ method: "post", url: "/appointments", body: payload });
-        setErrorMessage("Appointment saved offline and queued for sync.");
-        return;
-      }
-
-      await api.post("/appointments", payload);
-
-      await onCreated();
-      setSelectedPatientId("");
-      setPatientSearch("");
-      setForm((current) => ({ ...current, reason: "", symptomsSummary: "", startTime: "", endTime: "" }));
-    } catch (error) {
-      setErrorMessage(error.response?.data?.message || "Unable to book appointment");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader
-        description="Book a patient appointment, confirm doctor slot availability, and create the operational record."
-        eyebrow="Appointment Booking"
-        title="Book a new appointment"
-      />
-      <CardContent>
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Search patient</label>
-              <input
-                className="glass-panel w-full rounded-[1.25rem] border border-[var(--color-border)] px-4 py-3 text-sm"
-                onChange={(event) => setPatientSearch(event.target.value)}
-                placeholder="Search by patient ID or name"
-                value={patientSearch}
-              />
-              <div className="mt-2 max-h-40 space-y-2 overflow-auto">
-                {patients.map((patient) => (
-                  <button
-                    className={`block w-full rounded-2xl border px-3 py-2 text-left text-sm ${
-                      selectedPatientId === patient.patientId
-                        ? "border-[var(--color-brand)] bg-[var(--color-surface-elevated)]"
-                        : "border-[var(--color-border)]"
-                    }`}
-                    key={patient.patientId}
-                    onClick={() => setSelectedPatientId(patient.patientId)}
-                    type="button"
-                  >
-                    {patient.fullName} ({patient.patientId})
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Doctor</span>
-              <select
-                className="glass-panel w-full rounded-[1.25rem] border border-[var(--color-border)] px-4 py-3 text-sm"
-                onChange={(event) => setForm((current) => ({ ...current, doctorId: event.target.value }))}
-                value={form.doctorId}
-              >
-                <option value="">Select doctor</option>
-                {doctors.map((doctor) => (
-                  <option key={doctor._id} value={doctor._id}>{doctor.fullName}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Appointment date</span>
-              <input
-                className="glass-panel w-full rounded-[1.25rem] border border-[var(--color-border)] px-4 py-3 text-sm"
-                onChange={(event) => setForm((current) => ({ ...current, appointmentDate: event.target.value }))}
-                type="date"
-                value={form.appointmentDate}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Available slot</span>
-              <select
-                className="glass-panel w-full rounded-[1.25rem] border border-[var(--color-border)] px-4 py-3 text-sm"
-                onChange={(event) => {
-                  const [startTime, endTime] = event.target.value.split("|");
-                  setForm((current) => ({ ...current, startTime, endTime }));
-                }}
-                value={form.startTime && form.endTime ? `${form.startTime}|${form.endTime}` : ""}
-              >
-                <option value="">Select slot</option>
-                {slots.map((slot) => (
-                  <option key={`${slot.startTime}-${slot.endTime}`} value={`${slot.startTime}|${slot.endTime}`}>
-                    {slot.startTime} - {slot.endTime}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Priority</span>
-              <select
-                className="glass-panel w-full rounded-[1.25rem] border border-[var(--color-border)] px-4 py-3 text-sm"
-                onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value }))}
-                value={form.priority}
-              >
-                <option value="normal">Normal</option>
-                <option value="senior_citizen">Senior citizen</option>
-                <option value="pregnant">Pregnant</option>
-                <option value="child">Child</option>
-                <option value="disability">Disability</option>
-                <option value="emergency">Emergency</option>
-              </select>
-            </label>
-            <label className="block md:col-span-2">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Reason</span>
-              <input
-                className="glass-panel w-full rounded-[1.25rem] border border-[var(--color-border)] px-4 py-3 text-sm"
-                onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))}
-                value={form.reason}
-              />
-            </label>
-          </div>
-          {errorMessage ? <p className="text-sm text-[var(--color-danger)]">{errorMessage}</p> : null}
-          <Button size="lg" type="submit">{saving ? "Booking..." : "Create appointment"}</Button>
-        </form>
-      </CardContent>
-    </Card>
-  );
-}
-
+/**
+ * Staff appointment list: filter by date range, doctor and status, search by
+ * patient, book with the slot picker, and confirm / check in / cancel.
+ * The last loaded page is cached for offline viewing.
+ */
 export function AppointmentsPage() {
+  const { t } = useTranslation();
+  const statusLabel = (value) => t(`myAppointments.status.${value}`, { defaultValue: String(value || "").replaceAll("_", " ") });
+  const priorityLabel = (value) => t(`booking.priorities.${value}`, { defaultValue: String(value || "").replaceAll("_", " ") });
   const location = useLocation();
-  const [appointments, setAppointments] = useState([]);
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [filters, setFilters] = useState({ ...EMPTY_FILTERS, from: todayIso() });
+  const [search, setSearch] = useState(""); // debounced copy of filters.search
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState({ items: [], total: 0 });
+  const [loading, setLoading] = useState(true);
+  const [offline, setOffline] = useState(false);
   const [doctors, setDoctors] = useState([]);
-  const [search, setSearch] = useState("");
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [busyId, setBusyId] = useState("");
 
-  async function loadAppointments() {
+  // Wait for typing to pause before searching.
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(filters.search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
+  // Any filter change goes back to page 1.
+  useEffect(() => setPage(1), [search, filters.from, filters.to, filters.doctorId, filters.status]);
+
+  const loadAppointments = useCallback(async () => {
+    setLoading(true);
     try {
-      const response = await api.get("/appointments", { params: { search } });
-      setAppointments(response.data.data.items);
-      await offlineDb.set("cachedQueue", "appointments", response.data.data.items);
+      const response = await api.get("/appointments", {
+        params: {
+          page,
+          limit: PAGE_SIZE,
+          search: search || undefined,
+          from: filters.from || undefined,
+          to: filters.to || undefined,
+          doctorId: filters.doctorId || undefined,
+          status: filters.status || undefined,
+          sortBy: "appointmentDate",
+          sortOrder: "asc",
+        },
+      });
+      const { items, pagination } = response.data.data;
+      setData({ items, total: pagination.total });
+      setOffline(false);
+      await offlineDb.set("cachedQueue", "appointments", items);
     } catch {
-      setAppointments((await offlineDb.get("cachedQueue", "appointments")) || []);
+      // Offline (or server down): show the last list we saw.
+      const cached = (await offlineDb.get("cachedQueue", "appointments")) || [];
+      setData({ items: cached, total: 0 });
+      setOffline(true);
+    } finally {
+      setLoading(false);
     }
-  }
+  }, [page, search, filters.from, filters.to, filters.doctorId, filters.status]);
 
   useEffect(() => {
     loadAppointments();
-  }, [search]);
+  }, [loadAppointments]);
 
   useEffect(() => {
-    async function loadDoctors() {
-      try {
-        const response = await api.get("/users", { params: { role: "doctor" } });
-        setDoctors(response.data.data.items);
-      } catch {
-        setDoctors([]);
-      }
-    }
-
-    loadDoctors();
+    api
+      .get("/doctor-schedules/doctors")
+      .then((response) => setDoctors(response.data.data))
+      .catch(() => setDoctors([]));
   }, []);
 
-  const stats = useMemo(() => {
-    const waiting = appointments.filter((item) => ["waiting", "checked_in", "called"].includes(item.status)).length;
-    const completed = appointments.filter((item) => item.status === "completed").length;
-    const emergency = appointments.filter((item) => item.priority === "emergency").length;
+  const setFilter = (key) => (event) => setFilters((current) => ({ ...current, [key]: event.target.value }));
+  const hasFilters = Object.entries(filters).some(([key, value]) => value && !(key === "from" && value === todayIso()));
 
+  async function runAction(row, action) {
+    if (action === "cancel") {
+      const ok = await confirm({
+        title: t("appointmentsStaff.cancelTitle"),
+        message: t("appointmentsStaff.cancelMessage", { patient: row.patientName || row.patientId, doctor: row.doctorName || t("appointmentsStaff.theDoctor"), day: shortDay(row.appointmentDate.slice(0, 10)), time: clock(row.startTime) }),
+        confirmLabel: t("appointmentsStaff.cancelConfirm"),
+        cancelLabel: t("appointmentsStaff.keep"),
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
+    setBusyId(row._id);
+    try {
+      const path = { confirm: "confirm", checkIn: "check-in", cancel: "cancel" }[action];
+      await api.post(`/appointments/${row._id}/${path}`, action === "cancel" ? { reason: "Cancelled at the front desk" /* stored for staff, not translated */ } : {});
+      toast.success(
+        { confirm: t("appointmentsStaff.confirmed"), checkIn: t("appointmentsStaff.checkedIn", { name: row.patientName || t("booking.patient") }), cancel: t("appointmentsStaff.cancelled") }[action],
+      );
+      await loadAppointments();
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  const stats = useMemo(() => {
+    const items = data.items;
+    const count = (test) => String(items.filter(test).length);
     return [
-      { label: "Appointments", value: String(appointments.length), detail: "Current working set", accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
-      { label: "Waiting", value: String(waiting), detail: "Checked in or queued", accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
-      { label: "Completed", value: String(completed), detail: "Consultations closed", accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
-      { label: "Emergency", value: String(emergency), detail: "Priority escalation", accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
+      { label: t("appointmentsStaff.onPage"), value: String(items.length), detail: t("appointmentsStaff.matching", { count: data.total }), accent: "#2E7D32" },
+      { label: t("myAppointments.status.waiting"), value: count((item) => ["waiting", "checked_in", "called"].includes(item.status)), detail: t("appointmentsStaff.waitingHint"), accent: "#00879a" },
+      { label: t("myAppointments.status.completed"), value: count((item) => item.status === "completed"), detail: t("appointmentsStaff.completedHint"), accent: "#d89812" },
+      { label: t("booking.priorities.emergency"), value: count((item) => item.priority === "emergency"), detail: t("appointmentsStaff.emergencyHint"), accent: "#c83f3f" },
     ];
-  }, [appointments]);
+  }, [data, t]);
 
   const columns = [
-    { key: "appointmentNumber", label: "Appointment" },
-    { key: "patientId", label: "Patient ID" },
-    { key: "doctorName", label: "Doctor" },
-    { key: "department", label: "Department" },
     {
-      key: "status",
-      label: "Status",
-      render: (value) => <Badge tone={value === "completed" ? "success" : value === "cancelled" || value === "missed" ? "danger" : "info"}>{value}</Badge>,
+      key: "appointmentDate",
+      label: t("appointmentsStaff.when"),
+      render: (value, row) => (
+        <span className="whitespace-nowrap">
+          <span className="font-medium">{shortDay(String(value).slice(0, 10))}</span>
+          <span className="block text-xs text-fg-muted">
+            {clock(row.startTime)} · {row.appointmentNumber}
+          </span>
+        </span>
+      ),
     },
     {
-      key: "priority",
-      label: "Priority",
-      render: (value) => <Badge tone={value === "emergency" ? "danger" : value === "normal" ? "neutral" : "warning"}>{value}</Badge>,
+      key: "patientName",
+      label: t("booking.patient"),
+      render: (value, row) => (
+        <Link className="font-medium text-primary hover:underline" to={`/patients/${row.patientId}`}>
+          {value || row.patientId}
+          <span className="block text-xs font-normal text-fg-muted">{row.patientPhone || row.patientId}</span>
+        </Link>
+      ),
+    },
+    { key: "doctorName", label: t("slots.doctor"), hideOnMobile: false },
+    { key: "reason", label: t("appointmentsStaff.reason"), render: (value) => <span className="line-clamp-2 max-w-[16rem]">{value || "—"}</span> },
+    {
+      key: "status",
+      label: t("appointmentsStaff.status"),
+      render: (value, row) => (
+        <span className="flex flex-wrap gap-1">
+          <Badge tone={statusTone(value)}>{statusLabel(value)}</Badge>
+          {row.priority && row.priority !== "normal" ? <Badge tone={row.priority === "emergency" ? "danger" : "warning"}>{priorityLabel(row.priority)}</Badge> : null}
+          {row.bookingSource === "online" ? <Badge tone="brand">{t("appointmentsStaff.fromApp")}</Badge> : null}
+        </span>
+      ),
     },
     {
       key: "actions",
-      label: "Actions",
-      render: (_value, row) => (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            onClick={async () => {
-              await api.post(`/appointments/${row._id}/confirm`);
-              await loadAppointments();
-            }}
-            size="sm"
-            type="button"
-            variant="secondary"
-          >
-            Confirm
-          </Button>
-          <Button
-            onClick={async () => {
-              await api.post(`/appointments/${row._id}/check-in`, {});
-              await loadAppointments();
-            }}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
-            Check in
-          </Button>
-          <Link to={`/patients/${row.patientId}`}>
-            <Button size="sm" type="button" variant="ghost">Patient</Button>
-          </Link>
-        </div>
-      ),
+      label: t("appointmentsStaff.actions"),
+      render: (_value, row) => {
+        const busy = busyId === row._id;
+        return (
+          <div className="flex flex-wrap gap-2">
+            {row.status === "scheduled" ? (
+              <Button disabled={busy || offline} onClick={() => runAction(row, "confirm")} size="sm" variant="secondary">
+                {t("ui.confirm")}
+              </Button>
+            ) : null}
+            {["scheduled", "confirmed"].includes(row.status) ? (
+              <Button disabled={busy || offline} onClick={() => runAction(row, "checkIn")} size="sm" variant="outline">
+                {t("appointmentsStaff.checkIn")}
+              </Button>
+            ) : null}
+            {CANCELLABLE.includes(row.status) ? (
+              <Button disabled={busy || offline} onClick={() => runAction(row, "cancel")} size="sm" variant="ghost">
+                {t("common.cancel")}
+              </Button>
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
+        actions={
+          <Button onClick={() => setBookingOpen(true)}>
+            <FiPlus aria-hidden="true" size={16} /> {t("booking.submit")}
+          </Button>
+        }
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Live appointment booking, slot availability, confirmation, and check-in are now connected to the backend workflow."
-        eyebrow="Appointments"
-        title="Appointments"
+        description={t("appointmentsStaff.description")}
+        title={t("appointmentsStaff.title")}
       />
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {stats.map((item) => (
           <StatCard accent={item.accent} detail={item.detail} key={item.label} label={item.label} value={item.value} />
         ))}
       </section>
 
       <Card>
-        <CardContent className="mt-0">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="w-full lg:max-w-md">
-              <SearchBar className="w-full" placeholder="Search appointment, patient, doctor..." />
-              <div className="mt-3">
-                <Input
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Server-side search"
-                  value={search}
-                />
-              </div>
-            </div>
-            <FilterBar filters={["Today", "Waiting", "Completed", "Emergency"]} />
+        <CardHeader
+          action={
+            hasFilters ? (
+              <Button onClick={() => setFilters({ ...EMPTY_FILTERS, from: todayIso() })} size="sm" variant="ghost">
+                <FiX aria-hidden="true" size={14} /> {t("appointmentsStaff.clearFilters")}
+              </Button>
+            ) : null
+          }
+          title={t("appointmentsStaff.find")}
+        />
+        <CardContent>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1.3fr_1.2fr]">
+            <Input icon={FiSearch} label={t("booking.patient")} maxLength={100} onChange={setFilter("search")} placeholder={t("appointmentsStaff.searchPlaceholder")} value={filters.search} />
+            <Input icon={FiCalendar} label={t("appointmentsStaff.from")} max={filters.to || undefined} onChange={setFilter("from")} type="date" value={filters.from} />
+            <Input icon={FiCalendar} label={t("appointmentsStaff.to")} min={filters.from || undefined} onChange={setFilter("to")} type="date" value={filters.to} />
+            <Select label={t("slots.doctor")} onChange={setFilter("doctorId")} value={filters.doctorId}>
+              <option value="">{t("appointmentsStaff.allDoctors")}</option>
+              {doctors.map((doctor) => (
+                <option key={doctor.id} value={doctor.id}>
+                  {doctor.name} ({doctor.department})
+                </option>
+              ))}
+            </Select>
+            <Select label={t("appointmentsStaff.status")} onChange={setFilter("status")} value={filters.status}>
+              <option value="">{t("appointmentsStaff.anyStatus")}</option>
+              {STATUSES.map((status) => (
+                <option className="capitalize" key={status} value={status}>
+                  {statusLabel(status)}
+                </option>
+              ))}
+            </Select>
           </div>
         </CardContent>
       </Card>
 
-      <AppointmentForm doctors={doctors} onCreated={loadAppointments} />
-
       <Card>
-        <CardHeader eyebrow="Operational List" title="Live appointment records" />
-        <CardContent>
-          <DataTable columns={columns} rows={appointments} />
+        <CardHeader
+          description={offline ? t("appointmentsStaff.offline") : undefined}
+          title={t("appointmentsStaff.title")}
+        />
+        <CardContent className="space-y-4">
+          <DataTable
+            caption={t("appointmentsStaff.title")}
+            columns={columns}
+            emptyDescription={hasFilters ? t("appointmentsStaff.emptyFiltered") : t("appointmentsStaff.emptyHint")}
+            emptyTitle={t("appointmentsStaff.empty")}
+            loading={loading}
+            rows={data.items}
+          />
+          {!offline ? <Pagination limit={PAGE_SIZE} onChange={setPage} page={page} total={data.total} /> : null}
         </CardContent>
       </Card>
+
+      <BookAppointmentDialog onBooked={loadAppointments} onClose={() => setBookingOpen(false)} open={bookingOpen} />
     </div>
   );
 }

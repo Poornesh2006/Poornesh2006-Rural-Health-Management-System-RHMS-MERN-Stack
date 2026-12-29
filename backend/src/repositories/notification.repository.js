@@ -1,6 +1,11 @@
 import { Notification } from "../models/notification.model.js";
 
 function buildRecipientQuery(user) {
+  // Patients only ever see notifications addressed to them personally —
+  // never role-wide broadcasts (which would expose one patient's data to all).
+  if (user.role === "patient") {
+    return { recipientUser: user.sub };
+  }
   return {
     $or: [{ recipientUser: user.sub }, { recipientRole: user.role }],
   };

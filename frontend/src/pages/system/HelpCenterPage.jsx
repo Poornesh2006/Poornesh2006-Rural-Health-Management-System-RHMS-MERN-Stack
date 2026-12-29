@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { tr } from "../../i18n";
 
 const helpTopics = [
   ["Getting started", "Sign in, verify your role, and confirm the online or offline status badge before starting daily work."],
@@ -16,15 +17,15 @@ export function HelpCenterPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs("/help")}
-        description="Role-friendly onboarding, offline guidance, and administrator-ready operational help now live inside the app."
-        eyebrow="Help"
-        title="Help center"
+        description={tr("systemPages.roleFriendlyOnboardingOffline")}
+        eyebrow={tr("systemPages.help")}
+        title={tr("systemPages.helpCenter")}
       />
 
       <section className="grid gap-4 xl:grid-cols-2">
         {helpTopics.map(([title, description]) => (
           <Card key={title}>
-            <CardHeader eyebrow="Guide" title={title} />
+            <CardHeader eyebrow={tr("systemPages.guide")} title={title} />
             <CardContent>
               <p className="text-sm leading-7 text-[var(--color-foreground-muted)]">{description}</p>
             </CardContent>

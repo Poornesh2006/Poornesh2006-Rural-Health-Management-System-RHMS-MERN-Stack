@@ -21,11 +21,11 @@ import {
   switchFacility,
   updateReferralStatus,
 } from "../../controllers/platform.controller.js";
-import { requireAuth } from "../../middlewares/auth.js";
+import { requireAuth, requireStaff } from "../../middlewares/auth.js";
 
 export const platformRouter = Router();
 
-platformRouter.use(requireAuth);
+platformRouter.use(requireAuth, requireStaff);
 platformRouter.get("/context", listPlatformContext);
 platformRouter.post("/switch-facility", switchFacility);
 platformRouter.get("/consents", listConsents);

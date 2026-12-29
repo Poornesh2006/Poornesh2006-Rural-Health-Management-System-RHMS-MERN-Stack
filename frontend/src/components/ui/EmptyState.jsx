@@ -1,14 +1,42 @@
-export function EmptyState({ title, description, action }) {
+import { FiAlertCircle, FiInbox } from "react-icons/fi";
+import { cn } from "../../lib/cn";
+import { Button } from "./Button";
+import { tr } from "../../i18n";
+
+/** Shown when a list has no data yet — explains why and offers the next step. */
+export function EmptyState({ title, description, action, icon: Icon = FiInbox, className, compact = false }) {
   return (
-    <div className="mesh-panel rounded-[2rem] border border-dashed border-[var(--color-border)] px-6 py-12 text-center shadow-[var(--shadow-quiet)]">
-      <div className="mx-auto max-w-md">
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-[image:var(--gradient-brand)] text-lg font-bold text-white shadow-[0_20px_50px_rgba(15,108,189,0.28)]">
-          RH
-        </div>
-        <h3 className="text-xl font-semibold text-[var(--color-foreground)]">{title}</h3>
-        <p className="mt-3 text-sm leading-6 text-[var(--color-foreground-muted)]">{description}</p>
-        {action ? <div className="mt-5">{action}</div> : null}
+    <div
+      className={cn(
+        "rounded-xl border border-dashed border-line-strong bg-surface text-center",
+        compact ? "px-4 py-8" : "px-6 py-12",
+        className,
+      )}
+    >
+      <div className="mx-auto max-w-sm">
+        <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <Icon aria-hidden="true" size={20} />
+        </span>
+        <h3 className="text-base font-semibold text-fg">{title}</h3>
+        {description ? <p className="mt-1 text-sm text-fg-secondary">{description}</p> : null}
+        {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
       </div>
+    </div>
+  );
+}
+
+/** Shown when loading failed — with a Retry button. */
+export function ErrorState({ title = "Couldn't load this section", description, onRetry, className }) {
+  return (
+    <div className={cn("rounded-xl border border-danger bg-danger-soft px-6 py-8 text-center", className)} role="alert">
+      <FiAlertCircle aria-hidden="true" className="mx-auto mb-2 text-danger" size={22} />
+      <h3 className="text-base font-semibold text-fg">{title}</h3>
+      {description ? <p className="mt-1 text-sm text-fg-secondary">{description}</p> : null}
+      {onRetry ? (
+        <Button className="mt-4" onClick={onRetry} size="sm" variant="secondary">
+          {tr("shared.tryAgain")}
+        </Button>
+      ) : null}
     </div>
   );
 }

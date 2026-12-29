@@ -11,6 +11,7 @@ import { Input } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale, tr, codeLabel } from "../../i18n";
 
 function toneForSeverity(value) {
   if (value === "critical" || value === "high") {
@@ -42,7 +43,7 @@ function formatDate(value) {
   if (!value) {
     return "Pending";
   }
-  return new Date(value).toLocaleString("en-IN", {
+  return new Date(value).toLocaleString(currentLocale(), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -115,10 +116,10 @@ export function CommandCenterPage() {
 
   const overviewCards = useMemo(
     () => [
-      { label: "Open alerts", value: String(alerts.filter((item) => item.status !== "resolved").length), detail: "Operational risks and escalations", accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
-      { label: "Follow-ups", value: String(followUps.filter((item) => item.status !== "completed").length), detail: "Community care tasks still active", accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
-      { label: "Handovers", value: String(handovers.filter((item) => item.status !== "resolved").length), detail: "Shift continuity items in progress", accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
-      { label: "Data quality", value: String(dataQuality.length), detail: "Records needing cleanup", accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
+      { get label() { return tr("operationsPage.openAlerts"); }, value: String(alerts.filter((item) => item.status !== "resolved").length), get detail() { return tr("operationsPage.operationalRisksEscalations"); }, accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
+      { get label() { return tr("operationsPage.followUps"); }, value: String(followUps.filter((item) => item.status !== "completed").length), get detail() { return tr("operationsPage.communityCareTasksStill"); }, accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
+      { get label() { return tr("operationsPage.handovers"); }, value: String(handovers.filter((item) => item.status !== "resolved").length), get detail() { return tr("operationsPage.shiftContinuityItemsProgress"); }, accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
+      { get label() { return tr("operationsPage.dataQuality"); }, value: String(dataQuality.length), get detail() { return tr("operationsPage.recordsNeedingCleanup"); }, accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
     ],
     [alerts, dataQuality.length, followUps, handovers],
   );
@@ -127,13 +128,13 @@ export function CommandCenterPage() {
     <OperationsPageScaffold
       actions={
         <div className="flex flex-wrap gap-3">
-          <Link to="/operations/alerts"><Button size="md" type="button" variant="secondary">Open alerts</Button></Link>
-          <Link to="/operations/follow-ups"><Button size="md" type="button">Review follow-ups</Button></Link>
+          <Link to="/operations/alerts"><Button size="md" type="button" variant="secondary">{tr("operationsPage.openAlerts")}</Button></Link>
+          <Link to="/operations/follow-ups"><Button size="md" type="button">{tr("operationsPage.reviewFollowUps")}</Button></Link>
         </div>
       }
-      description="A live PHC operations layer for alerts, shift continuity, outreach follow-ups, and record quality."
-      eyebrow="Today At PHC"
-      title="Operations command center"
+      description={tr("operationsPage.livePhcOperationsLayer")}
+      eyebrow={tr("operationsPage.todayPhc")}
+      title={tr("operationsPage.operationsCommandCenter")}
     >
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {overviewCards.map((item) => (
@@ -143,36 +144,36 @@ export function CommandCenterPage() {
 
       <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <Card>
-          <CardHeader eyebrow="Immediate Attention" title="Top operational alerts" />
+          <CardHeader eyebrow={tr("operationsPage.immediateAttention")} title={tr("operationsPage.topOperationalAlerts")} />
           <CardContent className="space-y-3">
             {alerts.slice(0, 5).map((alert) => (
-              <div className="rounded-[1.4rem] border border-[var(--color-border)] p-4" key={alert.alertNumber}>
+              <div className="rounded-xl border border-[var(--color-border)] p-4" key={alert.alertNumber}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-[var(--color-foreground)]">{alert.title}</p>
-                    <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{alert.description || "No additional detail provided."}</p>
+                    <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{alert.description || tr("operationsPage.noAdditionalDetailProvided")}</p>
                   </div>
-                  <Badge tone={toneForSeverity(alert.severity)}>{alert.severity}</Badge>
+                  <Badge tone={toneForSeverity(alert.severity)}>{codeLabel(alert.severity)}</Badge>
                 </div>
               </div>
             ))}
-            {!alerts.length ? <EmptyState description="Alerts will appear here as stock, lab, follow-up, and sync workflows surface issues." title="No active alerts" /> : null}
+            {!alerts.length ? <EmptyState description={tr("operationsPage.alertsWillAppearHere")} title={tr("operationsPage.noActiveAlerts")} /> : null}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Live Snapshot" title="Facility activity summary" />
+          <CardHeader eyebrow={tr("operationsPage.liveSnapshot")} title={tr("operationsPage.facilityActivitySummary")} />
           <CardContent className="grid gap-3">
-            <div className="rounded-[1.4rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Today's visits</p>
+            <div className="rounded-xl border border-[var(--color-border)] p-4">
+              <p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.todaySVisits")}</p>
               <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{summary.operations?.todaysVisits ?? 0}</p>
             </div>
-            <div className="rounded-[1.4rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Critical labs</p>
+            <div className="rounded-xl border border-[var(--color-border)] p-4">
+              <p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.criticalLabs")}</p>
               <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{summary.operations?.criticalLabResults ?? 0}</p>
             </div>
-            <div className="rounded-[1.4rem] border border-[var(--color-border)] p-4">
-              <p className="text-sm text-[var(--color-foreground-muted)]">Low medicine stock</p>
+            <div className="rounded-xl border border-[var(--color-border)] p-4">
+              <p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.lowMedicineStock")}</p>
               <p className="mt-2 text-2xl font-semibold text-[var(--color-foreground)]">{summary.operations?.lowMedicineBatches ?? 0}</p>
             </div>
           </CardContent>
@@ -181,14 +182,14 @@ export function CommandCenterPage() {
 
       <section className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader eyebrow="Follow-up Board" title="Tasks due now" />
+          <CardHeader eyebrow={tr("operationsPage.followUpBoard")} title={tr("operationsPage.tasksDueNow")} />
           <CardContent>
             <DataTable
               columns={[
-                { key: "patientName", label: "Patient" },
-                { key: "category", label: "Category" },
-                { key: "dueDate", label: "Due", render: (value) => formatDate(value) },
-                { key: "status", label: "Status", render: (value) => <Badge tone={toneForStatus(value)}>{value}</Badge> },
+                { key: "patientName", get label() { return tr("operationsPage.patient"); } },
+                { key: "category", get label() { return tr("operationsPage.category"); } },
+                { key: "dueDate", get label() { return tr("operationsPage.due"); }, render: (value) => formatDate(value) },
+                { key: "status", get label() { return tr("operationsPage.status"); }, render: (value) => <Badge tone={toneForStatus(value)}>{codeLabel(value)}</Badge> },
               ]}
               rows={followUps.slice(0, 6)}
             />
@@ -196,14 +197,14 @@ export function CommandCenterPage() {
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Data Quality" title="Records that need review" />
+          <CardHeader eyebrow={tr("operationsPage.dataQuality2")} title={tr("operationsPage.recordsNeedReview")} />
           <CardContent>
             <DataTable
               columns={[
-                { key: "module", label: "Module" },
-                { key: "record", label: "Record" },
-                { key: "problem", label: "Problem" },
-                { key: "severity", label: "Severity", render: (value) => <Badge tone={toneForSeverity(value)}>{value}</Badge> },
+                { key: "module", get label() { return tr("operationsPage.module"); } },
+                { key: "record", get label() { return tr("operationsPage.record"); } },
+                { key: "problem", get label() { return tr("operationsPage.problem"); } },
+                { key: "severity", get label() { return tr("operationsPage.severity"); }, render: (value) => <Badge tone={toneForSeverity(value)}>{codeLabel(value)}</Badge> },
               ]}
               rows={dataQuality.slice(0, 8).map((item, index) => ({ id: `${item.record}-${index}`, ...item }))}
             />
@@ -264,46 +265,46 @@ export function HouseholdsPage() {
       });
       await loadHouseholds();
     } catch (error) {
-      setErrorMessage(error.response?.data?.message || "Unable to create household");
+      setErrorMessage(error.response?.data?.message || tr("operationsPage.unableCreateHousehold"));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <OperationsPageScaffold description="Group family members into a shared community-health view for outreach, follow-up, and household risk monitoring." eyebrow="Households" title="Household health registry">
+    <OperationsPageScaffold description={tr("operationsPage.groupFamilyMembersInto")} eyebrow={tr("operationsPage.households")} title={tr("operationsPage.householdHealthRegistry")}>
       <section className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
         <Card>
-          <CardHeader eyebrow="Create Household" title="Register family cluster" />
+          <CardHeader eyebrow={tr("operationsPage.createHousehold")} title={tr("operationsPage.registerFamilyCluster")} />
           <CardContent>
             <form className="space-y-4" onSubmit={handleSubmit}>
-              <Input label="Family name" onChange={(event) => setFormState((current) => ({ ...current, familyName: event.target.value }))} value={formState.familyName} />
-              <Input label="Village" onChange={(event) => setFormState((current) => ({ ...current, village: event.target.value }))} value={formState.village} />
-              <Input label="Address" onChange={(event) => setFormState((current) => ({ ...current, address: event.target.value }))} value={formState.address} />
-              <Input label="Head of household" onChange={(event) => setFormState((current) => ({ ...current, headOfHousehold: event.target.value }))} value={formState.headOfHousehold} />
-              <Input label="Contact number" onChange={(event) => setFormState((current) => ({ ...current, contactNumber: event.target.value }))} value={formState.contactNumber} />
-              <Input label="Assigned worker" onChange={(event) => setFormState((current) => ({ ...current, assignedHealthWorkerName: event.target.value }))} value={formState.assignedHealthWorkerName} />
-              <Input hint="Use patientId:relationship, separated by commas. Example: PAT-001:father, PAT-002:daughter" label="Members" onChange={(event) => setFormState((current) => ({ ...current, members: event.target.value }))} value={formState.members} />
+              <Input label={tr("operationsPage.familyName")} onChange={(event) => setFormState((current) => ({ ...current, familyName: event.target.value }))} value={formState.familyName} />
+              <Input label={tr("operationsPage.village")} onChange={(event) => setFormState((current) => ({ ...current, village: event.target.value }))} value={formState.village} />
+              <Input label={tr("operationsPage.address")} onChange={(event) => setFormState((current) => ({ ...current, address: event.target.value }))} value={formState.address} />
+              <Input label={tr("operationsPage.headHousehold")} onChange={(event) => setFormState((current) => ({ ...current, headOfHousehold: event.target.value }))} value={formState.headOfHousehold} />
+              <Input label={tr("operationsPage.contactNumber")} onChange={(event) => setFormState((current) => ({ ...current, contactNumber: event.target.value }))} value={formState.contactNumber} />
+              <Input label={tr("operationsPage.assignedWorker")} onChange={(event) => setFormState((current) => ({ ...current, assignedHealthWorkerName: event.target.value }))} value={formState.assignedHealthWorkerName} />
+              <Input hint={tr("operationsPage.usePatientidRelationshipSeparated")} label={tr("operationsPage.members")} onChange={(event) => setFormState((current) => ({ ...current, members: event.target.value }))} value={formState.members} />
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Notes</span>
-                <textarea className="min-h-28 w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, notes: event.target.value }))} value={formState.notes} />
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.notes")}</span>
+                <textarea className="min-h-28 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, notes: event.target.value }))} value={formState.notes} />
               </label>
               {errorMessage ? <p className="text-sm text-[var(--color-danger)]">{errorMessage}</p> : null}
-              <Button size="lg" type="submit">{saving ? "Saving..." : "Create household"}</Button>
+              <Button size="lg" type="submit">{saving ? tr("operationsPage.saving") : tr("operationsPage.createHousehold2")}</Button>
             </form>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Registry" title="Existing households" />
+          <CardHeader eyebrow={tr("operationsPage.registry")} title={tr("operationsPage.existingHouseholds")} />
           <CardContent>
             <DataTable
               columns={[
-                { key: "householdId", label: "ID" },
-                { key: "familyName", label: "Family" },
-                { key: "village", label: "Village" },
-                { key: "headOfHousehold", label: "Head" },
-                { key: "memberCount", label: "Members" },
+                { key: "householdId", get label() { return tr("operationsPage.id"); } },
+                { key: "familyName", get label() { return tr("operationsPage.family"); } },
+                { key: "village", get label() { return tr("operationsPage.village"); } },
+                { key: "headOfHousehold", get label() { return tr("operationsPage.head"); } },
+                { key: "memberCount", get label() { return tr("operationsPage.members"); } },
               ]}
               rows={households.map((item) => ({ ...item, memberCount: item.members?.length ?? 0 }))}
             />
@@ -370,62 +371,62 @@ export function FollowUpBoardPage() {
   }
 
   return (
-    <OperationsPageScaffold description="Track missed visits, vaccination due cases, lab callbacks, and medication follow-up work across staff roles." eyebrow="Follow-Up Board" title="Patient follow-up coordination">
+    <OperationsPageScaffold description={tr("operationsPage.trackMissedVisitsVaccination")} eyebrow={tr("operationsPage.followUpBoard2")} title={tr("operationsPage.patientFollowUpCoordination")}>
       <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <Card>
-          <CardHeader eyebrow="New Task" title="Create follow-up item" />
+          <CardHeader eyebrow={tr("operationsPage.newTask")} title={tr("operationsPage.createFollowUpItem")} />
           <CardContent>
             <form className="space-y-4" onSubmit={createTask}>
-              <Input label="Patient ID" onChange={(event) => setFormState((current) => ({ ...current, patientId: event.target.value }))} value={formState.patientId} />
-              <Input label="Patient name" onChange={(event) => setFormState((current) => ({ ...current, patientName: event.target.value }))} value={formState.patientName} />
-              <Input label="Village" onChange={(event) => setFormState((current) => ({ ...current, village: event.target.value }))} value={formState.village} />
+              <Input label={tr("operationsPage.patientId")} onChange={(event) => setFormState((current) => ({ ...current, patientId: event.target.value }))} value={formState.patientId} />
+              <Input label={tr("operationsPage.patientName")} onChange={(event) => setFormState((current) => ({ ...current, patientName: event.target.value }))} value={formState.patientName} />
+              <Input label={tr("operationsPage.village")} onChange={(event) => setFormState((current) => ({ ...current, village: event.target.value }))} value={formState.village} />
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Category</span>
-                <select className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, category: event.target.value }))} value={formState.category}>
-                  <option value="due_today">Due today</option>
-                  <option value="due_this_week">Due this week</option>
-                  <option value="overdue">Overdue</option>
-                  <option value="missed_once">Missed once</option>
-                  <option value="missed_multiple_times">Missed multiple times</option>
-                  <option value="lab_review_pending">Lab review pending</option>
-                  <option value="vaccination_due">Vaccination due</option>
-                  <option value="prescription_follow_up">Prescription follow-up</option>
-                  <option value="referral_follow_up">Referral follow-up</option>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.category")}</span>
+                <select className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, category: event.target.value }))} value={formState.category}>
+                  <option value="due_today">{tr("operationsPage.dueToday")}</option>
+                  <option value="due_this_week">{tr("operationsPage.dueWeek")}</option>
+                  <option value="overdue">{tr("operationsPage.overdue")}</option>
+                  <option value="missed_once">{tr("operationsPage.missedOnce")}</option>
+                  <option value="missed_multiple_times">{tr("operationsPage.missedMultipleTimes")}</option>
+                  <option value="lab_review_pending">{tr("operationsPage.labReviewPending")}</option>
+                  <option value="vaccination_due">{tr("operationsPage.vaccinationDue")}</option>
+                  <option value="prescription_follow_up">{tr("operationsPage.prescriptionFollowUp")}</option>
+                  <option value="referral_follow_up">{tr("operationsPage.referralFollowUp")}</option>
                 </select>
               </label>
-              <Input label="Reason" onChange={(event) => setFormState((current) => ({ ...current, reason: event.target.value }))} value={formState.reason} />
-              <Input label="Due date" onChange={(event) => setFormState((current) => ({ ...current, dueDate: event.target.value }))} type="date" value={formState.dueDate} />
-              <Input label="Assigned to" onChange={(event) => setFormState((current) => ({ ...current, assignedToName: event.target.value }))} value={formState.assignedToName} />
-              <Input label="Assigned role" onChange={(event) => setFormState((current) => ({ ...current, assignedRole: event.target.value }))} value={formState.assignedRole} />
-              <Input label="Notes" onChange={(event) => setFormState((current) => ({ ...current, notes: event.target.value }))} value={formState.notes} />
-              <Button size="lg" type="submit">{saving ? "Saving..." : "Create task"}</Button>
+              <Input label={tr("operationsPage.reason")} onChange={(event) => setFormState((current) => ({ ...current, reason: event.target.value }))} value={formState.reason} />
+              <Input label={tr("operationsPage.dueDate")} onChange={(event) => setFormState((current) => ({ ...current, dueDate: event.target.value }))} type="date" value={formState.dueDate} />
+              <Input label={tr("operationsPage.assigned")} onChange={(event) => setFormState((current) => ({ ...current, assignedToName: event.target.value }))} value={formState.assignedToName} />
+              <Input label={tr("operationsPage.assignedRole")} onChange={(event) => setFormState((current) => ({ ...current, assignedRole: event.target.value }))} value={formState.assignedRole} />
+              <Input label={tr("operationsPage.notes")} onChange={(event) => setFormState((current) => ({ ...current, notes: event.target.value }))} value={formState.notes} />
+              <Button size="lg" type="submit">{saving ? tr("operationsPage.saving") : tr("operationsPage.createTask")}</Button>
             </form>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Task Queue" title="Open and recent follow-ups" />
+          <CardHeader eyebrow={tr("operationsPage.taskQueue")} title={tr("operationsPage.openRecentFollowUps")} />
           <CardContent className="space-y-4">
             {tasks.length ? tasks.map((task) => (
-              <div className="rounded-[1.4rem] border border-[var(--color-border)] p-4" key={task.taskNumber}>
+              <div className="rounded-xl border border-[var(--color-border)] p-4" key={task.taskNumber}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-[var(--color-foreground)]">{task.patientName || task.patientId || "Unlinked patient"}</p>
+                    <p className="text-sm font-semibold text-[var(--color-foreground)]">{task.patientName || task.patientId || tr("operationsPage.unlinkedPatient")}</p>
                     <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{task.reason}</p>
-                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--color-foreground-muted)]">{task.village || "Village pending"} | Due {formatDate(task.dueDate)}</p>
+                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--color-foreground-muted)]">{task.village || tr("operationsPage.villagePending")} | {tr("operationsPage.due")} {formatDate(task.dueDate)}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge tone={toneForStatus(task.status)}>{task.status}</Badge>
+                    <Badge tone={toneForStatus(task.status)}>{codeLabel(task.status)}</Badge>
                     <Badge tone="neutral">{task.category.replaceAll("_", " ")}</Badge>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Button onClick={() => updateTaskStatus(task.taskNumber, "in_progress")} size="sm" type="button" variant="secondary">Start</Button>
-                  <Button onClick={() => updateTaskStatus(task.taskNumber, "completed")} size="sm" type="button" variant="success">Complete</Button>
-                  <Button onClick={() => updateTaskStatus(task.taskNumber, "missed")} size="sm" type="button" variant="outline">Mark missed</Button>
+                  <Button onClick={() => updateTaskStatus(task.taskNumber, "in_progress")} size="sm" type="button" variant="secondary">{tr("operationsPage.start")}</Button>
+                  <Button onClick={() => updateTaskStatus(task.taskNumber, "completed")} size="sm" type="button" variant="success">{tr("operationsPage.complete")}</Button>
+                  <Button onClick={() => updateTaskStatus(task.taskNumber, "missed")} size="sm" type="button" variant="outline">{tr("operationsPage.markMissed")}</Button>
                 </div>
               </div>
-            )) : <EmptyState description="Create the first outreach or clinical follow-up task to start the board." title="No follow-up tasks yet" />}
+            )) : <EmptyState description={tr("operationsPage.createFirstOutreachClinical")} title={tr("operationsPage.noFollowUpTasks")} />}
           </CardContent>
         </Card>
       </section>
@@ -483,59 +484,59 @@ export function ShiftHandoverPage() {
   }
 
   return (
-    <OperationsPageScaffold description="Hand over unresolved work safely between reception, doctors, pharmacy, lab, and administration teams." eyebrow="Shift Continuity" title="Shift handover board">
+    <OperationsPageScaffold description={tr("operationsPage.handOverUnresolvedWork")} eyebrow={tr("operationsPage.shiftContinuity")} title={tr("operationsPage.shiftHandoverBoard")}>
       <section className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
         <Card>
-          <CardHeader eyebrow="Create Handover" title="Pass critical work forward" />
+          <CardHeader eyebrow={tr("operationsPage.createHandover")} title={tr("operationsPage.passCriticalWorkForward")} />
           <CardContent>
             <form className="space-y-4" onSubmit={submitHandover}>
-              <Input label="Title" onChange={(event) => setFormState((current) => ({ ...current, title: event.target.value }))} value={formState.title} />
-              <Input label="Assigned person" onChange={(event) => setFormState((current) => ({ ...current, assignedPerson: event.target.value }))} value={formState.assignedPerson} />
-              <Input label="Incoming staff name" onChange={(event) => setFormState((current) => ({ ...current, incomingStaffName: event.target.value }))} value={formState.incomingStaffName} />
-              <Input label="Expected action" onChange={(event) => setFormState((current) => ({ ...current, expectedAction: event.target.value }))} value={formState.expectedAction} />
-              <Input label="Module" onChange={(event) => setFormState((current) => ({ ...current, module: event.target.value }))} value={formState.module} />
-              <Input label="Related record ID" onChange={(event) => setFormState((current) => ({ ...current, relatedRecordId: event.target.value }))} value={formState.relatedRecordId} />
-              <Input label="Due time" onChange={(event) => setFormState((current) => ({ ...current, dueTime: event.target.value }))} type="datetime-local" value={formState.dueTime} />
+              <Input label={tr("operationsPage.title")} onChange={(event) => setFormState((current) => ({ ...current, title: event.target.value }))} value={formState.title} />
+              <Input label={tr("operationsPage.assignedPerson")} onChange={(event) => setFormState((current) => ({ ...current, assignedPerson: event.target.value }))} value={formState.assignedPerson} />
+              <Input label={tr("operationsPage.incomingStaffName")} onChange={(event) => setFormState((current) => ({ ...current, incomingStaffName: event.target.value }))} value={formState.incomingStaffName} />
+              <Input label={tr("operationsPage.expectedAction")} onChange={(event) => setFormState((current) => ({ ...current, expectedAction: event.target.value }))} value={formState.expectedAction} />
+              <Input label={tr("operationsPage.module")} onChange={(event) => setFormState((current) => ({ ...current, module: event.target.value }))} value={formState.module} />
+              <Input label={tr("operationsPage.relatedRecordId")} onChange={(event) => setFormState((current) => ({ ...current, relatedRecordId: event.target.value }))} value={formState.relatedRecordId} />
+              <Input label={tr("operationsPage.dueTime")} onChange={(event) => setFormState((current) => ({ ...current, dueTime: event.target.value }))} type="datetime-local" value={formState.dueTime} />
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Priority</span>
-                <select className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, priority: event.target.value }))} value={formState.priority}>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.priority")}</span>
+                <select className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, priority: event.target.value }))} value={formState.priority}>
+                  <option value="low">{tr("operationsPage.low")}</option>
+                  <option value="medium">{tr("operationsPage.medium")}</option>
+                  <option value="high">{tr("operationsPage.high")}</option>
+                  <option value="critical">{tr("operationsPage.critical")}</option>
                 </select>
               </label>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Handover note</span>
-                <textarea className="min-h-28 w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, handoverNote: event.target.value }))} value={formState.handoverNote} />
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.handoverNote")}</span>
+                <textarea className="min-h-28 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, handoverNote: event.target.value }))} value={formState.handoverNote} />
               </label>
-              <Button size="lg" type="submit">Create handover</Button>
+              <Button size="lg" type="submit">{tr("operationsPage.createHandover2")}</Button>
             </form>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Open Handovers" title="Tasks moving between shifts" />
+          <CardHeader eyebrow={tr("operationsPage.openHandovers")} title={tr("operationsPage.tasksMovingBetweenShifts")} />
           <CardContent className="space-y-4">
             {handovers.length ? handovers.map((handover) => (
-              <div className="rounded-[1.4rem] border border-[var(--color-border)] p-4" key={handover.handoverNumber}>
+              <div className="rounded-xl border border-[var(--color-border)] p-4" key={handover.handoverNumber}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-[var(--color-foreground)]">{handover.title}</p>
-                    <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{handover.handoverNote || "No note provided."}</p>
-                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--color-foreground-muted)]">Due {formatDate(handover.dueTime)} | {handover.assignedPerson || "Unassigned"}</p>
+                    <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{handover.handoverNote || tr("operationsPage.noNoteProvided")}</p>
+                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--color-foreground-muted)]">{tr("operationsPage.due")} {formatDate(handover.dueTime)} | {handover.assignedPerson || tr("operationsPage.unassigned")}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge tone={toneForSeverity(handover.priority)}>{handover.priority}</Badge>
-                    <Badge tone={toneForStatus(handover.status)}>{handover.status}</Badge>
+                    <Badge tone={toneForSeverity(handover.priority)}>{codeLabel(handover.priority)}</Badge>
+                    <Badge tone={toneForStatus(handover.status)}>{codeLabel(handover.status)}</Badge>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Button onClick={() => updateStatus(handover.handoverNumber, "acknowledged")} size="sm" type="button" variant="secondary">Acknowledge</Button>
-                  <Button onClick={() => updateStatus(handover.handoverNumber, "resolved")} size="sm" type="button" variant="success">Resolve</Button>
+                  <Button onClick={() => updateStatus(handover.handoverNumber, "acknowledged")} size="sm" type="button" variant="secondary">{tr("operationsPage.acknowledge")}</Button>
+                  <Button onClick={() => updateStatus(handover.handoverNumber, "resolved")} size="sm" type="button" variant="success">{tr("operationsPage.resolve")}</Button>
                 </div>
               </div>
-            )) : <EmptyState description="Handovers created by one shift will appear here for the incoming team." title="No handovers yet" />}
+            )) : <EmptyState description={tr("operationsPage.handoversCreatedOneShift")} title={tr("operationsPage.noHandoversYet")} />}
           </CardContent>
         </Card>
       </section>
@@ -595,77 +596,77 @@ export function AlertCenterPage() {
   }
 
   return (
-    <OperationsPageScaffold description="View system-generated warnings, hand-created escalations, and data cleanup issues from one alert center." eyebrow="Alert Center" title="Operational alerts and data quality">
+    <OperationsPageScaffold description={tr("operationsPage.viewSystemGeneratedWarnings")} eyebrow={tr("operationsPage.alertCenter")} title={tr("operationsPage.operationalAlertsDataQuality")}>
       <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <Card>
-          <CardHeader eyebrow="Create Alert" title="Raise an operational issue" />
+          <CardHeader eyebrow={tr("operationsPage.createAlert")} title={tr("operationsPage.raiseOperationalIssue")} />
           <CardContent>
             <form className="space-y-4" onSubmit={createAlert}>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Category</span>
-                <select className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, category: event.target.value }))} value={formState.category}>
-                  <option value="data_quality">Data quality</option>
-                  <option value="lab_critical">Critical lab</option>
-                  <option value="low_medicine_stock">Low medicine stock</option>
-                  <option value="failed_sync">Failed sync</option>
-                  <option value="overdue_follow_up">Overdue follow-up</option>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.category")}</span>
+                <select className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, category: event.target.value }))} value={formState.category}>
+                  <option value="data_quality">{tr("operationsPage.dataQuality")}</option>
+                  <option value="lab_critical">{tr("operationsPage.criticalLab")}</option>
+                  <option value="low_medicine_stock">{tr("operationsPage.lowMedicineStock")}</option>
+                  <option value="failed_sync">{tr("operationsPage.failedSync")}</option>
+                  <option value="overdue_follow_up">{tr("operationsPage.overdueFollowUp")}</option>
                 </select>
               </label>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Severity</span>
-                <select className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, severity: event.target.value }))} value={formState.severity}>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.severity")}</span>
+                <select className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, severity: event.target.value }))} value={formState.severity}>
+                  <option value="low">{tr("operationsPage.low")}</option>
+                  <option value="medium">{tr("operationsPage.medium")}</option>
+                  <option value="high">{tr("operationsPage.high")}</option>
+                  <option value="critical">{tr("operationsPage.critical")}</option>
                 </select>
               </label>
-              <Input label="Title" onChange={(event) => setFormState((current) => ({ ...current, title: event.target.value }))} value={formState.title} />
-              <Input label="Description" onChange={(event) => setFormState((current) => ({ ...current, description: event.target.value }))} value={formState.description} />
-              <Input label="Source module" onChange={(event) => setFormState((current) => ({ ...current, sourceModule: event.target.value }))} value={formState.sourceModule} />
-              <Input label="Source record" onChange={(event) => setFormState((current) => ({ ...current, sourceRecordId: event.target.value }))} value={formState.sourceRecordId} />
-              <Input label="Assigned to" onChange={(event) => setFormState((current) => ({ ...current, assignedToName: event.target.value }))} value={formState.assignedToName} />
-              <Button size="lg" type="submit">Create alert</Button>
+              <Input label={tr("operationsPage.title")} onChange={(event) => setFormState((current) => ({ ...current, title: event.target.value }))} value={formState.title} />
+              <Input label={tr("operationsPage.description")} onChange={(event) => setFormState((current) => ({ ...current, description: event.target.value }))} value={formState.description} />
+              <Input label={tr("operationsPage.sourceModule")} onChange={(event) => setFormState((current) => ({ ...current, sourceModule: event.target.value }))} value={formState.sourceModule} />
+              <Input label={tr("operationsPage.sourceRecord")} onChange={(event) => setFormState((current) => ({ ...current, sourceRecordId: event.target.value }))} value={formState.sourceRecordId} />
+              <Input label={tr("operationsPage.assigned")} onChange={(event) => setFormState((current) => ({ ...current, assignedToName: event.target.value }))} value={formState.assignedToName} />
+              <Button size="lg" type="submit">{tr("operationsPage.createAlert2")}</Button>
             </form>
           </CardContent>
         </Card>
 
         <div className="space-y-6">
           <Card>
-            <CardHeader eyebrow="Live Alerts" title="Current escalations" />
+            <CardHeader eyebrow={tr("operationsPage.liveAlerts")} title={tr("operationsPage.currentEscalations")} />
             <CardContent className="space-y-4">
               {alerts.length ? alerts.map((alert) => (
-                <div className="rounded-[1.4rem] border border-[var(--color-border)] p-4" key={alert.alertNumber}>
+                <div className="rounded-xl border border-[var(--color-border)] p-4" key={alert.alertNumber}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-[var(--color-foreground)]">{alert.title}</p>
-                      <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{alert.description || "No detail provided."}</p>
+                      <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{alert.description || tr("operationsPage.noDetailProvided")}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Badge tone={toneForSeverity(alert.severity)}>{alert.severity}</Badge>
-                      <Badge tone={toneForStatus(alert.status)}>{alert.status}</Badge>
+                      <Badge tone={toneForSeverity(alert.severity)}>{codeLabel(alert.severity)}</Badge>
+                      <Badge tone={toneForStatus(alert.status)}>{codeLabel(alert.status)}</Badge>
                     </div>
                   </div>
                   {String(alert.alertNumber).startsWith("DERIVED-") ? null : (
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <Button onClick={() => updateAlertStatus(alert.alertNumber, "acknowledged")} size="sm" type="button" variant="secondary">Acknowledge</Button>
-                      <Button onClick={() => updateAlertStatus(alert.alertNumber, "resolved")} size="sm" type="button" variant="success">Resolve</Button>
+                      <Button onClick={() => updateAlertStatus(alert.alertNumber, "acknowledged")} size="sm" type="button" variant="secondary">{tr("operationsPage.acknowledge")}</Button>
+                      <Button onClick={() => updateAlertStatus(alert.alertNumber, "resolved")} size="sm" type="button" variant="success">{tr("operationsPage.resolve")}</Button>
                     </div>
                   )}
                 </div>
-              )) : <EmptyState description="Operational, stock, lab, and sync warnings will appear here automatically." title="No alerts right now" />}
+              )) : <EmptyState description={tr("operationsPage.operationalStockLabSync")} title={tr("operationsPage.noAlertsRightNow")} />}
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader eyebrow="Data Cleanup" title="Top quality issues" />
+            <CardHeader eyebrow={tr("operationsPage.dataCleanup")} title={tr("operationsPage.topQualityIssues")} />
             <CardContent>
               <DataTable
                 columns={[
-                  { key: "module", label: "Module" },
-                  { key: "record", label: "Record" },
-                  { key: "problem", label: "Problem" },
-                  { key: "suggestedAction", label: "Suggested action" },
+                  { key: "module", get label() { return tr("operationsPage.module"); } },
+                  { key: "record", get label() { return tr("operationsPage.record"); } },
+                  { key: "problem", get label() { return tr("operationsPage.problem"); } },
+                  { key: "suggestedAction", get label() { return tr("operationsPage.suggestedAction"); } },
                 ]}
                 rows={dataQuality.slice(0, 10).map((item, index) => ({ id: `${item.record}-${index}`, ...item }))}
               />
@@ -706,37 +707,37 @@ export function DocumentVerificationPage() {
   const publicUrl = result ? `${window.location.origin}/verify/${result.publicToken}` : "";
 
   return (
-    <OperationsPageScaffold description="Generate QR-ready public verification records for cards, reports, certificates, and referrals." eyebrow="Document Verification" title="Verification and QR workflow">
+    <OperationsPageScaffold description={tr("operationsPage.generateQrReadyPublic")} eyebrow={tr("operationsPage.documentVerification")} title={tr("operationsPage.verificationQrWorkflow")}>
       <section className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader eyebrow="Create Verification" title="Issue a verifiable document" />
+          <CardHeader eyebrow={tr("operationsPage.createVerification")} title={tr("operationsPage.issueVerifiableDocument")} />
           <CardContent>
             <form className="space-y-4" onSubmit={createVerification}>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Document type</span>
-                <select className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, documentType: event.target.value }))} value={formState.documentType}>
-                  <option value="patient_health_card">Patient health card</option>
-                  <option value="lab_report">Lab report</option>
-                  <option value="vaccination_certificate">Vaccination certificate</option>
-                  <option value="prescription">Prescription</option>
-                  <option value="referral_letter">Referral letter</option>
-                  <option value="medical_certificate">Medical certificate</option>
+                <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.documentType")}</span>
+                <select className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setFormState((current) => ({ ...current, documentType: event.target.value }))} value={formState.documentType}>
+                  <option value="patient_health_card">{tr("operationsPage.patientHealthCard")}</option>
+                  <option value="lab_report">{tr("operationsPage.labReport")}</option>
+                  <option value="vaccination_certificate">{tr("operationsPage.vaccinationCertificate")}</option>
+                  <option value="prescription">{tr("operationsPage.prescription")}</option>
+                  <option value="referral_letter">{tr("operationsPage.referralLetter")}</option>
+                  <option value="medical_certificate">{tr("operationsPage.medicalCertificate")}</option>
                 </select>
               </label>
-              <Input label="Document number" onChange={(event) => setFormState((current) => ({ ...current, documentNumber: event.target.value }))} value={formState.documentNumber} />
-              <Input label="Issuing facility" onChange={(event) => setFormState((current) => ({ ...current, issuingFacility: event.target.value }))} value={formState.issuingFacility} />
-              <Input label="Issue date" onChange={(event) => setFormState((current) => ({ ...current, issueDate: event.target.value }))} type="date" value={formState.issueDate} />
-              <Input label="Masked patient ID" onChange={(event) => setFormState((current) => ({ ...current, patientMaskedIdentifier: event.target.value }))} value={formState.patientMaskedIdentifier} />
-              <Input label="Resource type" onChange={(event) => setFormState((current) => ({ ...current, resourceType: event.target.value }))} value={formState.resourceType} />
-              <Input label="Resource ID" onChange={(event) => setFormState((current) => ({ ...current, resourceId: event.target.value }))} value={formState.resourceId} />
-              <Button size="lg" type="submit">Create verification</Button>
+              <Input label={tr("operationsPage.documentNumber")} onChange={(event) => setFormState((current) => ({ ...current, documentNumber: event.target.value }))} value={formState.documentNumber} />
+              <Input label={tr("operationsPage.issuingFacility")} onChange={(event) => setFormState((current) => ({ ...current, issuingFacility: event.target.value }))} value={formState.issuingFacility} />
+              <Input label={tr("operationsPage.issueDate")} onChange={(event) => setFormState((current) => ({ ...current, issueDate: event.target.value }))} type="date" value={formState.issueDate} />
+              <Input label={tr("operationsPage.maskedPatientId")} onChange={(event) => setFormState((current) => ({ ...current, patientMaskedIdentifier: event.target.value }))} value={formState.patientMaskedIdentifier} />
+              <Input label={tr("operationsPage.resourceType")} onChange={(event) => setFormState((current) => ({ ...current, resourceType: event.target.value }))} value={formState.resourceType} />
+              <Input label={tr("operationsPage.resourceId")} onChange={(event) => setFormState((current) => ({ ...current, resourceId: event.target.value }))} value={formState.resourceId} />
+              <Button size="lg" type="submit">{tr("operationsPage.createVerification2")}</Button>
             </form>
             {result ? (
-              <div className="mt-6 rounded-[1.4rem] border border-[var(--color-border)] p-4">
-                <p className="text-sm font-semibold text-[var(--color-foreground)]">Verification created</p>
-                <p className="mt-2 text-sm text-[var(--color-foreground-muted)]">Token: {result.publicToken}</p>
+              <div className="mt-6 rounded-xl border border-[var(--color-border)] p-4">
+                <p className="text-sm font-semibold text-[var(--color-foreground)]">{tr("operationsPage.verificationCreated")}</p>
+                <p className="mt-2 text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.token")}: {result.publicToken}</p>
                 <a className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-brand)]" href={publicUrl} rel="noreferrer" target="_blank">
-                  Open public verification
+                  {tr("operationsPage.openPublicVerification")}
                   <FiArrowUpRight size={16} />
                 </a>
               </div>
@@ -745,22 +746,22 @@ export function DocumentVerificationPage() {
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Public Verification" title="Check an issued document" />
+          <CardHeader eyebrow={tr("operationsPage.publicVerification")} title={tr("operationsPage.checkIssuedDocument")} />
           <CardContent>
             <form className="space-y-4" onSubmit={verifyLookup}>
-              <Input icon={FiSearch} label="Public token" onChange={(event) => setLookupToken(event.target.value)} value={lookupToken} />
-              <Button size="lg" type="submit" variant="secondary">Verify token</Button>
+              <Input icon={FiSearch} label={tr("operationsPage.publicToken")} onChange={(event) => setLookupToken(event.target.value)} value={lookupToken} />
+              <Button size="lg" type="submit" variant="secondary">{tr("operationsPage.verifyToken")}</Button>
             </form>
             {lookupResult ? (
-              <div className="mt-6 space-y-3 rounded-[1.4rem] border border-[var(--color-border)] p-4">
+              <div className="mt-6 space-y-3 rounded-xl border border-[var(--color-border)] p-4">
                 <div className="flex items-center gap-2">
                   {lookupResult.valid ? <FiCheckCircle className="text-emerald-500" size={18} /> : <FiAlertTriangle className="text-rose-500" size={18} />}
-                  <p className="text-sm font-semibold text-[var(--color-foreground)]">{lookupResult.valid ? "Valid document" : "Document not valid"}</p>
+                  <p className="text-sm font-semibold text-[var(--color-foreground)]">{lookupResult.valid ? tr("operationsPage.validDocument") : tr("operationsPage.documentNotValid")}</p>
                 </div>
-                <p className="text-sm text-[var(--color-foreground-muted)]">Type: {lookupResult.documentType}</p>
-                <p className="text-sm text-[var(--color-foreground-muted)]">Number: {lookupResult.documentNumber || "Not available"}</p>
-                <p className="text-sm text-[var(--color-foreground-muted)]">Facility: {lookupResult.issuingFacility || "Not available"}</p>
-                <p className="text-sm text-[var(--color-foreground-muted)]">Issue date: {lookupResult.issueDate ? formatDate(lookupResult.issueDate) : "Not available"}</p>
+                <p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.type")}: {lookupResult.documentType}</p>
+                <p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.number")}: {lookupResult.documentNumber || tr("operationsPage.notAvailable")}</p>
+                <p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.facility")}: {lookupResult.issuingFacility || tr("operationsPage.notAvailable")}</p>
+                <p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.issueDate")}: {lookupResult.issueDate ? formatDate(lookupResult.issueDate) : tr("operationsPage.notAvailable")}</p>
               </div>
             ) : null}
           </CardContent>
@@ -792,22 +793,22 @@ export function PublicVerificationPage() {
 
   return (
     <div className="app-shell-bg flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-2xl rounded-[2rem] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[var(--shadow-soft)]">
+      <div className="w-full max-w-2xl rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[var(--shadow-soft)]">
         <div className="flex items-center gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-[1.3rem] bg-[image:var(--gradient-brand)] text-white">
+          <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-[image:var(--gradient-brand)] text-white">
             {result?.valid ? <FiCheckCircle size={24} /> : <FiAlertTriangle size={24} />}
           </div>
           <div>
-            <p className="ui-eyebrow">Public verification</p>
-            <h1 className="ui-heading mt-2">{result?.valid ? "Document verified" : "Verification failed"}</h1>
+            <p className="ui-eyebrow">{tr("operationsPage.publicVerification2")}</p>
+            <h1 className="ui-heading mt-2">{result?.valid ? tr("operationsPage.documentVerified") : tr("operationsPage.verificationFailed")}</h1>
           </div>
         </div>
         {result ? (
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">Status</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.status}</p></CardContent></Card>
-            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">Document type</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.documentType}</p></CardContent></Card>
-            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">Document number</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.documentNumber || "Not available"}</p></CardContent></Card>
-            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">Issuing facility</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.issuingFacility || "Not available"}</p></CardContent></Card>
+            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.status")}</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.status}</p></CardContent></Card>
+            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.documentType")}</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.documentType}</p></CardContent></Card>
+            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.documentNumber")}</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.documentNumber || tr("operationsPage.notAvailable")}</p></CardContent></Card>
+            <Card className="p-0"><CardContent className="p-6"><p className="text-sm text-[var(--color-foreground-muted)]">{tr("operationsPage.issuingFacility")}</p><p className="mt-2 text-lg font-semibold text-[var(--color-foreground)]">{result.issuingFacility || tr("operationsPage.notAvailable")}</p></CardContent></Card>
           </div>
         ) : null}
       </div>

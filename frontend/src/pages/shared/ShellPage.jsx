@@ -5,6 +5,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { StatCard } from "../../components/ui/StatCard";
+import { tr } from "../../i18n";
 
 export function ShellPage({
   breadcrumbs,
@@ -64,7 +65,7 @@ export function ShellPage({
       <EmptyState
         action={
           <Button size="lg" type="button">
-            Prepare module workspace
+            {tr("shared.prepareModuleWorkspace")}
           </Button>
         }
         description={emptyDescription}

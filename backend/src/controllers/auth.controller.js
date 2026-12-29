@@ -1,4 +1,7 @@
+import { z } from "zod";
+import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from "../constants/languages.js";
 import { authService } from "../services/auth.service.js";
+import { notificationPreferenceService } from "../services/notification-preference.service.js";
 import { apiResponse } from "../utils/api-response.js";
 
 export async function login(request, response, next) {
@@ -97,6 +100,38 @@ export async function revokeOtherSessions(request, response, next) {
   try {
     const result = await authService.revokeOtherSessions(request.user.sub, request.user.sessionId);
     response.json(apiResponse("Other sessions revoked successfully", result));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/*
+ * The signed-in user's app language (screens, reminders, notifications).
+ * Stored with their notification preferences, so every device and every
+ * server message uses the same language.
+ */
+export async function getMyLanguage(request, response, next) {
+  try {
+    const preference = await notificationPreferenceService.getForUser(request.user.sub);
+    response.json(
+      apiResponse("Your language", {
+        language: preference.preferredLanguage || DEFAULT_LANGUAGE,
+        chosen: Boolean(preference.languageChosenAt),
+        available: LANGUAGE_CODES,
+      }),
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function setMyLanguage(request, response, next) {
+  try {
+    const { language } = z
+      .object({ language: z.enum(LANGUAGE_CODES, { errorMap: () => ({ message: "Choose a language from the list" }) }) })
+      .parse(request.body || {});
+    await notificationPreferenceService.updateForUser(request.user.sub, { preferredLanguage: language, languageChosenAt: new Date() });
+    response.json(apiResponse("Language saved", { language, chosen: true }));
   } catch (error) {
     next(error);
   }

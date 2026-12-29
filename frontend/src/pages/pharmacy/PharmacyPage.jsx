@@ -10,6 +10,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { Tabs } from "../../components/ui/Tabs";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale, tr, codeLabel } from "../../i18n";
 
 function MedicineForm({ onCreated }) {
   const [form, setForm] = useState({
@@ -43,20 +44,20 @@ function MedicineForm({ onCreated }) {
 
   return (
     <Card>
-      <CardHeader eyebrow="Master Data" title="Add medicine" />
+      <CardHeader eyebrow={tr("pharmacyPage.masterData")} title={tr("pharmacyPage.addMedicine")} />
       <CardContent>
         <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit}>
-          <Input label="Generic name" onChange={(event) => setForm((current) => ({ ...current, genericName: event.target.value }))} value={form.genericName} />
-          <Input label="Brand name" onChange={(event) => setForm((current) => ({ ...current, brandName: event.target.value }))} value={form.brandName} />
-          <Input label="Category" onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))} value={form.category} />
-          <Input label="Strength" onChange={(event) => setForm((current) => ({ ...current, strength: event.target.value }))} value={form.strength} />
-          <Input label="Manufacturer" onChange={(event) => setForm((current) => ({ ...current, manufacturer: event.target.value }))} value={form.manufacturer} />
+          <Input label={tr("pharmacyPage.genericName")} onChange={(event) => setForm((current) => ({ ...current, genericName: event.target.value }))} value={form.genericName} />
+          <Input label={tr("pharmacyPage.brandName")} onChange={(event) => setForm((current) => ({ ...current, brandName: event.target.value }))} value={form.brandName} />
+          <Input label={tr("pharmacyPage.category")} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))} value={form.category} />
+          <Input label={tr("pharmacyPage.strength")} onChange={(event) => setForm((current) => ({ ...current, strength: event.target.value }))} value={form.strength} />
+          <Input label={tr("pharmacyPage.manufacturer")} onChange={(event) => setForm((current) => ({ ...current, manufacturer: event.target.value }))} value={form.manufacturer} />
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Min stock" onChange={(event) => setForm((current) => ({ ...current, minimumStockLevel: Number(event.target.value) }))} type="number" value={form.minimumStockLevel} />
-            <Input label="Reorder" onChange={(event) => setForm((current) => ({ ...current, reorderLevel: Number(event.target.value) }))} type="number" value={form.reorderLevel} />
+            <Input label={tr("pharmacyPage.minStock")} onChange={(event) => setForm((current) => ({ ...current, minimumStockLevel: Number(event.target.value) }))} type="number" value={form.minimumStockLevel} />
+            <Input label={tr("pharmacyPage.reorder")} onChange={(event) => setForm((current) => ({ ...current, reorderLevel: Number(event.target.value) }))} type="number" value={form.reorderLevel} />
           </div>
           <div className="md:col-span-2">
-            <Button size="lg" type="submit">Create medicine</Button>
+            <Button size="lg" type="submit">{tr("pharmacyPage.createMedicine")}</Button>
           </div>
         </form>
       </CardContent>
@@ -92,29 +93,29 @@ function StockReceiptForm({ medicines, onReceived }) {
 
   return (
     <Card>
-      <CardHeader eyebrow="Inventory" title="Receive stock" />
+      <CardHeader eyebrow={tr("pharmacyPage.inventory")} title={tr("pharmacyPage.receiveStock")} />
       <CardContent>
         <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit}>
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Medicine</span>
+            <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("pharmacyPage.medicine")}</span>
             <select
-              className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+              className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
               onChange={(event) => setForm((current) => ({ ...current, medicineId: event.target.value }))}
               value={form.medicineId}
             >
-              <option value="">Select medicine</option>
+              <option value="">{tr("pharmacyPage.selectMedicine")}</option>
               {medicines.map((medicine) => (
                 <option key={medicine._id} value={medicine._id}>{medicine.genericName}</option>
               ))}
             </select>
           </label>
-          <Input label="Batch number" onChange={(event) => setForm((current) => ({ ...current, batchNumber: event.target.value }))} value={form.batchNumber} />
-          <Input label="Expiry date" onChange={(event) => setForm((current) => ({ ...current, expiryDate: event.target.value }))} type="date" value={form.expiryDate} />
-          <Input label="Unit cost" onChange={(event) => setForm((current) => ({ ...current, unitCost: Number(event.target.value) }))} type="number" value={form.unitCost} />
-          <Input label="Received quantity" onChange={(event) => setForm((current) => ({ ...current, receivedQuantity: Number(event.target.value) }))} type="number" value={form.receivedQuantity} />
-          <Input label="Reference" onChange={(event) => setForm((current) => ({ ...current, purchaseReference: event.target.value }))} value={form.purchaseReference} />
+          <Input label={tr("pharmacyPage.batchNumber")} onChange={(event) => setForm((current) => ({ ...current, batchNumber: event.target.value }))} value={form.batchNumber} />
+          <Input label={tr("pharmacyPage.expiryDate")} onChange={(event) => setForm((current) => ({ ...current, expiryDate: event.target.value }))} type="date" value={form.expiryDate} />
+          <Input label={tr("pharmacyPage.unitCost")} onChange={(event) => setForm((current) => ({ ...current, unitCost: Number(event.target.value) }))} type="number" value={form.unitCost} />
+          <Input label={tr("pharmacyPage.receivedQuantity")} onChange={(event) => setForm((current) => ({ ...current, receivedQuantity: Number(event.target.value) }))} type="number" value={form.receivedQuantity} />
+          <Input label={tr("pharmacyPage.reference")} onChange={(event) => setForm((current) => ({ ...current, purchaseReference: event.target.value }))} value={form.purchaseReference} />
           <div className="md:col-span-2">
-            <Button size="lg" type="submit">Receive stock</Button>
+            <Button size="lg" type="submit">{tr("pharmacyPage.receiveStock")}</Button>
           </div>
         </form>
       </CardContent>
@@ -161,9 +162,9 @@ function DispenseWorkspace({ prescription, onDispensed }) {
   if (!prescription) {
     return (
       <Card>
-        <CardHeader eyebrow="Dispensing" title="Prescription workspace" />
+        <CardHeader eyebrow={tr("pharmacyPage.dispensing")} title={tr("pharmacyPage.prescriptionWorkspace")} />
         <CardContent>
-          <p className="text-sm text-[var(--color-foreground-muted)]">Select a pending prescription to dispense medicines with FEFO batch guidance.</p>
+          <p className="text-sm text-[var(--color-foreground-muted)]">{tr("pharmacyPage.selectPendingPrescriptionDispense")}</p>
         </CardContent>
       </Card>
     );
@@ -174,7 +175,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
     await api.post(`/pharmacy/prescriptions/${prescription._id}/dispense`, {
       items: dispenseItems,
       notes: "Dispensed from pharmacy workspace",
-      partialDispensingReason: dispenseItems.some((item) => item.markOutOfStock || item.dispensedQuantity === 0) ? "Partial dispensing due to stock constraints" : "",
+      partialDispensingReason: dispenseItems.some((item) => item.markOutOfStock || item.dispensedQuantity === 0) ? tr("pharmacyPage.partialDispensingDueStock") /* stored record, kept in English */ : "",
     });
     await onDispensed();
   }
@@ -182,44 +183,44 @@ function DispenseWorkspace({ prescription, onDispensed }) {
   return (
     <Card>
       <CardHeader
-        description={`${prescription.patientId} • ${prescription.doctorName || "Doctor assigned"}`}
+        description={`${prescription.patientId} • ${prescription.doctorName || tr("pharmacyPage.doctorAssigned")}`}
         eyebrow={prescription.prescriptionNumber}
-        title="Dispense prescription"
+        title={tr("pharmacyPage.dispensePrescription")}
       />
       <CardContent>
         <form className="space-y-4" onSubmit={handleSubmit}>
           {prescription.items.map((item, index) => (
-            <div key={`${prescription._id}-${index}`} className="rounded-[1.5rem] border border-[var(--color-border)] p-4">
+            <div key={`${prescription._id}-${index}`} className="rounded-xl border border-[var(--color-border)] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h4 className="font-semibold text-[var(--color-foreground)]">{item.name}</h4>
                   <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">
-                    {item.strength || "Strength pending"} • Qty {item.quantity} • Remaining {Math.max(item.quantity - (item.dispensedQuantity || 0), 0)}
+                    {item.strength || tr("pharmacyPage.strengthPending")} • Qty {item.quantity} • Remaining {Math.max(item.quantity - (item.dispensedQuantity || 0), 0)}
                   </p>
-                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">Available: {availability[index]?.totalAvailable || 0}</p>
+                  <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{tr("pharmacyPage.available")}: {availability[index]?.totalAvailable || 0}</p>
                 </div>
                 <Badge tone={availability[index]?.totalAvailable > 0 ? "success" : "danger"}>
-                  {availability[index]?.recommendedBatch ? `FEFO ${availability[index].recommendedBatch.batchNumber}` : "No valid batch"}
+                  {availability[index]?.recommendedBatch ? `FEFO ${availability[index].recommendedBatch.batchNumber}` : tr("pharmacyPage.noValidBatch")}
                 </Badge>
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-3">
                 <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">Batch</span>
+                  <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("pharmacyPage.batch")}</span>
                   <select
-                    className="w-full rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
+                    className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm"
                     onChange={(event) => setDispenseItems((current) => current.map((entry) => entry.itemIndex === index ? { ...entry, batchId: event.target.value, markOutOfStock: false } : entry))}
                     value={dispenseItems.find((entry) => entry.itemIndex === index)?.batchId || ""}
                   >
-                    <option value="">Select batch</option>
+                    <option value="">{tr("pharmacyPage.selectBatch")}</option>
                     {(availability[index]?.batches || []).map((batch) => (
                       <option key={batch._id} value={batch._id}>
-                        {batch.batchNumber} • exp {new Date(batch.expiryDate).toLocaleDateString("en-IN")}
+                        {batch.batchNumber} • exp {new Date(batch.expiryDate).toLocaleDateString(currentLocale())}
                       </option>
                     ))}
                   </select>
                 </label>
                 <Input
-                  label="Dispense qty"
+                  label={tr("pharmacyPage.dispenseQty")}
                   onChange={(event) => setDispenseItems((current) => current.map((entry) => entry.itemIndex === index ? { ...entry, dispensedQuantity: Number(event.target.value), markOutOfStock: Number(event.target.value) === 0 } : entry))}
                   type="number"
                   value={dispenseItems.find((entry) => entry.itemIndex === index)?.dispensedQuantity ?? 0}
@@ -230,12 +231,12 @@ function DispenseWorkspace({ prescription, onDispensed }) {
                     onChange={(event) => setDispenseItems((current) => current.map((entry) => entry.itemIndex === index ? { ...entry, markOutOfStock: event.target.checked, dispensedQuantity: event.target.checked ? 0 : entry.dispensedQuantity } : entry))}
                     type="checkbox"
                   />
-                  Mark out of stock
+                  {tr("pharmacyPage.markOutStock")}
                 </label>
               </div>
             </div>
           ))}
-          <Button size="lg" type="submit">Confirm dispensing</Button>
+          <Button size="lg" type="submit">{tr("pharmacyPage.confirmDispensing")}</Button>
         </form>
       </CardContent>
     </Card>
@@ -279,10 +280,10 @@ export function PharmacyPage() {
 
   const statCards = stats
     ? [
-        { label: "Pending", value: String(stats.pendingPrescriptions), detail: "Waiting for pharmacist", accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
-        { label: "Dispensed Today", value: String(stats.dispensedToday), detail: "Closed today", accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
-        { label: "Low Stock", value: String(stats.lowStockCount), detail: "Needs reorder", accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
-        { label: "Expiry Alerts", value: String(stats.expiryAlertCount), detail: "Batches at risk", accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
+        { get label() { return tr("pharmacyPage.pending"); }, value: String(stats.pendingPrescriptions), get detail() { return tr("pharmacyPage.waitingPharmacist"); }, accent: "linear-gradient(135deg,#2E7D32,#6bd388)" },
+        { get label() { return tr("pharmacyPage.dispensedToday"); }, value: String(stats.dispensedToday), get detail() { return tr("pharmacyPage.closedToday"); }, accent: "linear-gradient(135deg,#00879a,#6bd8e2)" },
+        { get label() { return tr("pharmacyPage.lowStock"); }, value: String(stats.lowStockCount), get detail() { return tr("pharmacyPage.needsReorder"); }, accent: "linear-gradient(135deg,#d89812,#f7d27d)" },
+        { get label() { return tr("pharmacyPage.expiryAlerts"); }, value: String(stats.expiryAlertCount), get detail() { return tr("pharmacyPage.batchesRisk"); }, accent: "linear-gradient(135deg,#c83f3f,#f6a09e)" },
       ]
     : [];
 
@@ -290,9 +291,9 @@ export function PharmacyPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="Medicine inventory, stock movement controls, and prescription dispensing are now connected to the live pharmacy workflow."
-        eyebrow="Pharmacy"
-        title="Pharmacy operations"
+        description={tr("pharmacyPage.medicineInventoryStockMovement")}
+        eyebrow={tr("pharmacyPage.pharmacy")}
+        title={tr("pharmacyPage.pharmacyOperations")}
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -303,10 +304,10 @@ export function PharmacyPage() {
 
       <Tabs
         items={[
-          { label: "Dashboard", value: "dashboard" },
-          { label: "Medicines", value: "medicines" },
-          { label: "Dispensing", value: "dispensing" },
-          { label: "Alerts", value: "alerts" },
+          { get label() { return tr("pharmacyPage.dashboard"); }, value: "dashboard" },
+          { get label() { return tr("pharmacyPage.medicines"); }, value: "medicines" },
+          { get label() { return tr("pharmacyPage.dispensing"); }, value: "dispensing" },
+          { get label() { return tr("pharmacyPage.alerts"); }, value: "alerts" },
         ]}
         onChange={setTab}
         value={tab}
@@ -321,17 +322,17 @@ export function PharmacyPage() {
 
       {tab === "medicines" ? (
         <Card>
-          <CardHeader eyebrow="Inventory List" title="Medicine master and availability" />
+          <CardHeader eyebrow={tr("pharmacyPage.inventoryList")} title={tr("pharmacyPage.medicineMasterAvailability")} />
           <CardContent className="space-y-4">
-            <Input label="Search medicines" onChange={(event) => setSearch(event.target.value)} value={search} />
+            <Input label={tr("pharmacyPage.searchMedicines")} onChange={(event) => setSearch(event.target.value)} value={search} />
             <DataTable
               columns={[
-                { key: "medicineCode", label: "Code" },
-                { key: "genericName", label: "Generic" },
-                { key: "brandName", label: "Brand" },
-                { key: "category", label: "Category" },
-                { key: "strength", label: "Strength" },
-                { key: "activeStatus", label: "Status", render: (value) => <Badge tone={value ? "success" : "danger"}>{value ? "active" : "inactive"}</Badge> },
+                { key: "medicineCode", get label() { return tr("pharmacyPage.code"); } },
+                { key: "genericName", get label() { return tr("pharmacyPage.generic"); } },
+                { key: "brandName", get label() { return tr("pharmacyPage.brand"); } },
+                { key: "category", get label() { return tr("pharmacyPage.category"); } },
+                { key: "strength", get label() { return tr("pharmacyPage.strength"); } },
+                { key: "activeStatus", get label() { return tr("pharmacyPage.status"); }, render: (value) => <Badge tone={value ? "success" : "danger"}>{value ? "active" : "inactive"}</Badge> },
               ]}
               rows={medicines}
             />
@@ -342,11 +343,11 @@ export function PharmacyPage() {
       {tab === "dispensing" ? (
         <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
           <Card>
-            <CardHeader eyebrow="Queue" title="Pending prescriptions" />
+            <CardHeader eyebrow={tr("pharmacyPage.queue")} title={tr("pharmacyPage.pendingPrescriptions")} />
             <CardContent className="space-y-3">
               {pendingPrescriptions.map((prescription) => (
                 <button
-                  className={`block w-full rounded-[1.5rem] border p-4 text-left ${
+                  className={`block w-full rounded-xl border p-4 text-left ${
                     selectedPrescription?._id === prescription._id
                       ? "border-[var(--color-brand)] bg-[var(--color-surface-elevated)]"
                       : "border-[var(--color-border)]"
@@ -359,9 +360,9 @@ export function PharmacyPage() {
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">{prescription.prescriptionNumber}</p>
                       <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{prescription.patientId}</h4>
-                      <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{prescription.doctorName || "Doctor assigned"}</p>
+                      <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{prescription.doctorName || tr("pharmacyPage.doctorAssigned")}</p>
                     </div>
-                    <Badge tone={prescription.status === "partially_dispensed" ? "warning" : "info"}>{prescription.status}</Badge>
+                    <Badge tone={prescription.status === "partially_dispensed" ? "warning" : "info"}>{codeLabel(prescription.status)}</Badge>
                   </div>
                 </button>
               ))}
@@ -374,26 +375,26 @@ export function PharmacyPage() {
       {tab === "alerts" ? (
         <section className="grid gap-6 xl:grid-cols-2">
           <Card>
-            <CardHeader eyebrow="Low Stock" title="Medicines requiring attention" />
+            <CardHeader eyebrow={tr("pharmacyPage.lowStock")} title={tr("pharmacyPage.medicinesRequiringAttention")} />
             <CardContent>
               <DataTable
                 columns={[
-                  { key: "genericName", label: "Medicine" },
-                  { key: "totalAvailable", label: "Available" },
-                  { key: "reorderLevel", label: "Reorder" },
+                  { key: "genericName", get label() { return tr("pharmacyPage.medicine"); } },
+                  { key: "totalAvailable", get label() { return tr("pharmacyPage.available"); } },
+                  { key: "reorderLevel", get label() { return tr("pharmacyPage.reorder"); } },
                 ]}
                 rows={lowStock}
               />
             </CardContent>
           </Card>
           <Card>
-            <CardHeader eyebrow="Expiry" title="Batch expiry alerts" />
+            <CardHeader eyebrow={tr("pharmacyPage.expiry")} title={tr("pharmacyPage.batchExpiryAlerts")} />
             <CardContent>
               <DataTable
                 columns={[
-                  { key: "batchNumber", label: "Batch" },
-                  { key: "risk", label: "Risk", render: (value) => <Badge tone={String(value).includes("7") || value === "expired" ? "danger" : "warning"}>{value}</Badge> },
-                  { key: "expiryDate", label: "Expiry", render: (value) => new Date(value).toLocaleDateString("en-IN") },
+                  { key: "batchNumber", get label() { return tr("pharmacyPage.batch"); } },
+                  { key: "risk", get label() { return tr("pharmacyPage.risk"); }, render: (value) => <Badge tone={String(value).includes("7") || value === "expired" ? "danger" : "warning"}>{codeLabel(value)}</Badge> },
+                  { key: "expiryDate", get label() { return tr("pharmacyPage.expiry"); }, render: (value) => new Date(value).toLocaleDateString(currentLocale()) },
                 ]}
                 rows={expiryAlerts}
               />

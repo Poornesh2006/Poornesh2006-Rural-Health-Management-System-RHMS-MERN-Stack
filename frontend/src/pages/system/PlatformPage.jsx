@@ -4,6 +4,7 @@ import { Badge } from "../../components/ui/Badge";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { tr } from "../../i18n";
 
 export function PlatformPage() {
   const [state, setState] = useState({ organizations: [], facilities: [], featureFlags: [] });
@@ -16,14 +17,14 @@ export function PlatformPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumbs={getBreadcrumbs("/platform")}
-        description="Multi-PHC context, tenant hierarchy, and backend-enforced feature flags are managed from this platform workspace."
-        eyebrow="Platform"
-        title="Organization and facility control"
+        description={tr("systemPages.multiPhcContextTenant")}
+        eyebrow={tr("systemPages.platform")}
+        title={tr("systemPages.organizationFacilityControl")}
       />
 
       <section className="grid gap-6 xl:grid-cols-3">
         <Card>
-          <CardHeader eyebrow="Organizations" title={`Count: ${state.organizations.length}`} />
+          <CardHeader eyebrow={tr("systemPages.organizations")} title={`Count: ${state.organizations.length}`} />
           <CardContent className="space-y-3">
             {state.organizations.map((item) => (
               <div key={item._id} className="rounded-2xl border border-[var(--color-border)] p-4">
@@ -35,7 +36,7 @@ export function PlatformPage() {
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Facilities" title={`Count: ${state.facilities.length}`} />
+          <CardHeader eyebrow={tr("systemPages.facilities")} title={`Count: ${state.facilities.length}`} />
           <CardContent className="space-y-3">
             {state.facilities.map((item) => (
               <div key={item._id} className="rounded-2xl border border-[var(--color-border)] p-4">
@@ -47,7 +48,7 @@ export function PlatformPage() {
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Feature Flags" title="Backend enforced" />
+          <CardHeader eyebrow={tr("systemPages.featureFlags")} title={tr("systemPages.backendEnforced")} />
           <CardContent className="space-y-3">
             {state.featureFlags.map((item) => (
               <div key={item._id} className="flex items-center justify-between rounded-2xl border border-[var(--color-border)] p-4">

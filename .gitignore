@@ -7,3 +7,5 @@ coverage
 backend/.env
 frontend/.env
 submission/*.zip
+# Development-only web-push keys (generated automatically)
+backend/.vapid-dev.json

@@ -1,0 +1,82 @@
+{
+  "slot": {
+    "morning": "morning",
+    "afternoon": "afternoon",
+    "night": "night"
+  },
+  "food": {
+    "before_food": "before food",
+    "after_food": "after food",
+    "with_food": "with food",
+    "any_time": ""
+  },
+  "reminder": {
+    "fallbackTitle": "Reminder",
+    "reasonSuffix": " Reason: {{reason}}.",
+    "visitDayBefore": {
+      "title": "Clinic visit tomorrow",
+      "message": "Reminder: your visit is on {{when}}.{{reason}}{{notes}}"
+    },
+    "visitMorning": {
+      "title": "Clinic visit today",
+      "message": "Your visit is today at {{time}}.{{notes}}"
+    },
+    "dose": {
+      "title": "Time for {{medicine}}",
+      "message": "Take your {{slot}} dose: {{dose}} of {{medicine}}{{food}}."
+    },
+    "refill": {
+      "title": "{{medicine}} is running out",
+      "message": "Your {{medicine}} course ends on {{date}}. Ask the clinic if you need a refill."
+    },
+    "expiry": {
+      "title": "{{medicine}} expires soon",
+      "message": "Your {{medicine}} pack expires on {{date}}. Don't use it after that date — contact the clinic for a new pack."
+    },
+    "missedVisitPatient": {
+      "title": "You missed your visit",
+      "message": "You missed your clinic visit on {{when}}. Please contact the clinic to book a new date."
+    },
+    "missedVisitDoctor": {
+      "title": "Missed visit: {{patientName}}",
+      "message": "{{patientName}} ({{patientId}}) did not attend the follow-up visit planned for {{when}}{{reason}}."
+    },
+    "test": {
+      "title": "Test reminder",
+      "message": "This is a test. Your medicine and visit reminders will arrive like this."
+    },
+    "healthCheck": {
+      "title": "Time to check your {{metric}}",
+      "message": "Please check your {{metric}}{{context}} and add the reading in the app. Your doctor asked for it."
+    }
+  },
+  "familyReminder": {
+    "doseTitle": "{{name}}'s {{medicine}}{{at}}",
+    "doseMessage": "Time for {{name}}'s {{slot}} dose: {{dose}} of {{medicine}}{{food}}.",
+    "title": "{{name}}: {{title}}",
+    "message": "For {{name}}: {{message}}",
+    "healthCheckTitle": "Time to check {{name}}'s {{metric}}",
+    "healthCheckMessage": "The doctor asked for {{name}}'s {{metric}} to be checked now. Add the reading in the app."
+  },
+  "family": {
+    "requestTitle": "Family access request",
+    "requestMessage": "{{manager}} asked to help manage your health record and reminders. Open Family to allow or decline.",
+    "allowedTitle": "Family access allowed",
+    "declinedTitle": "Family access declined",
+    "allowedMessage": "{{member}} allowed your request to manage their health record.",
+    "declinedMessage": "{{member}} declined your request to manage their health record.",
+    "clinicApprovedMessage": "The clinic confirmed your family link. You can now switch to this family member in the app."
+  },
+  "metric": {
+    "bp": "blood pressure",
+    "sugar": "blood sugar",
+    "weight": "weight",
+    "temperature": "temperature",
+    "pulse": "pulse"
+  },
+  "sugarContext": {
+    "fasting": "before food",
+    "after_meal": "after a meal",
+    "random": "any time"
+  }
+}

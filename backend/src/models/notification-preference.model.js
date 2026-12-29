@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from "../constants/languages.js";
 
 const notificationPreferenceSchema = new mongoose.Schema(
   {
@@ -14,7 +15,10 @@ const notificationPreferenceSchema = new mongoose.Schema(
     vaccinationReminders: { type: Boolean, default: true },
     pharmacyNotifications: { type: Boolean, default: true },
     securityAlerts: { type: Boolean, default: true },
-    preferredLanguage: { type: String, enum: ["en", "ta"], default: "en" },
+    // The user's app language: screens, reminders and notifications.
+    preferredLanguage: { type: String, enum: LANGUAGE_CODES, default: DEFAULT_LANGUAGE },
+    /** Set when the user picked a language themself (else the device language is adopted). */
+    languageChosenAt: { type: Date, default: null },
     quietHoursStart: { type: String, default: "22:00" },
     quietHoursEnd: { type: String, default: "06:00" },
     timezone: { type: String, default: "Asia/Kolkata" },

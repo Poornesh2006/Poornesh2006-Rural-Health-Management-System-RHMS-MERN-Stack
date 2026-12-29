@@ -1,101 +1,153 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { FiMapPin, FiSearch, FiX } from "react-icons/fi";
+import { GiPill } from "react-icons/gi";
 import { api } from "../../services/api";
 import { Button } from "../../components/ui/Button";
-import { Card, CardContent } from "../../components/ui/Card";
+import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { DataTable } from "../../components/ui/DataTable";
 import { Badge } from "../../components/ui/Badge";
-import { FilterBar } from "../../components/ui/FilterBar";
 import { FloatingActionButton } from "../../components/ui/FloatingActionButton";
-import { Input } from "../../components/ui/Input";
+import { Input, Select } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { SearchBar } from "../../components/ui/SearchBar";
+import { Pagination } from "../../components/ui/Pagination";
 import { offlineDb } from "../../services/offline-db";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
+import { currentLocale, tr, codeLabel } from "../../i18n";
+
+const PAGE_SIZE = 15;
+const EMPTY_FILTERS = { search: "", village: "", gender: "", ageGroup: "", hasActiveMedicines: "" };
 
 function getRiskTone(chronicDiseases = []) {
-  if (chronicDiseases.length >= 2) {
-    return { label: "High", tone: "danger" };
-  }
-
-  if (chronicDiseases.length === 1) {
-    return { label: "Moderate", tone: "warning" };
-  }
-
-  return { label: "Low", tone: "info" };
+  if (chronicDiseases.length >= 2) return { get label() { return tr("patientsStaff.high"); }, tone: "danger" };
+  if (chronicDiseases.length === 1) return { get label() { return tr("patientsStaff.moderate"); }, tone: "warning" };
+  return { get label() { return tr("patientsStaff.low"); }, tone: "info" };
 }
 
+/**
+ * Patient registry: search by name / phone / ID, filter by village, gender,
+ * age group and "on medicines", with pagination. The last page loaded is
+ * cached for offline viewing.
+ */
 export function PatientListPage() {
   const location = useLocation();
-  const [patients, setPatients] = useState([]);
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [typed, setTyped] = useState({ search: "", village: "" }); // debounced text fields
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState({ items: [], total: 0 });
+  const [loading, setLoading] = useState(true);
+  const [offline, setOffline] = useState(false);
+
+  // Wait for typing to pause before searching.
+  useEffect(() => {
+    const timer = setTimeout(() => setTyped({ search: filters.search.trim(), village: filters.village.trim() }), 350);
+    return () => clearTimeout(timer);
+  }, [filters.search, filters.village]);
+
+  // Any filter change goes back to page 1.
+  useEffect(() => setPage(1), [typed, filters.gender, filters.ageGroup, filters.hasActiveMedicines]);
+
+  const loadPatients = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await api.get("/patients", {
+        params: {
+          page,
+          limit: PAGE_SIZE,
+          search: typed.search || undefined,
+          village: typed.village || undefined,
+          gender: filters.gender || undefined,
+          ageGroup: filters.ageGroup || undefined,
+          hasActiveMedicines: filters.hasActiveMedicines || undefined,
+        },
+      });
+      const { items, pagination } = response.data.data;
+      setData({ items, total: pagination.total });
+      setOffline(false);
+      await offlineDb.set("cachedPatients", "patient-list", items);
+    } catch {
+      setData({ items: (await offlineDb.get("cachedPatients", "patient-list")) || [], total: 0 });
+      setOffline(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, typed, filters.gender, filters.ageGroup, filters.hasActiveMedicines]);
 
   useEffect(() => {
-    async function loadPatients() {
-      try {
-        const response = await api.get("/patients", {
-          params: { search },
-        });
-        setPatients(response.data.data.items);
-        await offlineDb.set("cachedPatients", "patient-list", response.data.data.items);
-      } catch {
-        setPatients((await offlineDb.get("cachedPatients", "patient-list")) || []);
-      }
-    }
-
     loadPatients();
-  }, [search]);
+  }, [loadPatients]);
+
+  const setFilter = (key) => (event) => setFilters((current) => ({ ...current, [key]: event.target.value }));
+  const hasFilters = Object.values(filters).some(Boolean);
 
   const rows = useMemo(
     () =>
-      patients.map((patient) => {
-        const risk = getRiskTone(patient.medicalFlags?.chronicDiseases || []);
-
-        return {
-          id: patient.patientId,
-          name: patient.fullName,
-          patientId: patient.patientId,
-          village: patient.address?.village || "Unknown",
-          lastVisit: patient.updatedAt ? new Date(patient.updatedAt).toLocaleDateString("en-IN") : "New",
-          status: patient.status,
-          risk,
-        };
-      }),
-    [patients],
+      data.items.map((patient) => ({
+        id: patient.patientId,
+        name: patient.fullName,
+        phone: patient.phone,
+        patientId: patient.patientId,
+        village: patient.address?.village || "Unknown",
+        age: patient.age ?? "—",
+        gender: patient.gender,
+        lastVisit: patient.updatedAt ? new Date(patient.updatedAt).toLocaleDateString(currentLocale()) : tr("patientsStaff.new"),
+        status: patient.status,
+        onMedicines: patient.hasActiveMedicines,
+        risk: getRiskTone(patient.medicalFlags?.chronicDiseases || []),
+      })),
+    [data.items],
   );
 
   const columns = [
-    { key: "name", label: "Patient" },
-    { key: "patientId", label: "Patient ID" },
-    { key: "village", label: "Village" },
-    { key: "lastVisit", label: "Last Activity" },
+    {
+      key: "name",
+      get label() { return tr("patientsStaff.patient"); },
+      render: (value, row) => (
+        <Link className="font-medium text-primary hover:underline" to={`/patients/${row.patientId}`}>
+          {value}
+          <span className="block text-xs font-normal text-fg-muted">
+            {row.patientId} · {row.phone}
+          </span>
+        </Link>
+      ),
+    },
+    { key: "age", get label() { return tr("patientsStaff.age"); }, render: (value, row) => <span className="capitalize">{value} {row.gender ? `· ${row.gender}` : ""}</span> },
+    { key: "village", get label() { return tr("patientsStaff.village"); } },
+    { key: "lastVisit", get label() { return tr("patientsStaff.lastActivity"); } },
     {
       key: "status",
-      label: "Status",
-      render: (value) => <Badge tone={value === "archived" ? "danger" : "success"}>{value}</Badge>,
+      get label() { return tr("patientsStaff.status"); },
+      render: (value, row) => (
+        <span className="flex flex-wrap gap-1">
+          <Badge tone={value === "archived" ? "danger" : "success"}>{codeLabel(value)}</Badge>
+          {row.onMedicines ? (
+            <Badge tone="brand">
+              <GiPill aria-hidden="true" className="mr-1 inline" size={12} />
+              {tr("patientsStaff.medicines")}
+            </Badge>
+          ) : null}
+        </span>
+      ),
     },
-    {
-      key: "risk",
-      label: "Risk",
-      render: (value) => <Badge tone={value.tone}>{value.label}</Badge>,
-    },
+    { key: "risk", get label() { return tr("patientsStaff.risk"); }, render: (value) => <Badge tone={value.tone}>{codeLabel(value.label)}</Badge> },
     {
       key: "actions",
-      label: "Actions",
+      get label() { return tr("patientsStaff.actions"); },
       render: (_value, row) => (
         <div className="flex flex-wrap gap-2">
           <Link to={`/patients/${row.patientId}`}>
-            <Button size="sm" type="button" variant="secondary">
-              View
+            <Button asChild size="sm" variant="secondary">
+              {tr("patientsStaff.view")}
             </Button>
           </Link>
+          {/* TODO (Feature 3): replace the external QR service with a locally generated code. */}
           <a
             href={`https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(`rhms://patient/${row.patientId}`)}`}
             rel="noreferrer"
             target="_blank"
           >
-            <Button size="sm" type="button" variant="ghost">
-              QR
+            <Button asChild size="sm" variant="ghost">
+              {tr("patientsStaff.qr")}
             </Button>
           </a>
         </div>
@@ -108,35 +160,63 @@ export function PatientListPage() {
       <PageHeader
         actions={
           <Link to="/patients/register">
-            <Button size="lg" type="button">Register patient</Button>
+            <Button asChild size="lg">
+              {tr("patientsStaff.registerPatient")}
+            </Button>
           </Link>
         }
         breadcrumbs={getBreadcrumbs(location.pathname)}
-        description="This page now loads patient records from MongoDB through the secured patient API."
-        eyebrow="Patients"
-        title="Patient registry and triage overview"
+        description={tr("patientsStaff.searchFilterRegisteredPatients")}
+        title={tr("patientsStaff.patients")}
       />
 
       <Card>
-        <CardContent className="mt-0 space-y-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="w-full lg:max-w-md">
-              <SearchBar className="w-full" placeholder="Search by patient ID, phone, village..." />
-              <div className="mt-3">
-                <Input
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Type to search live records..."
-                  value={search}
-                />
-              </div>
-            </div>
-            <FilterBar filters={["All Status", "High Risk", "Village", "Recent Visits"]} />
+        <CardHeader
+          action={
+            hasFilters ? (
+              <Button onClick={() => setFilters(EMPTY_FILTERS)} size="sm" variant="ghost">
+                <FiX aria-hidden="true" size={14} /> Clear filters
+              </Button>
+            ) : null
+          }
+          description={offline ? tr("patientsStaff.youReOfflineShowing") : undefined}
+          title={tr("patientsStaff.findPatients")}
+        />
+        <CardContent className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1.3fr_1fr_1fr_1.2fr]">
+            <Input icon={FiSearch} label={tr("patientsStaff.search")} maxLength={100} onChange={setFilter("search")} placeholder={tr("patientsStaff.namePhonePatientId")} value={filters.search} />
+            <Input icon={FiMapPin} label={tr("patientsStaff.village")} maxLength={60} onChange={setFilter("village")} placeholder={tr("patientsStaff.anyVillage")} value={filters.village} />
+            <Select label={tr("patientsStaff.gender")} onChange={setFilter("gender")} value={filters.gender}>
+              <option value="">{tr("patientsStaff.any")}</option>
+              <option value="female">{tr("patientsStaff.female")}</option>
+              <option value="male">{tr("patientsStaff.male")}</option>
+              <option value="other">{tr("patientsStaff.other")}</option>
+            </Select>
+            <Select label={tr("patientsStaff.ageGroup")} onChange={setFilter("ageGroup")} value={filters.ageGroup}>
+              <option value="">{tr("patientsStaff.anyAge")}</option>
+              <option value="child">{tr("patientsStaff.child017")}</option>
+              <option value="adult">{tr("patientsStaff.adult1859")}</option>
+              <option value="senior">{tr("patientsStaff.senior60")}</option>
+            </Select>
+            <Select label={tr("patientsStaff.medicines2")} onChange={setFilter("hasActiveMedicines")} value={filters.hasActiveMedicines}>
+              <option value="">{tr("patientsStaff.anyone")}</option>
+              <option value="true">{tr("patientsStaff.hasActiveMedicines")}</option>
+              <option value="false">{tr("patientsStaff.noActiveMedicines")}</option>
+            </Select>
           </div>
 
-          <DataTable columns={columns} rows={rows} />
+          <DataTable
+            caption={tr("patientsStaff.patients")}
+            columns={columns}
+            emptyDescription={hasFilters ? tr("patientsStaff.tryFewerFiltersDifferent") : tr("patientsStaff.registerFirstPatientGet")}
+            emptyTitle={tr("patientsStaff.noPatientsFound")}
+            loading={loading}
+            rows={rows}
+          />
+          {!offline ? <Pagination limit={PAGE_SIZE} onChange={setPage} page={page} total={data.total} /> : null}
         </CardContent>
       </Card>
-      <FloatingActionButton label="Add patient" to="/patients/register" />
+      <FloatingActionButton label={tr("patientsStaff.addPatient")} to="/patients/register" />
     </div>
   );
 }

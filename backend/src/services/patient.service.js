@@ -1,3 +1,4 @@
+import { MedicationPlan } from "../models/medication-plan.model.js";
 import { patientRepository } from "../repositories/patient.repository.js";
 import { laboratoryRepository } from "../repositories/laboratory.repository.js";
 import { pharmacyRepository } from "../repositories/pharmacy.repository.js";
@@ -10,9 +11,17 @@ import { randomUUID } from "crypto";
 
 export const patientService = {
   async listPatients(query, tenant) {
-    const page = Number(query.page || 1);
-    const limit = Number(query.limit || 10);
+    const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(query.limit, 10) || 10));
+    // "Has active medicines" = has a running medicine course in their care plan.
+    const activeRefs =
+      query.hasActiveMedicines === "true" || query.hasActiveMedicines === "false"
+        ? await MedicationPlan.distinct("patientRef", { status: "active" })
+        : null;
     const result = await patientRepository.findAll({
+      ageGroup: query.ageGroup,
+      patientRefsIn: query.hasActiveMedicines === "true" ? activeRefs : undefined,
+      patientRefsNotIn: query.hasActiveMedicines === "false" ? activeRefs : undefined,
       search: query.search || "",
       status: query.status,
       gender: query.gender,
@@ -21,12 +30,16 @@ export const patientService = {
       page,
       limit,
       tenant,
-      sortBy: query.sortBy || "createdAt",
-      sortOrder: query.sortOrder || "desc",
+      sortBy: ["createdAt", "fullName", "updatedAt", "patientId"].includes(query.sortBy) ? query.sortBy : "createdAt",
+      sortOrder: query.sortOrder === "asc" ? "asc" : "desc",
     });
 
+    const onMedicines = new Set(
+      (await MedicationPlan.distinct("patientRef", { status: "active", patientRef: { $in: result.items.map((item) => item._id) } })).map(String),
+    );
+
     return {
-      items: result.items,
+      items: result.items.map((item) => ({ ...item, hasActiveMedicines: onMedicines.has(String(item._id)) })),
       pagination: {
         page,
         limit,
