@@ -16,3 +16,9 @@ backend/backups/
 backups/
 test-results/
 playwright-report/
+frontend/.e2e-dist/
+frontend/test-results/
+
+# Real keys for the live site (never committed)
+.env.*
+!.env.example

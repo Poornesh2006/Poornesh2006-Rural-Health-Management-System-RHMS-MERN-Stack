@@ -1,3 +1,5 @@
+import { withPatientNames } from "../utils/patient-names.js";
+import { escapeRegex } from "../utils/security.js";
 import { DispensingRecord } from "../models/dispensing-record.model.js";
 import { MedicineBatch } from "../models/medicine-batch.model.js";
 import { Medicine } from "../models/medicine.model.js";
@@ -20,9 +22,9 @@ export const pharmacyRepository = {
     if (typeof activeStatus === "boolean") query.activeStatus = activeStatus;
     if (search) {
       query.$or = [
-        { genericName: new RegExp(search, "i") },
-        { brandName: new RegExp(search, "i") },
-        { medicineCode: new RegExp(search, "i") },
+        { genericName: new RegExp(escapeRegex(search), "i") },
+        { brandName: new RegExp(escapeRegex(search), "i") },
+        { medicineCode: new RegExp(escapeRegex(search), "i") },
       ];
     }
     const skip = (page - 1) * limit;
@@ -43,7 +45,7 @@ export const pharmacyRepository = {
   },
 
   async listSuppliers({ search = "" } = {}) {
-    const query = search ? { $or: [{ name: new RegExp(search, "i") }, { supplierCode: new RegExp(search, "i") }] } : {};
+    const query = search ? { $or: [{ name: new RegExp(escapeRegex(search), "i") }, { supplierCode: new RegExp(escapeRegex(search), "i") }] } : {};
     return Supplier.find(query).sort({ name: 1 }).lean();
   },
 
@@ -67,9 +69,9 @@ export const pharmacyRepository = {
   },
 
   async listPendingPrescriptions() {
-    return Prescription.find({ status: { $in: ["created", "pending_pharmacy", "partially_dispensed"] } })
+    return withPatientNames(await Prescription.find({ status: { $in: ["created", "pending_pharmacy", "partially_dispensed"] } })
       .sort({ createdAt: -1 })
-      .lean();
+      .lean());
   },
 
   async findPrescriptionById(id) {

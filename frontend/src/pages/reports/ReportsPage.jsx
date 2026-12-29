@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
@@ -8,6 +8,7 @@ import { DataTable } from "../../components/ui/DataTable";
 import { Input } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Tabs } from "../../components/ui/Tabs";
+import { downloadFile } from "../../utils/download";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale, tr, codeLabel } from "../../i18n";
 
@@ -26,26 +27,7 @@ function toQueryString(params) {
   return search.toString();
 }
 
-async function downloadExport(params) {
-  const query = toQueryString(params);
-  const response = await fetch(`http://localhost:5000/api/v1/reports/export?${query}`, {
-    headers: {
-      Authorization: `Bearer ${window.localStorage.getItem("rhms-access-token")}`,
-    },
-  });
-  const blob = await response.blob();
-  const contentDisposition = response.headers.get("Content-Disposition") || "";
-  const filenameMatch = contentDisposition.match(/filename="(.+)"/);
-  const filename = filenameMatch ? filenameMatch[1] : "rhms-report";
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
-}
+const downloadExport = (params) => downloadFile(`/reports/export?${toQueryString(params)}`, `${params.module}-report.${params.exportFormat || "pdf"}`);
 
 export function ReportsPage() {
   const location = useLocation();
@@ -64,7 +46,7 @@ export function ReportsPage() {
     sortingDirection: "desc",
     chartType: "table",
     exportFormat: "pdf",
-    reportTitle: "RHMS Analytics Report",
+    reportTitle: tr("reportsPage.defaultTitle"),
   });
   const [saveForm, setSaveForm] = useState({ reportName: "", description: "", visibility: "private" });
 
@@ -104,7 +86,7 @@ export function ReportsPage() {
   }
 
   async function handleSavePreset() {
-    await api.post("/reports/saved", {
+    await saving.post("/reports/saved", {
       reportName: saveForm.reportName,
       description: saveForm.description,
       visibility: saveForm.visibility,
@@ -310,7 +292,7 @@ export function ReportsPage() {
                       </Button>
                       <Button
                         onClick={async () => {
-                          await api.delete(`/reports/saved/${row._id}`);
+                          await saving.delete(`/reports/saved/${row._id}`);
                           await loadReportMeta();
                         }}
                         size="sm"

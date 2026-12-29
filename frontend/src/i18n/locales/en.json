@@ -54,7 +54,8 @@
     "admin": "Admin",
     "open": "Open",
     "jump": "Jump",
-    "noResults": "No matching page or record found."
+    "noResults": "No matching page or record found.",
+    "offlineNotice": "You are offline. You can still read what was opened before."
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -151,15 +152,6 @@
     "searchPages": "Search pages"
   },
   "dashboard": {
-    "liveCommandCenter": "Live command center",
-    "heroTitle": "Unified patient registration, queue control, clinical coordination, and public-health insight.",
-    "heroDescription": "Today's clinic at a glance: patients, queues, follow-ups and stock, so the team can act quickly.",
-    "openPatientIntake": "Open patient intake",
-    "reviewAppointments": "Review today's appointments",
-    "emergencyReadiness": "Check emergency readiness",
-    "liveOperations": "Live Operations",
-    "sectionTitle": "Operational dashboard built from shared design primitives",
-    "sectionDescription": "Live widgets, queue visibility, staff readiness, and care activity have been restyled into a calmer healthcare command center.",
     "hero": {
       "seenToday": "Seen today",
       "seenDetail": "{{seen}} of {{total}} appointments done",
@@ -670,7 +662,8 @@
     "confirm": "Confirm",
     "emptyTitle": "Nothing here yet",
     "emptyDescription": "Records will appear here once they are added.",
-    "filters": "Filters"
+    "filters": "Filters",
+    "saved": "Saved"
   },
   "slots": {
     "doctor": "Doctor",
@@ -1216,7 +1209,8 @@
     "activeTestCatalogue": "Active test catalogue",
     "code": "Code",
     "test": "Test",
-    "specimen": "Specimen"
+    "specimen": "Specimen",
+    "resultWhenProcessing": "The result can be entered once processing has started."
   },
   "modulesPage": {
     "unableRegisterPatient": "Unable to register patient",
@@ -1589,7 +1583,10 @@
     "batchExpiryAlerts": "Batch expiry alerts",
     "risk": "Risk",
     "partialDispensingDueStock": "Partial dispensing due to stock constraints",
-    "noValidBatch": "No valid batch"
+    "noValidBatch": "No valid batch",
+    "addStock": "Add stock",
+    "quantityLeft": "{{quantity}} prescribed, {{left}} left to give",
+    "nonePending": "No prescriptions are waiting."
   },
   "queueStaff": {
     "liveQueue": "Live Queue",
@@ -1666,7 +1663,16 @@
     "workflow": "Workflow",
     "existingReferrals": "Existing referrals",
     "accept": "Accept",
-    "pdf": "PDF"
+    "pdf": "PDF",
+    "choosePatient": "Choose the patient",
+    "sent": "Referral sent",
+    "hospital": "Send to",
+    "chooseHospital": "Choose a hospital",
+    "summary": "Clinical summary",
+    "patientAgreed": "The patient agrees to share their record with this hospital",
+    "none": "No referrals yet",
+    "acceptedMessage": "Referral accepted",
+    "letter": "Letter"
   },
   "remindersStaff": {
     "today600Pm": "Today 6:00 PM",
@@ -1867,7 +1873,8 @@
       "visitId": "Visit ID",
       "visitStatus": "Visit status"
     },
-    "followUps": "Follow-ups"
+    "followUps": "Follow-ups",
+    "defaultTitle": "Clinic report"
   },
   "staffDash": {
     "waiting": "Waiting",
@@ -3166,5 +3173,95 @@
     "lab_technician": "Lab technician",
     "health_worker": "Health worker",
     "patient": "Patient"
+  },
+  "consult": {
+    "title": "Consultation",
+    "description": "See the patient, prescribe, order tests and finish the visit.",
+    "waiting": "Waiting ({{count}})",
+    "seenToday": "{{count}} seen today",
+    "start": "Start",
+    "startWith": "Start with {{name}}",
+    "startHint": "Press Start next to a waiting patient.",
+    "nobodyInRoom": "No patient in the room",
+    "nobodyWaiting": "Nobody is waiting",
+    "nobodyHint": "Patients appear here when the front desk checks them in.",
+    "openRecord": "Open full record",
+    "allergies": "Allergic to: {{list}}",
+    "conditions": "Long-term conditions",
+    "taking": "Already taking",
+    "examination": "Examination",
+    "complaint": "Main complaint",
+    "symptoms": "Symptoms",
+    "symptomsHint": "Separate with commas",
+    "diagnosis": "Diagnosis",
+    "notes": "Notes for the record",
+    "advice": "Advice for the patient",
+    "adviceHint": "The patient sees this in the app",
+    "vitals": {
+      "systolicBp": "BP upper",
+      "diastolicBp": "BP lower",
+      "pulse": "Pulse",
+      "temperatureC": "Temp. °C",
+      "spo2": "SpO₂ %",
+      "weightKg": "Weight kg",
+      "bloodGlucose": "Sugar mg/dL"
+    },
+    "medicines": "Medicines",
+    "noMedicines": "No medicines added.",
+    "addMedicine": "Add medicine",
+    "medicineNumber": "Medicine {{number}}",
+    "removeMedicine": "Remove medicine {{number}}",
+    "name": "Medicine name",
+    "strength": "Strength",
+    "form": "Form",
+    "dose": "Dose each time",
+    "food": "Food",
+    "days": "Days",
+    "when": "When to take it",
+    "remind": "Send the patient reminders for these medicines",
+    "daysCount_one": "1 day",
+    "daysCount_other": "{{count}} days",
+    "forms": {
+      "tablet": "Tablet",
+      "capsule": "Capsule",
+      "syrup": "Syrup",
+      "injection": "Injection",
+      "drops": "Drops",
+      "ointment": "Ointment",
+      "inhaler": "Inhaler",
+      "other": "Other"
+    },
+    "doses": {
+      "tablet": "1 tablet",
+      "capsule": "1 capsule",
+      "syrup": "5 ml",
+      "injection": "1 injection",
+      "drops": "2 drops",
+      "ointment": "Thin layer",
+      "inhaler": "2 puffs",
+      "other": "1"
+    },
+    "tests": "Lab tests",
+    "addTest": "Add a lab test",
+    "chooseTest": "Choose…",
+    "removeTest": "Remove {{name}}",
+    "urgentTests": "These are urgent",
+    "finish": "Finish visit",
+    "need": {
+      "complaint": "Write the main complaint",
+      "diagnosis": "Write a diagnosis",
+      "medicine": "Give the name, dose, time of day and 1 to 180 days",
+      "range": "{{min}} to {{max}}"
+    },
+    "remindersFailed_one": "Reminders for 1 medicine could not be set. Add them in the patient's record.",
+    "remindersFailed_other": "Reminders for {{count}} medicines could not be set. Add them in the patient's record.",
+    "done": "{{name}}'s visit is finished",
+    "sentToPharmacy": "The prescription is with the pharmacy.",
+    "sentToLab_one": "1 test is with the laboratory.",
+    "sentToLab_other": "{{count}} tests are with the laboratory.",
+    "saved": "The visit is saved.",
+    "nextPatient": "Next patient",
+    "setNextVisit": "Set next visit",
+    "nextVisitSet": "Change next visit"
   }
 }

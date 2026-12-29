@@ -14,15 +14,16 @@ import { formatRupees } from "./record-message.service.js";
 const fontsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../assets/fonts");
 const COLOURS = { primary: "#0f766e", text: "#0f172a", soft: "#475569", line: "#d5dde2", band: "#f1f5f6" };
 const LEFT = 48;
-const RIGHT = 547; // A4 is 595 points wide
-const WIDTH = RIGHT - LEFT;
+const WIDTH = 499; // an upright A4 page (595 points) without its margins
 
 export const formatDate = (value) => DateTime.fromJSDate(new Date(value)).setZone(CLINIC_TIMEZONE).toFormat("d LLL yyyy");
 
+const pageWidth = (doc) => doc.page.width - LEFT * 2;
+
 /** Runs `draw(doc, helpers)` on a page with the clinic header and returns the PDF. */
-async function createPdf(title, draw) {
+async function createPdf(title, draw, { layout = "portrait" } = {}) {
   const clinic = await getClinicInfo();
-  const doc = new PDFDocument({ size: "A4", margins: { top: 48, bottom: 56, left: LEFT, right: 48 }, bufferPages: true, info: { Title: title, Author: clinic.name } });
+  const doc = new PDFDocument({ size: "A4", layout, margins: { top: 48, bottom: 56, left: LEFT, right: 48 }, bufferPages: true, info: { Title: title, Author: clinic.name } });
   doc.registerFont("body", path.join(fontsDir, "NotoSansTamil_400Regular.ttf"));
   doc.registerFont("bold", path.join(fontsDir, "NotoSansTamil_700Bold.ttf"));
   const chunks = [];
@@ -32,15 +33,17 @@ async function createPdf(title, draw) {
     doc.on("error", reject);
   });
 
-  doc.font("bold").fontSize(16).fillColor(COLOURS.primary).text(clinic.name, LEFT, 48, { width: WIDTH });
+  const width = pageWidth(doc);
+
+  doc.font("bold").fontSize(16).fillColor(COLOURS.primary).text(clinic.name, LEFT, 48, { width });
   doc.font("body").fontSize(9).fillColor(COLOURS.soft);
-  if (clinic.address) doc.text(clinic.address, { width: WIDTH });
+  if (clinic.address) doc.text(clinic.address, { width });
   const contact = [clinic.contactPhone && `Phone: ${clinic.contactPhone}`, clinic.contactEmail].filter(Boolean).join("   ");
-  if (contact) doc.text(contact, { width: WIDTH });
+  if (contact) doc.text(contact, { width });
   doc.moveDown(0.6);
   rule(doc);
   doc.moveDown(0.8);
-  doc.font("bold").fontSize(14).fillColor(COLOURS.text).text(title, LEFT, doc.y, { width: WIDTH });
+  doc.font("bold").fontSize(14).fillColor(COLOURS.text).text(title, LEFT, doc.y, { width });
   doc.moveDown(0.5);
 
   await draw(doc);
@@ -50,14 +53,14 @@ async function createPdf(title, draw) {
   for (let page = 0; page < count; page += 1) {
     doc.switchToPage(page);
     doc.page.margins.bottom = 0; // writing in the footer must not add a page
-    doc.font("body").fontSize(8).fillColor(COLOURS.soft).text(`Page ${page + 1} of ${count}`, LEFT, 800, { width: WIDTH, align: "right", lineBreak: false });
+    doc.font("body").fontSize(8).fillColor(COLOURS.soft).text(`Page ${page + 1} of ${count}`, LEFT, doc.page.height - 42, { width, align: "right", lineBreak: false });
   }
   doc.end();
   return finished;
 }
 
 function rule(doc) {
-  doc.moveTo(LEFT, doc.y).lineTo(RIGHT, doc.y).lineWidth(0.7).strokeColor(COLOURS.line).stroke();
+  doc.moveTo(LEFT, doc.y).lineTo(LEFT + pageWidth(doc), doc.y).lineWidth(0.7).strokeColor(COLOURS.line).stroke();
 }
 
 /** "Label  value" pairs in two columns. */
@@ -83,12 +86,12 @@ function table(doc, columns, rows) {
     doc.font(header ? "bold" : "body").fontSize(header ? 8.5 : 9.5);
     const heights = cells.map((cell, index) => doc.heightOfString(String(cell || " "), { width: columns[index].width - 10 }));
     const height = Math.max(...heights) + 10;
-    if (doc.y + height > 770) {
+    if (doc.y + height > doc.page.height - 72) {
       doc.addPage();
       if (!header) drawRow(columns.map((column) => column.label), { header: true });
     }
     const top = doc.y;
-    if (header) doc.rect(LEFT, top, WIDTH, height).fill(COLOURS.band);
+    if (header) doc.rect(LEFT, top, pageWidth(doc), height).fill(COLOURS.band);
     let x = LEFT;
     doc.font(header ? "bold" : "body").fontSize(header ? 8.5 : 9.5).fillColor(header ? COLOURS.soft : COLOURS.text);
     cells.forEach((cell, index) => {
@@ -115,7 +118,47 @@ function totalLine(doc, label, value, bold = false) {
 
 const METHOD = { cash: "Cash", upi: "UPI", card: "Card", insurance: "Insurance" };
 
+/** A paragraph under a small heading; skipped when there is nothing to say. */
+function section(doc, heading, text) {
+  if (!text) return;
+  doc.moveDown(0.4);
+  doc.font("bold").fontSize(10.5).fillColor(COLOURS.text).text(heading, LEFT, doc.y, { width: pageWidth(doc) });
+  doc.font("body").fontSize(10).text(text, { width: pageWidth(doc) });
+}
+
 export const pdfService = {
+  /** A list report: `columns` are headings, `rows` are arrays of ready-made text. */
+  report({ title, details, columns, rows, note }) {
+    return createPdf(
+      title,
+      (doc) => {
+        facts(doc, details);
+        doc.moveDown(0.3);
+        const width = pageWidth(doc) / columns.length;
+        table(doc, columns.map((label) => ({ label, width })), rows);
+        if (note) doc.font("body").fontSize(9).fillColor(COLOURS.soft).text(note, LEFT, doc.y, { width: pageWidth(doc) });
+      },
+      { layout: columns.length > 4 ? "landscape" : "portrait" },
+    );
+  },
+
+  /** The letter a patient carries to another hospital. */
+  referral(referral, patient) {
+    return createPdf("Referral letter", (doc) => {
+      facts(doc, [
+        ["Referral number", referral.referralNumber],
+        ["Date", formatDate(referral.sentAt || referral.createdAt)],
+        ["Patient", patient.fullName],
+        ["Patient ID", patient.patientId],
+        ["Referred to", [referral.destinationFacility?.name, referral.destinationDepartment].filter(Boolean).join(", ")],
+        ["Urgency", referral.urgency.replace("-", " ")],
+      ]);
+      section(doc, "Reason for referral", referral.reason);
+      section(doc, "Clinical summary", referral.clinicalSummary);
+      section(doc, "Documents shared", referral.selectedDocuments?.join(", "));
+    });
+  },
+
   /** A bill, or a receipt once something has been paid. */
   receipt(invoice) {
     const title = invoice.paidPaise ? "Receipt" : "Bill";

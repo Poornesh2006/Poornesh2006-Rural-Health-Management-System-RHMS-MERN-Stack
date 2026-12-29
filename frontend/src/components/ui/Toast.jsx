@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { FiAlertCircle, FiAlertTriangle, FiCheckCircle, FiInfo, FiX } from "react-icons/fi";
 import i18n from "../../i18n";
+import { SAVED_EVENT } from "../../services/api";
 import { cn } from "../../lib/cn";
 
 /*
@@ -53,6 +54,23 @@ export function ToastProvider({ children }) {
     }),
     [dismiss, show],
   );
+
+  // Pages without their own messages still confirm a save and explain a failure.
+  useEffect(() => {
+    const onSaved = () => show("success", i18n.t("ui.saved"));
+    const onRejected = (event) => {
+      if (!event.reason?.isAxiosError) return;
+      event.preventDefault();
+      const isChange = !/^get$/i.test(event.reason.config?.method || "get");
+      if (isChange) show("error", getErrorMessage(event.reason));
+    };
+    window.addEventListener(SAVED_EVENT, onSaved);
+    window.addEventListener("unhandledrejection", onRejected);
+    return () => {
+      window.removeEventListener(SAVED_EVENT, onSaved);
+      window.removeEventListener("unhandledrejection", onRejected);
+    };
+  }, [show]);
 
   return (
     <ToastContext.Provider value={api}>

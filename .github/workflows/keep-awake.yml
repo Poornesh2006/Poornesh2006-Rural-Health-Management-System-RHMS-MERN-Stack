@@ -1,0 +1,20 @@
+# The free hosting plan sleeps after 15 quiet minutes. This wakes the server so
+# reminders go out on time. GitHub may start it a few minutes late; anything
+# overdue is sent as soon as the server is awake.
+# Needs the repository variable API_URL and the repository secret JOBS_SECRET.
+name: Send due reminders
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  wake:
+    if: ${{ vars.API_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail-with-body --silent --show-error --retry 4 --retry-all-errors --retry-delay 15 --max-time 90 -X POST -H "x-jobs-secret: $JOBS_SECRET" "$API_URL/api/v1/jobs/tick" -o /dev/null
+        env:
+          API_URL: ${{ vars.API_URL }}
+          JOBS_SECRET: ${{ secrets.JOBS_SECRET }}

@@ -94,7 +94,7 @@ _63 collections. Generated from `backend/src/models`; do not edit by hand._
 | [`documentverifications`](#documentverifications) | DocumentVerification |  | Facility, Organization, User |
 | [`facilities`](#facilities) | Facility |  | Facility, Organization |
 | [`familylinks`](#familylinks) | FamilyLink | yes | Patient, User |
-| [`featureflags`](#featureflags) | FeatureFlag |  | Facility, Organization, User |
+| [`featureflags`](#featureflags) | FeatureFlag |  |  |
 | [`followuptasks`](#followuptasks) | FollowUpTask | yes | Facility, Household, Organization, Patient, User |
 | [`healthreadings`](#healthreadings) | HealthReading | yes | Patient, User |
 | [`healthtrackingplans`](#healthtrackingplans) | HealthTrackingPlan |  | Patient, User |
@@ -132,7 +132,7 @@ _63 collections. Generated from `backend/src/models`; do not edit by hand._
 | [`service_prices`](#service_prices) | ServicePrice |  | User |
 | [`shifthandovers`](#shifthandovers) | ShiftHandover |  | Facility, Organization, User |
 | [`stockmovements`](#stockmovements) | StockMovement |  | Medicine, MedicineBatch, User |
-| [`suppliers`](#suppliers) | Supplier |  | Medicine |
+| [`suppliers`](#suppliers) | Supplier |  |  |
 | [`systemsettings`](#systemsettings) | SystemSetting |  | User |
 | [`user_settings`](#user_settings) | UserSetting |  | User |
 | [`users`](#users) | User | yes | Facility, Organization, Patient, User |
@@ -156,7 +156,7 @@ Model `AiAudit`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | role | String |  | "" |  |
 | patientReference | ObjectId |  | null | → Patient |
 | facility | ObjectId |  | null | → Facility |
-| inputDataCategories | String[] |  |  |  |
+| inputDataCategories | Array[] |  |  |  |
 | redactionApplied | Boolean |  | true |  |
 | consentReference | ObjectId |  | null | → Consent |
 | promptTemplateVersion | String |  | "v1" |  |
@@ -431,7 +431,7 @@ Model `DoctorProfile`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedA
 | registrationNumber | String |  | "" |  |
 | qualification | String |  | "" |  |
 | specialization | String |  | "" |  |
-| languages | String[] |  | [] |  |
+| languages | Array[] |  | [] |  |
 | experienceYears | Number |  | null |  |
 | bio | String |  | "" |  |
 | updatedBy | ObjectId |  | null | → User |
@@ -448,7 +448,7 @@ Model `DoctorSchedule`. Primary key `_id` (ObjectId). Has `createdAt` / `updated
 | Field | Type | Required | Default | Allowed values / refers to |
 | --- | --- | --- | --- | --- |
 | doctorRef | ObjectId | yes |  | → User |
-| workingDays | String[] |  |  |  |
+| workingDays | Array[] |  |  |  |
 | shiftStart | String | yes |  |  |
 | shiftEnd | String | yes |  |  |
 | breakPeriods | object[] |  |  |  |
@@ -458,8 +458,8 @@ Model `DoctorSchedule`. Primary key `_id` (ObjectId). Has `createdAt` / `updated
 | maximumAppointments | Number |  | 24 |  |
 | department | String | yes |  |  |
 | consultationRoom | String |  | "" |  |
-| unavailableDates | Date[] |  |  |  |
-| leaveDates | Date[] |  |  |  |
+| unavailableDates | Array[] |  |  |  |
+| leaveDates | Array[] |  |  |  |
 | activeStatus | Boolean |  | true |  |
 
 Indexes:
@@ -520,8 +520,8 @@ Model `Facility`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | email | String |  | "" |  |
 | upiId | String |  | "" |  |
 | workingHours | String |  | "09:00 - 16:00" |  |
-| departments | String[] |  |  |  |
-| services | String[] |  |  |  |
+| departments | Array[] |  |  |  |
+| services | Array[] |  |  |  |
 | branding | Mixed |  | (computed) |  |
 | tokenConfiguration | Mixed |  | (computed) |  |
 | notificationConfiguration | Mixed |  | (computed) |  |
@@ -572,11 +572,11 @@ Model `FeatureFlag`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`
 | key | String | yes |  |  |
 | description | String |  | "" |  |
 | enabled | Boolean |  | false |  |
-| environmentScope | String[] |  | [] |  |
-| organizationScope | ObjectId[] |  |  | → Organization |
-| facilityScope | ObjectId[] |  |  | → Facility |
-| roleScope | String[] |  |  |  |
-| userScope | ObjectId[] |  |  | → User |
+| environmentScope | Array[] |  | [] |  |
+| organizationScope | Array[] |  |  |  |
+| facilityScope | Array[] |  |  |  |
+| roleScope | Array[] |  |  |  |
+| userScope | Array[] |  |  |  |
 
 Indexes:
 
@@ -664,7 +664,7 @@ Model `HealthTrackingPlan`. Primary key `_id` (ObjectId). Has `createdAt` / `upd
 | items[].metric | String | yes |  | `bp`, `sugar`, `weight`, `temperature`, `pulse` |
 | items[].frequency | String |  | "daily" | `daily`, `weekly` |
 | items[].weekday | Number |  | null |  |
-| items[].times | String[] |  |  |  |
+| items[].times | Array[] |  |  |  |
 | items[].context | String |  | null | `fasting`, `after_meal`, `random`, `null` |
 | note | String |  | "" |  |
 | status | String |  | "active" | `active`, `stopped` |
@@ -701,7 +701,7 @@ Model `Household`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. 
 | members[].lastVisitAt | Date |  | null |  |
 | members[].vaccinationStatus | String |  | "unknown" |  |
 | members[].followUpStatus | String |  | "clear" |  |
-| members[].chronicConditionsSummary | String[] |  |  |  |
+| members[].chronicConditionsSummary | Array[] |  |  |  |
 | members[].upcomingAppointmentAt | Date |  | null |  |
 | organizationRef | ObjectId |  | null | → Organization |
 | facilityRef | ObjectId |  | null | → Facility |
@@ -849,7 +849,7 @@ Model `LabResult`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. 
 | reportFiles[].label | String |  |  |  |
 | reportFiles[].url | String |  |  |  |
 | reportFiles[].fileType | String |  |  |  |
-| abnormalFlags | String[] |  |  |  |
+| abnormalFlags | Array[] |  |  |  |
 | criticalFlag | Boolean |  | false |  |
 | criticalReason | String |  | "" |  |
 | enteredBy | ObjectId |  | null | → User |
@@ -907,7 +907,7 @@ Model `LabTestCatalogue`. Primary key `_id` (ObjectId). Has `createdAt` / `updat
 | parameters[].unit | String |  | "" |  |
 | parameters[].referenceRange | String |  | "" |  |
 | parameters[].valueType | String |  | "number" | `number`, `text`, `boolean`, `dropdown` |
-| parameters[].options | String[] |  |  |  |
+| parameters[].options | Array[] |  |  |  |
 
 Indexes:
 
@@ -953,7 +953,7 @@ Model `MedicationPlan`. Primary key `_id` (ObjectId). Has `createdAt` / `updated
 | strength | String |  | "" |  |
 | form | String |  | "tablet" | `tablet`, `capsule`, `syrup`, `injection`, `drops`, `ointment`, `inhaler`, `other` |
 | dose | String | yes |  |  |
-| slots | String[] |  |  | `morning`, `afternoon`, `night` |
+| slots | Array[] |  |  |  |
 | foodTiming | String |  | "after_food" | `before_food`, `after_food`, `with_food`, `any_time` |
 | instructions | String |  | "" |  |
 | startDate | String | yes |  |  |
@@ -1048,7 +1048,7 @@ Model `MessageCampaign`. Primary key `_id` (ObjectId). Has `createdAt` / `update
 | message | String | yes |  |  |
 | titleTa | String |  | "" |  |
 | messageTa | String |  | "" |  |
-| channels | String[] |  |  | `in_app`, `email`, `sms`, `whatsapp` |
+| channels | Array[] |  |  |  |
 | audience.type | String | yes |  | `patient`, `condition`, `village`, `everyone` |
 | audience.value | String |  | "" |  |
 | scheduledFor | Date | yes |  |  |
@@ -1217,7 +1217,7 @@ Model `Notification`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt
 | messageKey | String |  | "" |  |
 | vars | Mixed |  | (computed) |  |
 | priority | String |  | "normal" | `low`, `normal`, `high`, `critical` |
-| channels | String[] |  |  | `in_app`, `email`, `sms`, `push`, `whatsapp` |
+| channels | Array[] |  |  |  |
 | status | String |  | "queued" | `queued`, `sent`, `delivered`, `read`, `failed`, `cancelled` |
 | deliveries | object[] |  |  |  |
 | deliveries[].channel | String | yes |  | `in_app`, `email`, `sms`, `push`, `whatsapp` |
@@ -1268,7 +1268,7 @@ Model `NotificationTemplate`. Primary key `_id` (ObjectId). Has `createdAt` / `u
 | body | String | yes |  |  |
 | buttonLabel | String |  | "" |  |
 | providerTemplateId | String |  | "" |  |
-| variables | String[] |  |  |  |
+| variables | Array[] |  |  |  |
 | activeStatus | Boolean |  | true |  |
 | version | Number |  | 1 |  |
 | updatedBy | ObjectId |  | null | → User |
@@ -1338,8 +1338,8 @@ Model `OutreachCamp`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt
 | facility | ObjectId | yes |  | → Facility |
 | village | String | yes |  |  |
 | date | Date | yes |  |  |
-| team | String[] |  |  |  |
-| servicesOffered | String[] |  |  |  |
+| team | Array[] |  |  |  |
+| servicesOffered | Array[] |  |  |  |
 | expectedPatients | Number |  | 0 |  |
 | registeredPatients | Number |  | 0 |  |
 | vaccinations | Number |  | 0 |  |
@@ -1417,10 +1417,10 @@ Model `Patient`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. So
 | occupation | String |  | "" |  |
 | insurance | String |  | "" |  |
 | disability | String |  | "" |  |
-| medicalFlags.medicalHistory | String[] |  |  |  |
-| medicalFlags.allergies | String[] |  |  |  |
-| medicalFlags.chronicDiseases | String[] |  |  |  |
-| medicalFlags.currentMedications | String[] |  |  |  |
+| medicalFlags.medicalHistory | Array[] |  |  |  |
+| medicalFlags.allergies | Array[] |  |  |  |
+| medicalFlags.chronicDiseases | Array[] |  |  |  |
+| medicalFlags.currentMedications | Array[] |  |  |  |
 | vitals.heightCm | Number |  | null |  |
 | vitals.weightKg | Number |  | null |  |
 | vitals.bmi | Number |  | null |  |
@@ -1599,7 +1599,7 @@ Model `Referral`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. S
 | reason | String | yes |  |  |
 | urgency | String |  | "routine" | `routine`, `priority`, `urgent`, `emergency-transfer` |
 | clinicalSummary | String |  | "" |  |
-| selectedDocuments | String[] |  |  |  |
+| selectedDocuments | Array[] |  |  |  |
 | consent | ObjectId |  | null | → Consent |
 | status | String |  | "draft" | `draft`, `pending_consent`, `sent`, `accepted`, `rejected`, `scheduled`, `patient_arrived`, `in_review`, `completed`, `cancelled` |
 | sentAt | Date |  | null |  |
@@ -1677,7 +1677,7 @@ Model `Reminder`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | lockedUntil | Date |  | null |  |
 | lastError | String |  | "" |  |
 | skipReason | String |  | "" |  |
-| channels | String[] |  |  |  |
+| channels | Array[] |  |  |  |
 | deliveries | object[] |  |  |  |
 | deliveries[].channel | String |  |  |  |
 | deliveries[].status | String |  |  |  |
@@ -1711,7 +1711,7 @@ Model `SavedReport`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`
 | visibility | String |  | "private" | `private`, `role`, `organization` |
 | module | String | yes |  |  |
 | filters | Mixed |  | (computed) |  |
-| columns | String[] |  |  |  |
+| columns | Array[] |  |  |  |
 | grouping | String |  | "" |  |
 | sorting.field | String |  | "" |  |
 | sorting.direction | String |  | "desc" | `asc`, `desc` |
@@ -1825,7 +1825,7 @@ Model `Supplier`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | gstNumber | String |  | "" |  |
 | licenseNumber | String |  | "" |  |
 | activeStatus | Boolean |  | true |  |
-| medicinesSupplied | ObjectId[] |  |  | → Medicine |
+| medicinesSupplied | Array[] |  |  |  |
 | notes | String |  | "" |  |
 
 Indexes:
@@ -1879,9 +1879,9 @@ Model `User`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. Soft 
 | isActive | Boolean |  | true |  |
 | organizationRef | ObjectId |  | null | → Organization |
 | primaryFacilityRef | ObjectId |  | null | → Facility |
-| allowedFacilities | ObjectId[] |  |  | → Facility |
-| allowedDepartments | String[] |  |  |  |
-| regionScope | String[] |  |  |  |
+| allowedFacilities | Array[] |  |  |  |
+| allowedDepartments | Array[] |  |  |  |
+| regionScope | Array[] |  |  |  |
 | tenantRole | String |  | "" |  |
 | activeFacilityRef | ObjectId |  | null | → Facility |
 | temporaryAssignments | object[] |  |  |  |
@@ -1907,7 +1907,7 @@ Model `User`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. Soft 
 | activeSessions[].revokedAt | Date |  | null |  |
 | resetPasswordTokenHash | String |  | "" |  |
 | resetPasswordExpiresAt | Date |  | null |  |
-| permissions | String[] |  |  |  |
+| permissions | Array[] |  |  |  |
 | patientRef | ObjectId |  | null | → Patient |
 | mustChangePassword | Boolean |  | false |  |
 | lastLoginAt | Date |  | null |  |
@@ -2030,7 +2030,7 @@ Model `Vaccine`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | storageTemperature | String |  | "" |  |
 | ageEligibility.minMonths | Number |  | 0 |  |
 | ageEligibility.maxMonths | Number |  | 1200 |  |
-| doseSchedule | String[] |  |  |  |
+| doseSchedule | Array[] |  |  |  |
 | activeStatus | Boolean |  | true |  |
 
 Indexes:
@@ -2052,7 +2052,7 @@ Model `VisitFeedback`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedA
 | doctorName | String |  | "" |  |
 | visitDate | Date | yes |  |  |
 | rating | Number | yes |  |  |
-| topics | String[] |  |  |  |
+| topics | Array[] |  |  |  |
 | comment | String |  | "" |  |
 | submittedBy | ObjectId |  | null | → User |
 
@@ -2075,7 +2075,7 @@ Model `Visit`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. Soft
 | facilityRef | ObjectId |  | null | → Facility |
 | doctorRef | ObjectId |  | null | → User |
 | doctorName | String |  | "" |  |
-| symptoms | String[] |  |  |  |
+| symptoms | Array[] |  |  |  |
 | complaint | String |  | "" |  |
 | symptomDuration | String |  | "" |  |
 | provisionalDiagnosis | String |  | "" |  |

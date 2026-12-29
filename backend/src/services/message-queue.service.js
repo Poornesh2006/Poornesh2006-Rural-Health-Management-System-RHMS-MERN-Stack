@@ -145,7 +145,7 @@ async function sendClaimed(log) {
 }
 
 /** A one-time code must not stay readable in the log once it has been handed over. */
-const hideCode = (id) => MessageLog.updateOne({ _id: id }, [{ $set: { variables: {}, subject: "••••••", body: "••••••" } }]);
+const hideCode = (id) => MessageLog.updateOne({ _id: id }, [{ $set: { variables: {}, subject: "••••••", body: "••••••" } }], { updatePipeline: true });
 
 export const messageQueueService = {
   /**

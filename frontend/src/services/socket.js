@@ -1,14 +1,15 @@
 import { io } from "socket.io-client";
+import { API_BASE_URL } from "./api";
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:5000";
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || new URL(API_BASE_URL, window.location.origin).origin;
 
 let socket;
 
 export function getSocket() {
   if (!socket) {
-    const token = window.localStorage.getItem("rhms-access-token");
     socket = io(SOCKET_URL, {
-      auth: token ? { token } : undefined,
+      // Read again on every reconnect, because sign-in tokens are renewed.
+      auth: (send) => send({ token: window.localStorage.getItem("rhms-access-token") || "" }),
       autoConnect: true,
     });
   }

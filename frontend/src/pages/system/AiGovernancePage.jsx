@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Badge } from "../../components/ui/Badge";
+import { PatientIdField } from "../../components/patients/PatientPicker";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
@@ -47,7 +48,7 @@ export function AiGovernancePage() {
       <Card>
         <CardHeader eyebrow={tr("systemPages.visitSummary")} title={tr("systemPages.generateDraftSummary")} />
         <CardContent className="space-y-4">
-          <Input label={tr("systemPages.patientId")} onChange={(event) => setPatientId(event.target.value)} value={patientId} />
+          <PatientIdField onChange={setPatientId} value={patientId} />
           <div className="flex gap-2">
             <Button onClick={async () => { const response = await api.post("/platform/ai/visit-summary", { patientId }); setSummary(response.data.data); await loadGovernance(); }} size="md" type="button">{tr("systemPages.generate")}</Button>
             <Button onClick={async () => { const response = await api.get("/platform/ai/duplicates"); setDuplicates(response.data.data); await loadGovernance(); }} size="md" type="button" variant="secondary">{tr("systemPages.checkDuplicates")}</Button>
@@ -57,8 +58,8 @@ export function AiGovernancePage() {
               <p className="text-xs uppercase tracking-[0.16em] text-[var(--color-brand)]">{summary.disclaimer}</p>
               <p className="mt-3 text-sm leading-7 text-[var(--color-foreground-muted)]">{summary.draft}</p>
               <div className="mt-3 flex gap-2">
-                <Button onClick={async () => { await api.post(`/platform/ai/reviews/${summary.auditId}`, { status: "accepted" }); await loadGovernance(); }} size="sm" type="button">{tr("systemPages.accept")}</Button>
-                <Button onClick={async () => { await api.post(`/platform/ai/reviews/${summary.auditId}`, { status: "rejected", notes: "Rejected during review" }); await loadGovernance(); }} size="sm" type="button" variant="danger">{tr("systemPages.reject")}</Button>
+                <Button onClick={async () => { await saving.post(`/platform/ai/reviews/${summary.auditId}`, { status: "accepted" }); await loadGovernance(); }} size="sm" type="button">{tr("systemPages.accept")}</Button>
+                <Button onClick={async () => { await saving.post(`/platform/ai/reviews/${summary.auditId}`, { status: "rejected", notes: "Rejected during review" }); await loadGovernance(); }} size="sm" type="button" variant="danger">{tr("systemPages.reject")}</Button>
               </div>
             </div>
           ) : null}

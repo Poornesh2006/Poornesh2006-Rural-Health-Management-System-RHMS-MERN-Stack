@@ -287,6 +287,16 @@ describe("messages and reminders", () => {
   });
 });
 
+describe("downloads", () => {
+  test("reports come as PDF, spreadsheet and CSV", async () => {
+    for (const [format, start] of [["pdf", "%PDF"], ["xlsx", "PK"], ["csv", "\uFEFF\"Patient ID\""]]) {
+      const response = await api("GET", `/reports/export?module=patients&fields=patientId&fields=fullName&preset=this_year&exportFormat=${format}`, { token: people.admin.token });
+      assert.equal(response.status, 200, format);
+      assert.ok(response.body.toString("utf8").startsWith(start), format);
+    }
+  });
+});
+
 describe("archiving", () => {
   test("an archived patient can't sign in, and can be restored", async () => {
     assert.equal((await api("POST", `/patients/${patient.id}/archive`, { token: people.admin.token })).status, 200);

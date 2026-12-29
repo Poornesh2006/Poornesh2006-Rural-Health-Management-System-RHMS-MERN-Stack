@@ -292,7 +292,9 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
     ["Chest pain on exertion — ECG and cardiology review", "Cardiology", "urgent"],
   ];
   const statuses = ["completed", "accepted", "sent", "scheduled", "completed"];
-  const referred = [patients.kannan, patients.murugan, ...all.filter((item) => item.age > 50).slice(0, 2), all.find((item) => item.pregnant && item !== patients.divya)].filter(Boolean);
+  const older = all.filter((item) => item.age > 50 && item !== patients.kannan && item !== patients.murugan);
+  const expecting = all.find((item) => item.pregnant && item !== patients.divya) || patients.divya;
+  const referred = [patients.kannan, patients.murugan, older[0], expecting, older[1]].filter(Boolean); // same order as the reasons
   const referrals = referred.map((patient, index) => {
     const [reason, department, urgency] = referralReasons[index];
     const sentOffset = -rnd.int(3, 25);

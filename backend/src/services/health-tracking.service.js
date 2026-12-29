@@ -69,7 +69,7 @@ export function classifyReading(reading) {
 
 const within = (label, [min, max]) =>
   z.coerce
-    .number({ invalid_type_error: `Enter the ${label}` })
+    .number({ error: `Enter the ${label}` })
     .refine((value) => Number.isFinite(value) && value >= min && value <= max, `${label[0].toUpperCase()}${label.slice(1)} should be between ${min} and ${max}`);
 
 const takenAtSchema = z

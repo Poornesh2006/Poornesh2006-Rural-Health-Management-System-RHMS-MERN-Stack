@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { request } from "@playwright/test";
+import { PATIENT_PASSWORD, STAFF_PASSWORD } from "./settings.js";
 
 /*
  * Shared by the browser checks. Sign-ins come from backend/.env (seeded
@@ -16,7 +17,8 @@ function readEnv() {
     return {};
   }
 }
-const env = { ...readEnv(), ...process.env };
+// The test runner uses its own database; the crawl script uses the running app's.
+const env = process.env.E2E_API_URL?.includes(":5055") ? { SEED_STAFF_PASSWORD: STAFF_PASSWORD, SEED_PATIENT_PASSWORD: PATIENT_PASSWORD } : { ...readEnv(), ...process.env };
 
 export const API = process.env.E2E_API_URL || "http://localhost:5000/api/v1";
 export const ACCOUNTS = {

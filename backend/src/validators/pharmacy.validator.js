@@ -26,7 +26,7 @@ export const supplierPayloadSchema = z.object({
     city: z.string().optional().default(""),
     state: z.string().optional().default(""),
     pinCode: z.string().optional().default(""),
-  }).optional().default({}),
+  }).prefault({}),
   gstNumber: z.string().optional().default(""),
   licenseNumber: z.string().optional().default(""),
   activeStatus: z.boolean().optional().default(true),

@@ -1,38 +1,63 @@
+# Hosting on Render (free plans). Every push to `main` deploys both services
+# once the automatic checks on GitHub pass.
+# If you rename a service, change the addresses marked (*) to match.
 services:
   - type: web
-    name: rhms-api
+    name: rhms-village-clinic-api
     runtime: node
-    rootDir: .
-    buildCommand: npm ci
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --omit=dev -w backend --include-workspace-root
     startCommand: npm run db:migrate && npm run start:backend
     healthCheckPath: /health/ready
     envVars:
-      - key: NODE_ENV
-        value: production
-      - key: MONGODB_URI
-        sync: false
-      - key: JWT_SECRET
-        generateValue: true
-      - key: JWT_REFRESH_SECRET
-        generateValue: true
-      - key: BACKUP_ENCRYPTION_KEY
-        generateValue: true
-      - key: CORS_ORIGIN
-        sync: false
-      - key: FRONTEND_URL
-        sync: false
-      - key: APP_BASE_URL
-        sync: false
+      - { key: NODE_ENV, value: production }
+      - { key: TZ, value: Asia/Kolkata }
+      - { key: TRUST_PROXY_HOPS, value: "1" }
+      - { key: APP_BASE_URL, value: https://rhms-village-clinic-api.onrender.com } # (*)
+      - { key: FRONTEND_URL, value: https://rhms-village-clinic.onrender.com } # (*)
+      - { key: CORS_ORIGIN, value: https://rhms-village-clinic.onrender.com } # (*)
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: JWT_REFRESH_SECRET, generateValue: true }
+      - { key: BACKUP_ENCRYPTION_KEY, generateValue: true }
+      - { key: MESSAGE_WEBHOOK_SECRET, generateValue: true }
+      # The same value goes into the GitHub secret JOBS_SECRET (see .github/workflows/keep-awake.yml).
+      - { key: JOBS_SECRET, sync: false }
+      - { key: MONGODB_URI, sync: false }
+      # Reminders run inside the API. With a paid plan, use a worker service with
+      # `npm run start:worker -w backend` and set RUN_JOBS_IN to "worker" here.
+      - { key: RUN_JOBS_IN, value: api }
+      - { key: EMAIL_PROVIDER, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: SMS_PROVIDER, sync: false }
+      - { key: TWILIO_ACCOUNT_SID, sync: false }
+      - { key: TWILIO_AUTH_TOKEN, sync: false }
+      - { key: TWILIO_PHONE_NUMBER, sync: false }
+      - { key: PUSH_PUBLIC_KEY, sync: false }
+      - { key: PUSH_PRIVATE_KEY, sync: false }
+
   - type: web
-    name: rhms-frontend
+    name: rhms-village-clinic
     runtime: static
-    rootDir: .
+    branch: main
+    autoDeployTrigger: checksPass
     buildCommand: npm ci && npm run build:frontend
     staticPublishPath: frontend/dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
     envVars:
-      - key: VITE_API_URL
-        sync: false
+      - { key: VITE_API_URL, value: https://rhms-village-clinic-api.onrender.com/api/v1 } # (*)
+    routes:
+      - { type: rewrite, source: /*, destination: /index.html }
+    headers:
+      - { path: /*, name: X-Content-Type-Options, value: nosniff }
+      - { path: /*, name: X-Frame-Options, value: DENY }
+      - { path: /*, name: Referrer-Policy, value: strict-origin-when-cross-origin }
+      - { path: /*, name: Permissions-Policy, value: "camera=(self), microphone=(), geolocation=(), payment=()" }
+      - path: /*
+        name: Content-Security-Policy
+        # connect-src names the API (*) for normal and live (wss) connections.
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://rhms-village-clinic-api.onrender.com wss://rhms-village-clinic-api.onrender.com; frame-src https://www.openstreetmap.org; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - { path: /assets/*, name: Cache-Control, value: "public, max-age=31536000, immutable" }
+      - { path: /sw.js, name: Cache-Control, value: no-cache }

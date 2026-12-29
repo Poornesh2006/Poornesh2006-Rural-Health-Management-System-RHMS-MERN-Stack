@@ -1,3 +1,4 @@
+import { escapeRegex } from "../utils/security.js";
 import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
 import { LabRequest } from "../models/lab-request.model.js";
@@ -342,7 +343,7 @@ export const laboratoryService = {
     }
     const tests = await Promise.all(
       visit.labRequests.map(async (request) => {
-        const catalogue = await LabTestCatalogue.findOne({ testName: new RegExp(`^${request.testName}$`, "i") }).session(session);
+        const catalogue = await LabTestCatalogue.findOne({ testName: new RegExp(`^${escapeRegex(request.testName)}$`, "i") }).session(session);
         return {
           testName: request.testName,
           testRef: catalogue?._id || null,

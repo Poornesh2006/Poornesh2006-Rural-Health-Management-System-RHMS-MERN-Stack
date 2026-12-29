@@ -49,10 +49,10 @@ function cleanFileName(original, mimeType) {
 }
 
 const metaSchema = z.object({
-  title: z.string({ required_error: "Give the report a short title" }).trim().min(2, "Give the report a short title").max(120, "Title is too long (120 characters max)"),
-  category: z.enum(REPORT_CATEGORIES, { errorMap: () => ({ message: "Choose a report type" }) }),
+  title: z.string({ error: "Give the report a short title" }).trim().min(2, "Give the report a short title").max(120, "Title is too long (120 characters max)"),
+  category: z.enum(REPORT_CATEGORIES, { error: "Choose a report type" }),
   reportDate: z
-    .string({ required_error: "Pick the date of the report" })
+    .string({ error: "Pick the date of the report" })
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date of the report")
     .refine((value) => DateTime.fromISO(value).isValid, "Pick a valid date")
     .refine((value) => value <= DateTime.now().setZone(CLINIC_TIMEZONE).toISODate(), "The report date can't be in the future")

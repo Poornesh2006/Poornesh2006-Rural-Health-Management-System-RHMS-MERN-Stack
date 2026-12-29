@@ -163,7 +163,7 @@ export async function getMyLanguage(request, response, next) {
 export async function setMyLanguage(request, response, next) {
   try {
     const { language } = z
-      .object({ language: z.enum(LANGUAGE_CODES, { errorMap: () => ({ message: "Choose a language from the list" }) }) })
+      .object({ language: z.enum(LANGUAGE_CODES, { error: "Choose a language from the list" }) })
       .parse(request.body || {});
     await notificationPreferenceService.updateForUser(request.user.sub, { preferredLanguage: language, languageChosenAt: new Date() });
     response.json(apiResponse("Language saved", { language, chosen: true }));

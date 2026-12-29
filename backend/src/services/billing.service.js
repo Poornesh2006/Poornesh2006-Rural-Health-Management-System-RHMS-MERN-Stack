@@ -27,7 +27,7 @@ function httpError(statusCode, message, field) {
 
 const rupees = (label) =>
   z.coerce
-    .number({ invalid_type_error: `Enter the ${label}` })
+    .number({ error: `Enter the ${label}` })
     .min(0, `The ${label} can't be negative`)
     .max(MAX_PAISE / 100, `Check the ${label}`)
     .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, "Use at most 2 decimals")
@@ -60,7 +60,7 @@ const invoiceSchema = z.object({
 
 const paymentSchema = z.object({
   amount: rupees("amount").refine((value) => value > 0, "Enter the amount received"),
-  method: z.enum(["cash", "upi", "card", "insurance"], { errorMap: () => ({ message: "Choose how it was paid" }) }),
+  method: z.enum(["cash", "upi", "card", "insurance"], { error: "Choose how it was paid" }),
   reference: z.string().trim().max(80).optional().default(""),
 });
 
@@ -234,7 +234,7 @@ export const billingService = {
   },
 
   async cancel(id, body, actor) {
-    const { reason } = z.object({ reason: z.string({ required_error: "Say why" }).trim().min(3, "Say why the bill is cancelled").max(200) }).parse(body || {});
+    const { reason } = z.object({ reason: z.string({ error: "Say why" }).trim().min(3, "Say why the bill is cancelled").max(200) }).parse(body || {});
     const current = await findInvoice(id);
     if (current.paidPaise > 0) throw httpError(409, "A bill with payments can't be cancelled");
     const invoice = await Invoice.findOneAndUpdate({ _id: current._id, paidPaise: 0, status: { $ne: "cancelled" } }, { $set: { status: "cancelled", cancelReason: reason } }, { new: true });

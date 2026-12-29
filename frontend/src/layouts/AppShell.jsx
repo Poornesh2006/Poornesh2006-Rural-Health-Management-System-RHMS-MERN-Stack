@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router-dom";
 import { Header } from "../components/nav/Header";
+import { OfflineNotice } from "../components/nav/OfflineNotice";
 import { MobileTabBar } from "../components/nav/MobileTabBar";
 import { Sidebar } from "../components/nav/Sidebar";
 import { SkeletonRows } from "../components/ui/Skeleton";
@@ -159,6 +160,7 @@ export function AppShell() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
+          <OfflineNotice />
           <Header onOpenMobileNav={() => setIsMobileOpen(true)} />
           <main
             aria-hidden={showWelcome || undefined}

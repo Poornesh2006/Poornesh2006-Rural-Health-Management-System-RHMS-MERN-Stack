@@ -1,3 +1,4 @@
+import { escapeRegex } from "../utils/security.js";
 import { ROLES } from "../constants/roles.js";
 import { beginWork } from "../db/transaction.js";
 import { MedicineBatch } from "../models/medicine-batch.model.js";
@@ -573,8 +574,8 @@ export const pharmacyService = {
       visit.prescription.map(async (item) => {
         const medicine = await Medicine.findOne({
           $or: [
-            { genericName: new RegExp(`^${item.name}$`, "i") },
-            { brandName: new RegExp(`^${item.name}$`, "i") },
+            { genericName: new RegExp(`^${escapeRegex(item.name)}$`, "i") },
+            { brandName: new RegExp(`^${escapeRegex(item.name)}$`, "i") },
           ],
         }).session(session);
         return {

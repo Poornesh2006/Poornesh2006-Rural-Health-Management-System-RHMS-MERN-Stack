@@ -10,7 +10,7 @@ export const vaccinePayloadSchema = z.object({
   ageEligibility: z.object({
     minMonths: z.coerce.number().min(0).optional().default(0),
     maxMonths: z.coerce.number().min(0).optional().default(1200),
-  }).optional().default({}),
+  }).prefault({}),
   doseSchedule: z.array(z.string()).optional().default([]),
   activeStatus: z.boolean().optional().default(true),
 });

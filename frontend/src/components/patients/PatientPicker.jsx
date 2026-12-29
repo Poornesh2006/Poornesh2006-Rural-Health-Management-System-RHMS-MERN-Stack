@@ -61,3 +61,19 @@ export function PatientPicker({ value, onChange, error }) {
     </div>
   );
 }
+
+/** The same picker for forms that only keep the patient ID. An emptied value clears the choice. */
+export function PatientIdField({ value, onChange, error }) {
+  const [patient, setPatient] = useState(null);
+  const chosen = value ? (patient?.patientId === value ? patient : { patientId: value, fullName: "" }) : null;
+  return (
+    <PatientPicker
+      error={error}
+      onChange={(next) => {
+        setPatient(next);
+        onChange(next?.patientId || "");
+      }}
+      value={chosen}
+    />
+  );
+}

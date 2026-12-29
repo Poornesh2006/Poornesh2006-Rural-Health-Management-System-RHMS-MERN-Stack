@@ -1,3 +1,4 @@
+import { escapeRegex } from "../utils/security.js";
 import { Appointment } from "../models/appointment.model.js";
 import { Alert } from "../models/alert.model.js";
 import { DocumentVerification } from "../models/document-verification.model.js";
@@ -68,10 +69,10 @@ export const operationsService = {
       facilityRef: tenant.facilityId,
       deletedAt: null,
       $or: [
-        ...(fullName ? [{ fullName: new RegExp(fullName, "i") }] : []),
+        ...(fullName ? [{ fullName: new RegExp(escapeRegex(fullName), "i") }] : []),
         ...(query.phone ? [{ phone: query.phone }] : []),
-        ...(query.village ? [{ "address.village": new RegExp(query.village, "i") }] : []),
-        ...(query.guardianName ? [{ guardianName: new RegExp(query.guardianName, "i") }] : []),
+        ...(query.village ? [{ "address.village": new RegExp(escapeRegex(query.village), "i") }] : []),
+        ...(query.guardianName ? [{ guardianName: new RegExp(escapeRegex(query.guardianName), "i") }] : []),
       ],
     }).sort({ updatedAt: -1 }).limit(6).lean();
 
@@ -327,7 +328,7 @@ export const operationsService = {
 
   async globalSearch(query, tenant) {
     const parsed = searchSchema.parse(query);
-    const regex = new RegExp(parsed.q, "i");
+    const regex = new RegExp(escapeRegex(parsed.q), "i");
     const [patients, households, appointments, users] = await Promise.all([
       Patient.find({ facilityRef: tenant.facilityId, $or: [{ fullName: regex }, { patientId: regex }, { phone: regex }, { "address.village": regex }] }).limit(5).lean(),
       Household.find({ facilityRef: tenant.facilityId, $or: [{ familyName: regex }, { village: regex }, { householdId: regex }] }).limit(5).lean(),

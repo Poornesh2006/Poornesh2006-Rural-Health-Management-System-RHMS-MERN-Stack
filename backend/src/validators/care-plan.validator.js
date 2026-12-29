@@ -8,11 +8,11 @@ import { DOSE_SLOT_KEYS, FOOD_TIMING, MEDICINE_FORMS } from "../constants/care-p
  */
 
 const dateOnly = (label) =>
-  z.string({ required_error: `${label} is required` }).trim().regex(/^\d{4}-\d{2}-\d{2}$/, `${label} must be a date (YYYY-MM-DD)`);
+  z.string({ error: `${label} is required` }).trim().regex(/^\d{4}-\d{2}-\d{2}$/, `${label} must be a date (YYYY-MM-DD)`);
 
 // "2026-12-10T10:30" (from <input type="datetime-local">), read as clinic-local time.
 const localDateTime = z
-  .string({ required_error: "Visit date and time are required" })
+  .string({ error: "Visit date and time are required" })
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/, "Visit date and time are required");
 
@@ -35,7 +35,7 @@ export const medicationSchema = z.object({
     .array(z.enum(DOSE_SLOT_KEYS))
     .min(1, "Choose at least one time of day")
     .transform((slots) => DOSE_SLOT_KEYS.filter((slot) => slots.includes(slot))), // de-duplicate, keep order
-  foodTiming: z.enum(FOOD_TIMING, { errorMap: () => ({ message: "Choose before / after food" }) }),
+  foodTiming: z.enum(FOOD_TIMING, { error: "Choose before / after food" }),
   startDate: dateOnly("Start date"),
   endDate: dateOnly("End date"),
   expiryDate: dateOnly("Expiry date").optional().or(z.literal("")).default(""),

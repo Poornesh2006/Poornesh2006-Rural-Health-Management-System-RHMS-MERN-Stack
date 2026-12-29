@@ -103,8 +103,11 @@ async function projectRows(module, rows) {
   }));
 }
 
+/** The most records one download can hold. */
+const EXPORT_ROWS = 10000;
+
 export const reportService = {
-  async previewReport(query, actor) {
+  async previewReport(query, actor, { limit } = {}) {
     analyticsPermissionService.assertAccess(actor, "reports");
     const parsed = reportPreviewSchema.parse(query);
     const filters = analyticsFilterService.parse(query);
@@ -112,7 +115,7 @@ export const reportService = {
     const Model = modelMap[parsed.module];
     const rows = await Model.find(buildQuery(parsed.module, filters))
       .sort(parsed.sortingField ? { [parsed.sortingField]: parsed.sortingDirection === "asc" ? 1 : -1 } : { createdAt: -1 })
-      .limit(filters.limit)
+      .limit(limit || filters.limit)
       .populate(parsed.module === "pharmacy_stock" ? ["medicineRef", "supplierRef"] : parsed.module === "vaccinations" ? ["vaccineRef"] : [])
       .lean();
     const projected = await projectRows(parsed.module, rows);
@@ -140,7 +143,7 @@ export const reportService = {
   async exportReport(query, actor) {
     analyticsPermissionService.assertAccess(actor, "reports");
     const parsed = reportExportSchema.parse(query);
-    const preview = await this.previewReport(parsed, actor);
+    const preview = await this.previewReport(parsed, actor, { limit: EXPORT_ROWS });
     let buffer;
     let contentType;
     let filename;

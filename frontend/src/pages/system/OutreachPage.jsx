@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
@@ -34,7 +34,7 @@ export function OutreachPage() {
         <CardContent>
           <form className="grid gap-4 md:grid-cols-2" onSubmit={async (event) => {
             event.preventDefault();
-            await api.post("/platform/outreach-camps", form);
+            await saving.post("/platform/outreach-camps", form);
             setForm({ village: "", date: "", expectedPatients: 0, summary: "" });
             await loadCamps();
           }}>

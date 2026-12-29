@@ -99,7 +99,7 @@ export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
                   key={isoDate}
                   aria-pressed={selected}
                   className={`shrink-0 rounded-lg border px-3 py-2 text-sm transition-colors ${
-                    selected ? "border-primary bg-primary text-white" : off ? "border-line text-fg-muted line-through opacity-60" : "border-line-strong hover:bg-surface-hover"
+                    selected ? "border-primary bg-primary text-fg-inverse" : off ? "border-line text-fg-muted line-through opacity-60" : "border-line-strong hover:bg-surface-hover"
                   }`}
                   disabled={off}
                   onClick={() => set({ date: isoDate, startTime: "", endTime: "" })}
@@ -147,7 +147,7 @@ export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
                     aria-pressed={selected}
                     className={`rounded-lg border px-2 py-2 text-sm tabular-nums transition-colors ${
                       selected
-                        ? "border-primary bg-primary font-semibold text-white"
+                        ? "border-primary bg-primary font-semibold text-fg-inverse"
                         : slot.available
                           ? "border-line-strong hover:border-primary hover:bg-surface-hover"
                           : "cursor-not-allowed border-line bg-surface-muted text-fg-muted line-through"

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
@@ -27,7 +27,7 @@ function MedicineForm({ onCreated }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    await api.post("/pharmacy/medicines", form);
+    await saving.post("/pharmacy/medicines", form);
     setForm({
       genericName: "",
       brandName: "",
@@ -78,7 +78,7 @@ function StockReceiptForm({ medicines, onReceived }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    await api.post("/pharmacy/stock/receive", form);
+    await saving.post("/pharmacy/stock/receive", form);
     setForm({
       medicineId: "",
       batchNumber: "",
@@ -172,7 +172,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    await api.post(`/pharmacy/prescriptions/${prescription._id}/dispense`, {
+    await saving.post(`/pharmacy/prescriptions/${prescription._id}/dispense`, {
       items: dispenseItems,
       notes: "Dispensed from pharmacy workspace",
       partialDispensingReason: dispenseItems.some((item) => item.markOutOfStock || item.dispensedQuantity === 0) ? tr("pharmacyPage.partialDispensingDueStock") /* stored record, kept in English */ : "",
@@ -183,7 +183,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
   return (
     <Card>
       <CardHeader
-        description={`${prescription.patientId} • ${prescription.doctorName || tr("pharmacyPage.doctorAssigned")}`}
+        description={`${prescription.patientName || ""} ${prescription.patientId} • ${prescription.doctorName || tr("pharmacyPage.doctorAssigned")}`}
         eyebrow={prescription.prescriptionNumber}
         title={tr("pharmacyPage.dispensePrescription")}
       />
@@ -195,7 +195,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
                 <div>
                   <h4 className="font-semibold text-[var(--color-foreground)]">{item.name}</h4>
                   <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">
-                    {item.strength || tr("pharmacyPage.strengthPending")} • Qty {item.quantity} • Remaining {Math.max(item.quantity - (item.dispensedQuantity || 0), 0)}
+                    {item.strength || tr("pharmacyPage.strengthPending")} • {tr("pharmacyPage.quantityLeft", { quantity: item.quantity, left: Math.max(item.quantity - (item.dispensedQuantity || 0), 0) })}
                   </p>
                   <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{tr("pharmacyPage.available")}: {availability[index]?.totalAvailable || 0}</p>
                 </div>
@@ -245,7 +245,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
 
 export function PharmacyPage() {
   const location = useLocation();
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState("dispensing");
   const [search, setSearch] = useState("");
   const [medicines, setMedicines] = useState([]);
   const [pendingPrescriptions, setPendingPrescriptions] = useState([]);
@@ -304,9 +304,9 @@ export function PharmacyPage() {
 
       <Tabs
         items={[
-          { get label() { return tr("pharmacyPage.dashboard"); }, value: "dashboard" },
-          { get label() { return tr("pharmacyPage.medicines"); }, value: "medicines" },
           { get label() { return tr("pharmacyPage.dispensing"); }, value: "dispensing" },
+          { get label() { return tr("pharmacyPage.medicines"); }, value: "medicines" },
+          { get label() { return tr("pharmacyPage.addStock"); }, value: "dashboard" },
           { get label() { return tr("pharmacyPage.alerts"); }, value: "alerts" },
         ]}
         onChange={setTab}
@@ -332,7 +332,7 @@ export function PharmacyPage() {
                 { key: "brandName", get label() { return tr("pharmacyPage.brand"); } },
                 { key: "category", get label() { return tr("pharmacyPage.category"); } },
                 { key: "strength", get label() { return tr("pharmacyPage.strength"); } },
-                { key: "activeStatus", get label() { return tr("pharmacyPage.status"); }, render: (value) => <Badge tone={value ? "success" : "danger"}>{value ? "active" : "inactive"}</Badge> },
+                { key: "activeStatus", get label() { return tr("pharmacyPage.status"); }, render: (value) => <Badge tone={value ? "success" : "danger"}>{codeLabel(value ? "active" : "inactive")}</Badge> },
               ]}
               rows={medicines}
             />
@@ -345,6 +345,7 @@ export function PharmacyPage() {
           <Card>
             <CardHeader eyebrow={tr("pharmacyPage.queue")} title={tr("pharmacyPage.pendingPrescriptions")} />
             <CardContent className="space-y-3">
+              {pendingPrescriptions.length ? null : <p className="text-sm text-fg-muted">{tr("pharmacyPage.nonePending")}</p>}
               {pendingPrescriptions.map((prescription) => (
                 <button
                   className={`block w-full rounded-xl border p-4 text-left ${
@@ -359,7 +360,7 @@ export function PharmacyPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">{prescription.prescriptionNumber}</p>
-                      <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{prescription.patientId}</h4>
+                      <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{prescription.patientName || prescription.patientId}</h4>
                       <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{prescription.doctorName || tr("pharmacyPage.doctorAssigned")}</p>
                     </div>
                     <Badge tone={prescription.status === "partially_dispensed" ? "warning" : "info"}>{codeLabel(prescription.status)}</Badge>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
@@ -17,7 +17,7 @@ function CatalogueForm({ onCreated }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    await api.post("/laboratory/tests", form);
+    await saving.post("/laboratory/tests", form);
     setForm({ testCode: "", testName: "", category: "hematology", specimenType: "Blood" });
     await onCreated();
   }
@@ -66,23 +66,32 @@ function LabRequestWorkspace({ request, onUpdated }) {
   return (
     <Card>
       <CardHeader
-        description={`${request.patientId} • ${request.doctorName || tr("labPage.doctorAssigned")}`}
+        description={`${request.patientName || ""} ${request.patientId} • ${request.doctorName || tr("labPage.doctorAssigned")}`}
         eyebrow={request.requestNumber}
         title={tr("labPage.processLabRequest")}
       />
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          <Button onClick={async () => { await api.post(`/laboratory/requests/${request._id}/acknowledge`); await onUpdated(); }} size="sm" type="button">{tr("labPage.acknowledge")}</Button>
-          <Button onClick={async () => { await api.post(`/laboratory/requests/${request._id}/collect-sample`, { specimenType: request.tests?.[0]?.testName ? tr("labPage.blood") : tr("labPage.other"), collectionLocation: "Main Lab" }); await onUpdated(); }} size="sm" type="button" variant="secondary">{tr("labPage.collectSample")}</Button>
-          <Button onClick={async () => { await api.post(`/laboratory/requests/${request._id}/start-processing`); await onUpdated(); }} size="sm" type="button" variant="ghost">{tr("labPage.startProcessing")}</Button>
-          <Button onClick={async () => { await api.post(`/laboratory/requests/${request._id}/verify`); await onUpdated(); }} size="sm" type="button" variant="ghost">{tr("labPage.verify")}</Button>
+          {["requested"].includes(request.status) ? (
+            <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/acknowledge`); await onUpdated(); }} size="sm" type="button">{tr("labPage.acknowledge")}</Button>
+          ) : null}
+          {["acknowledged", "sample_pending", "recollection_required"].includes(request.status) ? (
+            <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/collect-sample`, { specimenType: "Blood", collectionLocation: "Main Lab" }); await onUpdated(); }} size="sm" type="button">{tr("labPage.collectSample")}</Button>
+          ) : null}
+          {["sample_collected"].includes(request.status) ? (
+            <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/start-processing`); await onUpdated(); }} size="sm" type="button">{tr("labPage.startProcessing")}</Button>
+          ) : null}
+          {["completed"].includes(request.status) ? (
+            <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/verify`); await onUpdated(); }} size="sm" type="button">{tr("labPage.verify")}</Button>
+          ) : null}
         </div>
 
+        {request.status === "processing" ? null : <p className="text-sm text-fg-secondary">{tr("labPage.resultWhenProcessing")}</p>}
         <form
-          className="grid gap-4 md:grid-cols-2"
+          className={request.status === "processing" ? "grid gap-4 md:grid-cols-2" : "hidden"}
           onSubmit={async (event) => {
             event.preventDefault();
-            await api.post(`/laboratory/requests/${request._id}/enter-result`, {
+            await saving.post(`/laboratory/requests/${request._id}/enter-result`, {
               parameters: [
                 {
                   name: resultForm.parameterName,
@@ -222,7 +231,7 @@ export function LaboratoryPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">{request.requestNumber}</p>
-                      <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{request.patientId}</h4>
+                      <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{request.patientName || request.patientId}</h4>
                       <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{request.tests?.map((test) => test.testName).join(", ")}</p>
                     </div>
                     <Badge tone={request.priority === "emergency" ? "danger" : request.priority === "urgent" ? "warning" : "info"}>

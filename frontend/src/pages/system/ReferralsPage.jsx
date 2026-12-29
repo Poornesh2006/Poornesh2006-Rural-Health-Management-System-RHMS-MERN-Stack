@@ -1,88 +1,152 @@
-import { useEffect, useState } from "react";
-import { api } from "../../services/api";
+import { useState } from "react";
+import { FiDownload, FiSend } from "react-icons/fi";
+import { PatientIdField } from "../../components/patients/PatientPicker";
+import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
-import { Input } from "../../components/ui/Input";
+import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
+import { Input, Select, Textarea } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { SkeletonRows } from "../../components/ui/Skeleton";
+import { getErrorMessage, useToast } from "../../components/ui/Toast";
+import { useApi } from "../../hooks/useApi";
+import { codeLabel, currentLocale, tr } from "../../i18n";
+import { api } from "../../services/api";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
-import { tr } from "../../i18n";
+import { downloadFile } from "../../utils/download";
 
+const EMPTY = { patientId: "", destinationFacility: "", reason: "", clinicalSummary: "", urgency: "routine", patientAgreed: false };
+const URGENCY = { routine: "routine", priority: "priority", urgent: "urgent", "emergency-transfer": "emergencyTransfer" };
+
+/** Send a patient to another hospital, with their consent, and follow what happens. */
 export function ReferralsPage() {
-  const [referrals, setReferrals] = useState([]);
-  const [form, setForm] = useState({ patientId: "", destinationFacility: "", reason: "", urgency: "routine", consentId: "" });
+  const toast = useToast();
+  const { data: referrals, loading, error, reload } = useApi("/platform/referrals");
+  const { data: context } = useApi("/platform/context");
+  const [form, setForm] = useState(EMPTY);
+  const [problems, setProblems] = useState({});
+  const [busy, setBusy] = useState("");
+  const here = String(context?.activeFacilityId || "");
+  const hospitals = (context?.facilities || []).filter((item) => String(item._id) !== here);
+  const set = (changes) => {
+    setForm((current) => ({ ...current, ...changes }));
+    setProblems({});
+  };
 
-  async function loadAll() {
-    const [referralResponse, contextResponse, consentResponse] = await Promise.all([
-      api.get("/platform/referrals"),
-      api.get("/platform/context"),
-      api.get("/platform/consents"),
-    ]);
-
-    setReferrals(referralResponse.data.data);
-    setForm((current) => ({
-      ...current,
-      destinationFacility: current.destinationFacility || contextResponse.data.data.facilities?.find((item) => item._id !== contextResponse.data.data.activeFacilityId)?._id || "",
-      consentId: current.consentId || consentResponse.data.data?.[0]?._id || "",
-    }));
+  async function run(name, action, message) {
+    setBusy(name);
+    try {
+      await action();
+      toast.success(message);
+      return true;
+    } catch (problem) {
+      const fields = problem.response?.data?.errors || [];
+      setProblems(Object.fromEntries(fields.map((item) => [item.field, item.message])));
+      toast.error(getErrorMessage(problem));
+      return false;
+    } finally {
+      setBusy("");
+    }
   }
 
-  useEffect(() => {
-    loadAll().catch(() => {});
-  }, []);
+  async function send(event) {
+    event.preventDefault();
+    if (!form.patientId) {
+      setProblems({ patientId: tr("referralsPage.choosePatient") });
+      return;
+    }
+    const sent = await run("send", () => api.post("/platform/referrals", form), tr("referralsPage.sent"));
+    if (sent) {
+      setForm(EMPTY);
+      reload({ quiet: true });
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        breadcrumbs={getBreadcrumbs("/referrals")}
-        description={tr("referralsPage.consentControlledInterFacility")}
-        eyebrow={tr("referralsPage.referrals")}
-        title={tr("referralsPage.referralManagement")}
-      />
+      <PageHeader breadcrumbs={getBreadcrumbs("/referrals")} description={tr("referralsPage.consentControlledInterFacility")} title={tr("referralsPage.referrals")} />
 
       <Card>
-        <CardHeader eyebrow={tr("referralsPage.create")} title={tr("referralsPage.sendReferral")} />
+        <CardHeader title={tr("referralsPage.sendReferral")} />
         <CardContent>
-          <form className="grid gap-4 md:grid-cols-2" onSubmit={async (event) => {
-            event.preventDefault();
-            await api.post("/platform/referrals", form);
-            setForm({ patientId: "", destinationFacility: "", reason: "", urgency: "routine", consentId: "" });
-            await loadAll();
-          }}>
-            <Input label={tr("referralsPage.patientId")} onChange={(event) => setForm((current) => ({ ...current, patientId: event.target.value }))} value={form.patientId} />
-            <Input label={tr("referralsPage.destinationFacilityId")} onChange={(event) => setForm((current) => ({ ...current, destinationFacility: event.target.value }))} value={form.destinationFacility} />
-            <Input label={tr("referralsPage.reason")} onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))} value={form.reason} />
-            <Input label={tr("referralsPage.consentId")} onChange={(event) => setForm((current) => ({ ...current, consentId: event.target.value }))} value={form.consentId} />
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("referralsPage.urgency")}</span>
-              <select className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-sm" onChange={(event) => setForm((current) => ({ ...current, urgency: event.target.value }))} value={form.urgency}>
-                <option value="routine">{tr("referralsPage.routine")}</option>
-                <option value="priority">{tr("referralsPage.priority")}</option>
-                <option value="urgent">{tr("referralsPage.urgent")}</option>
-                <option value="emergency-transfer">{tr("referralsPage.emergencyTransfer")}</option>
-              </select>
-            </label>
+          <form className="grid gap-4 md:grid-cols-2" noValidate onSubmit={send}>
+            <PatientIdField error={problems.patientId} onChange={(patientId) => set({ patientId })} value={form.patientId} />
+            <Select error={problems.destinationFacility} label={tr("referralsPage.hospital")} onChange={(event) => set({ destinationFacility: event.target.value })} required value={form.destinationFacility}>
+              <option value="">{tr("referralsPage.chooseHospital")}</option>
+              {hospitals.map((item) => (
+                <option key={item._id} value={item._id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+            <Input error={problems.reason} label={tr("referralsPage.reason")} maxLength={300} onChange={(event) => set({ reason: event.target.value })} required value={form.reason} />
+            <Select label={tr("referralsPage.urgency")} onChange={(event) => set({ urgency: event.target.value })} value={form.urgency}>
+              {Object.entries(URGENCY).map(([value, key]) => (
+                <option key={value} value={value}>
+                  {tr(`referralsPage.${key}`)}
+                </option>
+              ))}
+            </Select>
             <div className="md:col-span-2">
-              <Button size="lg" type="submit">{tr("referralsPage.createReferral")}</Button>
+              <Textarea label={tr("referralsPage.summary")} maxLength={2000} onChange={(event) => set({ clinicalSummary: event.target.value })} rows={3} value={form.clinicalSummary} />
+            </div>
+            <div className="md:col-span-2">
+              <label className="flex min-h-11 items-center gap-3 text-sm text-fg">
+                <input checked={form.patientAgreed} className="h-5 w-5 shrink-0" onChange={(event) => set({ patientAgreed: event.target.checked })} type="checkbox" />
+                {tr("referralsPage.patientAgreed")}
+              </label>
+              {problems.patientAgreed ? (
+                <p className="text-sm text-danger" role="alert">
+                  {problems.patientAgreed}
+                </p>
+              ) : null}
+            </div>
+            <div className="md:col-span-2">
+              <Button className="w-full sm:w-auto" loading={busy === "send"} type="submit">
+                <FiSend aria-hidden="true" /> {tr("referralsPage.createReferral")}
+              </Button>
             </div>
           </form>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader eyebrow={tr("referralsPage.workflow")} title={tr("referralsPage.existingReferrals")} />
-        <CardContent className="space-y-3">
-          {referrals.map((item) => (
-            <div key={item._id} className="rounded-2xl border border-[var(--color-border)] p-4">
-              <p className="font-semibold text-[var(--color-foreground)]">{item.referralNumber}</p>
-              <p className="text-sm text-[var(--color-foreground-muted)]">{item.reason} • {item.status}</p>
-              <div className="mt-3 flex gap-2">
-                <Button onClick={async () => { await api.post(`/platform/referrals/${item._id}/status`, { status: "accepted" }); await loadAll(); }} size="sm" type="button" variant="secondary">{tr("referralsPage.accept")}</Button>
-                <a href={`${import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1"}/platform/referrals/${item._id}/pdf`} target="_blank" rel="noreferrer">
-                  <Button size="sm" type="button" variant="ghost">{tr("referralsPage.pdf")}</Button>
-                </a>
-              </div>
-            </div>
-          ))}
+        <CardHeader title={tr("referralsPage.existingReferrals")} />
+        <CardContent>
+          {error && !referrals ? <ErrorState description={error} onRetry={reload} /> : null}
+          {loading && !referrals ? <SkeletonRows rows={3} /> : null}
+          {referrals && !referrals.length ? <EmptyState compact icon={FiSend} title={tr("referralsPage.none")} /> : null}
+          <ul className="divide-y divide-line">
+            {(referrals || []).map((item) => (
+              <li key={item._id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="font-semibold text-fg">{item.patient?.fullName || item.referralNumber}</p>
+                  <p className="text-sm text-fg-secondary">{item.reason}</p>
+                  <p className="text-sm text-fg-muted">
+                    {item.destinationFacility?.name} · {new Date(item.sentAt || item.createdAt).toLocaleDateString(currentLocale(), { day: "numeric", month: "short", year: "numeric" })}
+                  </p>
+                </div>
+                <Badge tone={item.status === "completed" || item.status === "accepted" ? "success" : item.status === "rejected" ? "danger" : "info"}>{codeLabel(item.status)}</Badge>
+                <div className="flex w-full flex-wrap gap-2">
+                  {String(item.destinationFacility?._id) === here && item.status === "sent" ? (
+                    <Button
+                      loading={busy === item._id}
+                      onClick={async () => {
+                        await run(item._id, () => api.post(`/platform/referrals/${item._id}/status`, { status: "accepted" }), tr("referralsPage.acceptedMessage"));
+                        reload({ quiet: true });
+                      }}
+                      size="sm"
+                    >
+                      {tr("referralsPage.accept")}
+                    </Button>
+                  ) : null}
+                  <Button onClick={() => downloadFile(`/platform/referrals/${item._id}/pdf`, `${item.referralNumber}.pdf`).catch((problem) => toast.error(getErrorMessage(problem)))} size="sm" variant="secondary">
+                    <FiDownload aria-hidden="true" /> {tr("referralsPage.letter")}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </CardContent>
       </Card>
     </div>

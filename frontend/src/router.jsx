@@ -24,7 +24,7 @@ const FamilyPage = page(() => import("./pages/patient/FamilyPage"), "FamilyPage"
 const PatientHealthPage = page(() => import("./pages/patient/PatientHealthPage"), "PatientHealthPage");
 const AppShell = page(() => import("./layouts/AppShell"), "AppShell");
 const LoginPage = page(() => import("./pages/auth/LoginPage"), "LoginPage");
-const DoctorDashboardPage = page(() => import("./pages/doctors/DoctorDashboardPage"), "DoctorDashboardPage");
+const ConsultationPage = page(() => import("./pages/doctors/ConsultationPage"), "ConsultationPage");
 const LaboratoryPage = page(() => import("./pages/laboratory/LaboratoryPage"), "LaboratoryPage");
 const AiGovernancePage = page(() => import("./pages/system/AiGovernancePage"), "AiGovernancePage");
 const AboutProjectPage = page(() => import("./pages/system/AboutProjectPage"), "AboutProjectPage");
@@ -181,7 +181,7 @@ const routes = [
           },
           {
             path: "doctors",
-            element: gate("consultation", <DoctorDashboardPage />),
+            element: gate("consultation", <ConsultationPage />),
           },
           {
             path: "pharmacy",

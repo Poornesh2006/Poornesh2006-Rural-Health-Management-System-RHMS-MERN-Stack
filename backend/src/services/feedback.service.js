@@ -12,7 +12,7 @@ const OPEN_DAYS = 60;
 
 const schema = z.object({
   visitRef: z.string().refine((value) => mongoose.isValidObjectId(value), "Choose a visit"),
-  rating: z.coerce.number({ invalid_type_error: "Choose 1 to 5 stars" }).int().min(1, "Choose 1 to 5 stars").max(5, "Choose 1 to 5 stars"),
+  rating: z.coerce.number({ error: "Choose 1 to 5 stars" }).int().min(1, "Choose 1 to 5 stars").max(5, "Choose 1 to 5 stars"),
   topics: z.array(z.enum(FEEDBACK_TOPICS)).max(4).optional().default([]),
   comment: z.string().trim().max(1000, "Keep it under 1000 characters").optional().default(""),
 });

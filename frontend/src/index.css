@@ -396,6 +396,19 @@
   }
 }
 
+/* Very large monitors and TVs: everything grows a little, so it reads from a distance. */
+@media (min-width: 1920px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media (min-width: 2400px) {
+  html {
+    font-size: 131.25%;
+  }
+}
+
 /* ---------- Printing ---------- */
 @media print {
   aside,
