@@ -1,7 +1,7 @@
 /*
  * Reference data for the seed: a fictional health centre in Krishnagiri
- * district. The people are in people.js. Phone numbers and PIN codes of the
- * centre are left empty until an administrator adds them under Settings.
+ * district. The people are in people.js. The centre's phone
+ * number is left empty until an administrator adds it under Settings.
  */
 
 const DISTRICT = { district: "Krishnagiri", state: "Tamil Nadu", pinCode: "", country: "India" };
@@ -21,7 +21,7 @@ export const FACILITIES = [
     facilityType: "PHC",
     name: "Primary Health Centre, Kalguddapatti",
     shortName: "PHC Kalguddapatti",
-    address: { line1: "Sri Vinayaga Vidyalaya Matric School", line2: "", village: "Kalguddapatti", ...DISTRICT },
+    address: { line1: "Sri Vinayaga Vidyalaya Matric School", line2: "", village: "Kalguddapatti", ...DISTRICT, pinCode: "635106" },
     phone: "",
     email: "",
     // Kalguddapatti on the map
