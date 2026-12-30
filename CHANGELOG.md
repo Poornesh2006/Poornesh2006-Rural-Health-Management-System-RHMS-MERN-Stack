@@ -5,6 +5,9 @@
 - One clinic address, kept in the database and shown everywhere; the administrator edits it in Settings
 - 12 doctors in 8 departments, nurses, village health nurses and more patients, with an "Our Doctors" section and booking by department
 - First name, initial and title are separate; names show in Tamil script on Tamil screens, messages and papers
+- Installable app: an Install button, a "Get the app" page in both languages, and a signed Android app file
+- App versions live in the database; the administrator adds new ones in Settings and older Android apps show "Update available"
+- People stay signed in while they keep using the app
 - Project name and team credits on the About page and in the documents
 
 ## v2.0.1 - 2026-12-30

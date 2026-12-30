@@ -73,7 +73,7 @@ organizations ─┬─ facilities ─── users (staff) ── doctor_profile
 
 <!-- GENERATED:START (npm run db:docs) -->
 
-_63 collections. Generated from `backend/src/models`; do not edit by hand._
+_64 collections. Generated from `backend/src/models`; do not edit by hand._
 
 ### Collections
 
@@ -81,6 +81,7 @@ _63 collections. Generated from `backend/src/models`; do not edit by hand._
 | --- | --- | --- | --- |
 | [`aiaudits`](#aiaudits) | AiAudit |  | Consent, Facility, Patient, User |
 | [`alerts`](#alerts) | Alert |  | Facility, Organization, User |
+| [`app_releases`](#app_releases) | AppRelease |  | User |
 | [`appointments`](#appointments) | Appointment | yes | Appointment, Facility, Organization, Patient, QueueEntry, User, Visit |
 | [`auditlogs`](#auditlogs) | AuditLog |  |  |
 | [`backupjobs`](#backupjobs) | BackupJob |  | User |
@@ -200,6 +201,27 @@ Indexes:
 - `{"status":1}`
 - `{"organizationRef":1}`
 - `{"facilityRef":1}`
+
+### app_releases
+
+Model `AppRelease`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| platform | String | yes |  | `android`, `web` |
+| version | String | yes |  |  |
+| versionCode | Number | yes |  |  |
+| downloadUrl | String |  | "" |  |
+| fileSizeBytes | Number |  | 0 |  |
+| releasedAt | Date | yes |  |  |
+| notes | String |  | "" |  |
+| notesTa | String |  | "" |  |
+| published | Boolean |  | true |  |
+| updatedBy | ObjectId |  | null | → User |
+
+Indexes:
+
+- `{"platform":1,"versionCode":-1}` — unique
 
 ### appointments
 

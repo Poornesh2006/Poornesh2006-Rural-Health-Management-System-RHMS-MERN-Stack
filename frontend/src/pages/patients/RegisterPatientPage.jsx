@@ -74,13 +74,13 @@ export function RegisterPatientPage() {
     try {
       if (!isOnline) {
         await queueMutation({ method: "post", url: "/patients", body: payload });
-        setErrorMessage("Saved offline. This registration will synchronize when connection returns.");
+        setErrorMessage(tr("modulesPage.savedOffline"));
         return;
       }
 
       const matches = await runDuplicateCheck();
       if (matches.some((item) => item.matchPercentage >= 70)) {
-        setErrorMessage("Possible duplicate patient found. Review the suggested matches below before creating a new record.");
+        setErrorMessage(tr("modulesPage.possibleDuplicate"));
         return;
       }
 

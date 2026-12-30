@@ -32,6 +32,8 @@ export async function readSignUps(db) {
   for (const [name, filter] of Object.entries(OWN)) if (existing.has(name)) rows[name] = await db.collection(name).find(filter(ids)).toArray();
   const byUser = { user: { $in: logins.map((row) => row._id) } };
   for (const name of ["pushsubscriptions", "user_settings"]) rows[name] = await db.collection(name).find(byUser).toArray();
+  // Versions the administrator added in Settings.
+  if (existing.has("app_releases")) rows.app_releases = await db.collection("app_releases").find().toArray();
   const blocks = await db.collection("contact_blocks").find().toArray();
   return { people: ids.length, blocks, rows, counters: await db.collection("counters").find().toArray() };
 }

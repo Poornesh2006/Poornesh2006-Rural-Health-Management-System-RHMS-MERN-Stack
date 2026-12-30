@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { LoadingBlock } from "../../components/ui/Spinner";
 import { getErrorMessage } from "../../components/ui/Toast";
+import { InstallCard } from "../../components/install/InstallButton";
 import { MedicineItem } from "../../components/care-plan/MedicineItem";
 import { AdherenceSummary } from "../../components/care-plan/AdherenceSummary";
 import { TodayDoses } from "../../components/care-plan/TodayDoses";
@@ -95,6 +96,7 @@ export function PatientHomePage() {
       </header>
 
       <MyTokenCard />
+      <InstallCard />
 
       {state.loading && !profile ? <LoadingBlock /> : null}
       {state.error ? <ErrorState description={state.error} onRetry={load} /> : null}

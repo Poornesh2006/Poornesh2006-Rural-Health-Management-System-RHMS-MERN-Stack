@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { tenantContextMiddleware } from "../middlewares/tenant-context.js";
+import { appReleaseRouter } from "./v1/app-release.routes.js";
 import { appointmentRouter } from "./v1/appointment.routes.js";
 import { analyticsRouter } from "./v1/analytics.routes.js";
 import { authRouter } from "./v1/auth.routes.js";
@@ -33,7 +34,7 @@ import { visitRouter } from "./v1/visit.routes.js";
  *  - /me            patient app (signed-in patient, own records only)
  *  - /notifications any signed-in user, own notifications only
  *  - /names         any signed-in user: Tamil spellings of names they can see
- *  - /public        clinic details, doctors, message choices by private link
+ *  - /public        clinic details, doctors, app downloads, message choices by private link
  *  - /webhooks, /jobs  called by other services, protected by a secret
  *  - everything else: clinic staff only (requireStaff), plus per-route role checks
  */
@@ -49,6 +50,7 @@ apiRouter.use("/billing", billingRouter);
 apiRouter.use("/feedback", feedbackRouter);
 apiRouter.use("/messages", messageRouter);
 apiRouter.use("/names", nameRouter);
+apiRouter.use("/app-releases", appReleaseRouter);
 apiRouter.use("/appointments", appointmentRouter);
 apiRouter.use("/analytics", analyticsRouter);
 apiRouter.use("/auth", authRouter);

@@ -16,7 +16,7 @@ const small = { palette: true, compressionLevel: 9 };
 mkdirSync("public/icons", { recursive: true });
 mkdirSync("public/splash", { recursive: true });
 
-for (const size of [32, 192, 512]) await sharp(await render(logo, size)).png(small).toFile(`public/icons/icon-${size}.png`);
+for (const size of [32, 48, 72, 96, 128, 144, 192, 256, 384, 512]) await sharp(await render(logo, size)).png(small).toFile(`public/icons/icon-${size}.png`);
 
 /** Square icon with no rounded corners: phones cut their own shape. */
 async function square(size, markSize, file) {
@@ -25,8 +25,11 @@ async function square(size, markSize, file) {
     .png(small)
     .toFile(`public/icons/${file}`);
 }
-await square(180, 160, "apple-touch-icon.png");
-await square(512, 370, "maskable-512.png");
+for (const [size, name] of [[180, "apple-touch-icon"], [152, "apple-touch-icon-152"], [167, "apple-touch-icon-167"]]) await square(size, Math.round(size * 0.89), `${name}.png`);
+for (const size of [192, 512]) await square(size, Math.round(size * 0.72), `maskable-${size}.png`);
+// Small notification mark: Android keeps only its shape, so the cross is cut out.
+const [heartPath, crossPath] = [...heart.matchAll(/ d="([^"]+)"/g)].map((match) => match[1]);
+await sharp(await render(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path fill="#fff" fill-rule="evenodd" d="${heartPath} ${crossPath}"/></svg>`, 96)).png(small).toFile("public/icons/badge-96.png");
 
 // iPhone and iPad splash screens (Android builds its own from the manifest).
 for (const [width, height] of [[750, 1334], [828, 1792], [1125, 2436], [1170, 2532], [1179, 2556], [1206, 2622], [1290, 2796], [1320, 2868], [1536, 2048], [1668, 2388], [2048, 2732]]) {

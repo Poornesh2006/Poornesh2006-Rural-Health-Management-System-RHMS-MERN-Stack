@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.onrender.rhmsvillageclinic",
+      "sha256_cert_fingerprints": [
+        "4F:01:66:66:48:B5:BA:A1:23:E4:C8:91:50:F1:C5:D7:D1:15:13:77:43:DE:AF:6A:81:A7:08:04:0E:08:B2:05"
+      ]
+    }
+  }
+]

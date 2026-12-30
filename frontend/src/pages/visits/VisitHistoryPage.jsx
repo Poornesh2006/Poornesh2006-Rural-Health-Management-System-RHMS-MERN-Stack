@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FiSearch, FiX } from "react-icons/fi";
@@ -24,6 +25,7 @@ const formatDay = (value) => (value ? new Date(value).toLocaleDateString(current
  * diagnosis; filter by doctor and dates. Each row links to the patient.
  */
 export function VisitHistoryPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const location = useLocation();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");

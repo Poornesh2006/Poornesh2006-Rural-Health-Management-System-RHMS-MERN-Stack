@@ -9,6 +9,7 @@ import { NotificationPanel } from "./NotificationPanel";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { FacilitySwitcher } from "./FacilitySwitcher";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { InstallButton } from "../install/InstallButton";
 import { FamilySwitcher } from "../family/FamilySwitcher";
 import { useAuth } from "../../context/AuthContext";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -94,6 +95,7 @@ export function Header({ onOpenMobileNav }) {
           <div className="hidden sm:block">
             <LanguageSwitcher compact />
           </div>
+          <InstallButton className="max-[359px]:hidden max-sm:border-0 max-sm:bg-transparent" />
           <ThemeToggle />
 
           <div className="relative">

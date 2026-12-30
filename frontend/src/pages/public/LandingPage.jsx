@@ -27,6 +27,7 @@ import { Card } from "../../components/ui/Card";
 import { ErrorState } from "../../components/ui/EmptyState";
 import { LogoMark } from "../../components/ui/Logo";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { InstallCard } from "../../components/install/InstallButton";
 import { useAuth } from "../../context/AuthContext";
 import { useApi } from "../../hooks/useApi";
 import { ContactList, PublicLayout } from "../../layouts/PublicLayout";
@@ -172,6 +173,10 @@ export function LandingPage() {
             {t("site.book")} <FiArrowRight aria-hidden="true" />
           </Button>
         </Link>
+      </Section>
+
+      <Section id="app" title={t("install.footerLink")}>
+        <InstallCard always />
       </Section>
 
       {clinic ? (

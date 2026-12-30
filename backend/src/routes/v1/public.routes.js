@@ -3,6 +3,7 @@ import express, { Router } from "express";
 import { env } from "../../config/env.js";
 import { createRateLimiter } from "../../middlewares/rate-limit.js";
 import { Facility } from "../../models/facility.model.js";
+import { appReleaseService } from "../../services/app-release.service.js";
 import { getClinicInfo } from "../../services/clinic-info.service.js";
 import { doctorScheduleService } from "../../services/doctor-schedule.service.js";
 import { jobsService } from "../../services/jobs.service.js";
@@ -54,6 +55,7 @@ publicRouter.get(
     };
   }),
 );
+publicRouter.get("/app-releases", handle("Newest app versions", () => appReleaseService.latest()));
 publicRouter.get("/message-choices/:token", optOutLimit, handle("Your message choices", (request) => optOutService.get(request.params.token)));
 publicRouter.put("/message-choices/:token", optOutLimit, handle("Saved", (request) => optOutService.update(request.params.token, request.body)));
 

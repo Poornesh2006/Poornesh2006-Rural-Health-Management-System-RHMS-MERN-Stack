@@ -4,6 +4,7 @@ import { ProtectedRoute, PublicOnlyRoute, RoleGate } from "./components/auth/Rou
 import { screens } from "./config/navigation";
 import { useAuth } from "./context/AuthContext";
 import { LoadingBlock } from "./components/ui/Spinner";
+import { UpdateNotice } from "./components/install/UpdateNotice";
 import { RouteError } from "./components/ui/RouteError";
 
 /** Each page is its own small download, fetched the first time it is opened. */
@@ -57,6 +58,7 @@ const ForgotPasswordPage = page(() => import("./pages/auth/ForgotPasswordPage"),
 const SignUpPage = page(() => import("./pages/auth/SignUpPage"), "SignUpPage");
 const MessageChoicesPage = page(() => import("./pages/public/MessageChoicesPage"), "MessageChoicesPage");
 const AboutPage = page(() => import("./pages/public/InfoPages"), "AboutPage");
+const DownloadPage = page(() => import("./pages/public/DownloadPage"), "DownloadPage");
 const PrivacyPage = page(() => import("./pages/public/InfoPages"), "PrivacyPage");
 const TermsPage = page(() => import("./pages/public/InfoPages"), "TermsPage");
 const MessageCenterPage = page(() => import("./pages/messages/MessageCenterPage"), "MessageCenterPage");
@@ -92,6 +94,7 @@ function gate(screenKey, element) {
 function Root() {
   return (
     <Suspense fallback={<LoadingBlock />}>
+      <UpdateNotice />
       <Outlet />
     </Suspense>
   );
@@ -119,6 +122,7 @@ const routes = [
     ) },
   { path: "/about", element: <AboutPage /> },
   { path: "/guide", element: <ToGuide /> },
+  { path: "/download", element: <DownloadPage /> },
   { path: "/privacy", element: <PrivacyPage /> },
   { path: "/terms", element: <TermsPage /> },
   { path: "/stop/:token", element: <MessageChoicesPage /> },

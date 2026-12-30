@@ -1,9 +1,11 @@
 /* The clinic's key flows, end to end through the API. Run: npm test -w backend */
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import jwt from "jsonwebtoken";
 import { DateTime } from "luxon";
 import { api, closeAll, latestCode, PASSWORD, staff } from "./setup.js";
 
+const { env } = await import("../src/config/env.js");
 const { MessageLog } = await import("../src/models/message-log.model.js");
 const { Reminder } = await import("../src/models/reminder.model.js");
 const { Appointment } = await import("../src/models/appointment.model.js");
@@ -295,6 +297,38 @@ describe("downloads", () => {
       assert.equal(response.status, 200, format);
       assert.ok(response.body.toString("utf8").startsWith(start), format);
     }
+  });
+});
+
+describe("installable app", () => {
+  test("an admin adds a version and everyone sees the newest one", async () => {
+    const body = { platform: "android", version: "1.0.0", versionCode: 10, downloadUrl: "/downloads/rhms-1.0.0.apk", fileSizeBytes: 500000, releasedAt: "2026-12-30" };
+    assert.equal((await api("POST", "/app-releases", { token: people.doctor.token, body })).status, 403);
+    assert.equal((await api("POST", "/app-releases", { token: people.admin.token, body: { ...body, downloadUrl: "javascript:alert(1)" } })).status, 400);
+    assert.equal((await api("POST", "/app-releases", { token: people.admin.token, body })).status, 201);
+    assert.equal((await api("POST", "/app-releases", { token: people.admin.token, body })).status, 409);
+    const next = await api("POST", "/app-releases", { token: people.admin.token, body: { ...body, version: "1.1.0", versionCode: 11 } });
+    assert.equal((await api("GET", "/public/app-releases")).body.data.android.version, "1.1.0");
+    await api("PUT", `/app-releases/${next.body.data.id}`, { token: people.admin.token, body: { published: false } });
+    assert.equal((await api("GET", "/public/app-releases")).body.data.android.version, "1.0.0");
+  });
+
+  test("a sign-in in use is renewed, and signing out ends it", async () => {
+    const signedIn = await api("POST", "/auth/login", { body: { email: people.receptionist.email, password: PASSWORD } });
+    assert.equal(signedIn.status, 200, JSON.stringify(signedIn.body));
+    const { refreshToken } = signedIn.body.data;
+    const fresh = await api("POST", "/auth/refresh", { body: { refreshToken } });
+    assert.equal(fresh.body.data.refreshToken, undefined, "a new sign-in needs no renewal");
+    // The same token as it would look two days later.
+    const { iat, exp, ...rest } = jwt.decode(refreshToken);
+    const older = jwt.sign({ ...rest, iat: iat - 2 * 86400, exp: exp - 2 * 86400 }, env.jwtRefreshSecret);
+    const renewed = await api("POST", "/auth/refresh", { body: { refreshToken: older } });
+    const next = renewed.body.data.refreshToken;
+    assert.ok(jwt.decode(next).exp > exp - 2 * 86400);
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: next } })).status, 200);
+    await api("POST", "/auth/logout", { body: { refreshToken: next } });
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: next } })).status, 401);
+    assert.equal((await api("POST", "/auth/refresh", { body: { refreshToken: older } })).status, 401);
   });
 });
 
