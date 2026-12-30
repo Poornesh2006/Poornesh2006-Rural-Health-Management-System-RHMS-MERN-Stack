@@ -176,6 +176,22 @@ async function render(method, url, body) {
 const findService = async (name) => (await render("GET", `/services?name=${name}&limit=1`))[0]?.service;
 const asList = (values) => Object.entries(values).filter(([, value]) => value).map(([key, value]) => ({ key, value: String(value) }));
 
+/** Asks Brevo to tell the site which emails arrived and which were refused. */
+async function connectDeliveryReports(keys, apiUrl) {
+  const brevo = async (method, url, body) => {
+    const response = await fetch(`https://api.brevo.com/v3${url}`, { method, headers: { "api-key": keys.BREVO_API_KEY, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+    const text = await response.text();
+    // Brevo answers "not found" when there are no webhooks yet.
+    if (!response.ok && !/not.?found/i.test(text)) throw new Error(`Brevo said ${response.status}: ${text.slice(0, 200)}`);
+    return text ? JSON.parse(text) : {};
+  };
+  const start = `${apiUrl}/api/v1/webhooks/messages/brevo/`;
+  const settings = { url: start + keys.MESSAGE_WEBHOOK_SECRET, description: "RHMS delivery reports", events: ["delivered", "hardBounce", "softBounce", "blocked", "invalid"] };
+  const mine = ((await brevo("GET", "/webhooks?type=transactional")).webhooks || []).find((item) => item.url.startsWith(start));
+  if (mine) await brevo("PUT", `/webhooks/${mine.id}`, settings);
+  else await brevo("POST", "/webhooks", { ...settings, type: "transactional" });
+}
+
 async function deploy() {
   const keys = readKeys("MONGODB_URI", "RENDER_API_KEY");
   const repo = execFileSync("git", ["remote", "get-url", "origin"], { cwd: root, encoding: "utf8" }).trim().replace(/\.git$/, "");
@@ -257,6 +273,8 @@ async function deploy() {
     }),
   );
   await render("POST", `/services/${api.id}/deploys`, {});
+
+  if (keys.BREVO_API_KEY) await connectDeliveryReports(keys, apiUrl).catch((error) => console.log(`Delivery reports are not connected. ${error.message}`));
 
   // 4. GitHub wakes the server every ten minutes so reminders go out on time.
   try {

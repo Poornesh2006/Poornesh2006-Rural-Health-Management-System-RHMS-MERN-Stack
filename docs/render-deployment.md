@@ -30,6 +30,10 @@ Website and server run on Render, the database on MongoDB Atlas. All have free p
 - **Keys or providers:** edit `backend/.env.live` and run the deploy command again.
 - **Custom domain:** add it to the website in Render, then set `FRONTEND_URL`, `CORS_ORIGIN` and `VITE_SITE_URL` to it.
 
+## Email sender
+
+Use a sender on your own domain, or a Gmail address. Addresses of a college or company are often refused because that domain blocks outside email services.
+
 ## Free plan limits
 
 - The server sleeps after 15 quiet minutes and takes about a minute to wake. `.github/workflows/keep-awake.yml` calls it every ten minutes; GitHub can be late. A paid plan removes the wait.

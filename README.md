@@ -2,7 +2,7 @@
 
 A complete clinic system for rural primary health centres: patients book visits and get medicine reminders on their phone, and the clinic runs its front desk, consultations, pharmacy, laboratory, vaccination and billing in one place. English and Tamil.
 
-**Live site:** _added after the first deployment_
+**Live site:** https://rhms-village-clinic.onrender.com (the free server may need a minute to wake up)
 
 | Patient home | Front desk check-in | Consultation |
 | --- | --- | --- |
