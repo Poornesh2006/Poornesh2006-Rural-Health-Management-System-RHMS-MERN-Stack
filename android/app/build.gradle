@@ -11,7 +11,7 @@ def host = 'rhms-village-clinic.onrender.com'
 
 android {
     namespace 'com.onrender.rhmsvillageclinic'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.onrender.rhmsvillageclinic'
         minSdk 24
