@@ -63,7 +63,7 @@ async function syncLinked(log) {
 }
 
 async function finish(log, patch) {
-  const updated = await MessageLog.findByIdAndUpdate(log._id, { $set: { lockedUntil: null, ...patch } }, { new: true }).lean();
+  const updated = await MessageLog.findByIdAndUpdate(log._id, { $set: { lockedUntil: null, ...patch } }, { returnDocument: "after" }).lean();
   await syncLinked(updated);
   return updated;
 }
@@ -211,7 +211,7 @@ export const messageQueueService = {
     const claimed = await MessageLog.findOneAndUpdate(
       { _id: log._id, status: "queued" },
       { $set: { status: "sending", lockedUntil: new Date(Date.now() + MESSAGE_LOCK_MINUTES * 60000) }, $inc: { attempts: 1 } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!claimed) return null;
     const result = await sendClaimed(claimed);
@@ -234,7 +234,7 @@ export const messageQueueService = {
       const log = await MessageLog.findOneAndUpdate(
         quiet ? { $and: [due, { urgent: true }] } : due,
         { $set: { status: "sending", lockedUntil: new Date(now.getTime() + MESSAGE_LOCK_MINUTES * 60000) }, $inc: { attempts: 1 } },
-        { sort: { urgent: -1, nextAttemptAt: 1 }, new: true },
+        { sort: { urgent: -1, nextAttemptAt: 1 }, returnDocument: "after" },
       ).lean();
       if (!log) break;
       if (log.expiresAt && log.expiresAt < now) {

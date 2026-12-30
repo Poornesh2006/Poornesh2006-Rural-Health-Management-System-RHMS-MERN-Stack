@@ -75,7 +75,7 @@ export const systemSettingService = {
     const updated = await SystemSetting.findOneAndUpdate(
       { key: "system" },
       { key: "system", value, updatedBy: userId },
-      { new: true, upsert: true },
+      { returnDocument: "after", upsert: true },
     ).lean();
 
     return updated.value;

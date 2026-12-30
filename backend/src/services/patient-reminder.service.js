@@ -141,7 +141,7 @@ export const patientReminderService = {
     const saved = await ReminderPreference.findOneAndUpdate(
       { patientRef },
       { $set: { ...reminderFields, updatedBy: userId } },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
     ).lean();
     if (preferredLanguage) {
       await notificationPreferenceService.updateForUser(userId, { preferredLanguage, languageChosenAt: new Date() });

@@ -365,7 +365,7 @@ async function checkMissedVisits(asOf, simulated) {
     const update = attended
       ? { status: "completed", completedAt: new Date() }
       : { status: "missed", missedAt: new Date() };
-    const claimed = await NextVisit.findOneAndUpdate({ _id: visit._id, status: "scheduled" }, { $set: update }, { new: true }).lean();
+    const claimed = await NextVisit.findOneAndUpdate({ _id: visit._id, status: "scheduled" }, { $set: update }, { returnDocument: "after" }).lean();
     if (!claimed) continue;
     if (attended) {
       result.attended += 1;
@@ -595,7 +595,7 @@ async function deliverDue(limit = 200) {
         ],
       },
       { $set: { status: "processing", lockedUntil: new Date(now.getTime() + PROCESSING_LOCK_MINUTES * 60000) }, $inc: { attempts: 1 } },
-      { sort: { dueAt: 1 }, new: true },
+      { sort: { dueAt: 1 }, returnDocument: "after" },
     ).lean();
     if (!reminder) break;
     counts[await deliverOne(reminder)] += 1;
@@ -692,7 +692,7 @@ export const reminderService = {
     return Reminder.findOneAndUpdate(
       { _id: reminderId, status: "failed" },
       { $set: { status: "pending", attempts: 0, nextAttemptAt: null, lastError: "" } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
   },
 };

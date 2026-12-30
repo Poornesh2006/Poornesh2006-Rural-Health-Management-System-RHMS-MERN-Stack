@@ -472,7 +472,7 @@ export const carePlanService = {
     const updated = await MedicationDose.findOneAndUpdate(
       { _id: dose._id, status: { $in: ["pending", "missed"] } },
       { $set: { status: "taken", takenAt: new Date() } },
-      { new: true },
+      { returnDocument: "after" },
     ).populate("medicationRef", "name strength dose foodTiming form").lean();
     if (!updated) throw httpError(409, "Already marked as taken");
     return toDoseView(updated);
@@ -487,7 +487,7 @@ export const carePlanService = {
     const updated = await MedicationDose.findOneAndUpdate(
       { _id: dose._id, status: "taken" },
       { $set: { status: overdue ? "missed" : "pending", takenAt: null } },
-      { new: true },
+      { returnDocument: "after" },
     ).populate("medicationRef", "name strength dose foodTiming form").lean();
     if (!updated) throw httpError(409, "This dose was already changed");
     return toDoseView(updated);

@@ -46,7 +46,7 @@ export const doctorProfileService = {
     const doc = await DoctorProfile.findOneAndUpdate(
       { user: doctorId },
       { $set: { ...changes, updatedBy: actor.sub } },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
     ).lean();
     await auditService.record({
       actor,

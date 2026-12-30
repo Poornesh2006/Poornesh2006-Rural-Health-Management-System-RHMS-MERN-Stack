@@ -245,7 +245,7 @@ export const messageCenterService = {
   },
 
   async cancelCampaign(id, actor) {
-    const row = await MessageCampaign.findOneAndUpdate({ _id: objectId(id, "Announcement"), status: "scheduled" }, { $set: { status: "cancelled" } }, { new: true }).lean();
+    const row = await MessageCampaign.findOneAndUpdate({ _id: objectId(id, "Announcement"), status: "scheduled" }, { $set: { status: "cancelled" } }, { returnDocument: "after" }).lean();
     if (!row) throw httpError(409, "Only announcements that haven't started can be cancelled");
     await auditService.record({ actor, action: "announcement_cancelled", resourceType: "announcement", resourceId: String(id) });
     return campaignView(row);
@@ -260,7 +260,7 @@ export const messageCenterService = {
       const campaign = await MessageCampaign.findOneAndUpdate(
         { $or: [{ status: "scheduled", scheduledFor: { $lte: now } }, { status: "sending", lockedUntil: { $lt: now } }] },
         { $set: { status: "sending", lockedUntil: lock(), startedAt: now } },
-        { sort: { scheduledFor: 1 }, new: true },
+        { sort: { scheduledFor: 1 }, returnDocument: "after" },
       ).lean();
       if (!campaign) return sent;
 

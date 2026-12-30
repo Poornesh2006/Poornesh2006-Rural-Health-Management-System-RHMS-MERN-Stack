@@ -304,7 +304,7 @@ export const healthTrackingService = {
         $set: { patientId: patient.patientId, items, note: input.note, status: "active", setBy: user.sub, setByName: user.fullName || "" },
         $inc: { version: 1 },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
     ).lean();
     await auditService.record({
       actor: user,
@@ -320,7 +320,7 @@ export const healthTrackingService = {
     const plan = await HealthTrackingPlan.findOneAndUpdate(
       { patientRef: patient._id, status: "active" },
       { $set: { status: "stopped", setBy: user.sub, setByName: user.fullName || "" }, $inc: { version: 1 } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!plan) throw httpError(404, "There is no active tracking plan");
     await auditService.record({

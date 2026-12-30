@@ -51,7 +51,7 @@ export const optOutService = {
     const before = view(row, patient).channels;
     const set = { "channels.email": input.email, "channels.whatsapp": input.whatsapp };
     if (input.sms !== before.sms) Object.assign(set, { "channels.sms": false, smsFallback: input.sms });
-    const saved = await ReminderPreference.findOneAndUpdate({ _id: row._id }, { $set: set }, { new: true }).lean();
+    const saved = await ReminderPreference.findOneAndUpdate({ _id: row._id }, { $set: set }, { returnDocument: "after" }).lean();
     await auditService.record({ actor: null, action: "message_choices_changed_by_link", resourceType: "patient", resourceId: patient.patientId, metadata: input }).catch(() => {});
     return view(saved, patient);
   },

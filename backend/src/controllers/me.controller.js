@@ -55,7 +55,7 @@ const contactSchema = z.object({
 /** Details patients keep up to date themselves; everything else is changed at the clinic. */
 export async function updateOwnContact(patient, body, actor) {
   const input = contactSchema.parse(body || {});
-  const updated = await Patient.findOneAndUpdate({ _id: patient._id }, { $set: { ...input, updatedBy: actor.sub } }, { new: true }).lean();
+  const updated = await Patient.findOneAndUpdate({ _id: patient._id }, { $set: { ...input, updatedBy: actor.sub } }, { returnDocument: "after" }).lean();
   await auditService.record({ actor, action: "patient_contact_updated", resourceType: "patient", resourceId: patient.patientId, metadata: { fields: Object.keys(input) } });
   return toPatientView(updated);
 }

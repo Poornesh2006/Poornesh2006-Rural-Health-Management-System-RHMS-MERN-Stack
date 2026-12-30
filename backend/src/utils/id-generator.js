@@ -15,7 +15,7 @@ import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
 import { Counter } from "../models/counter.model.js";
 
 async function nextNumber(prefix, year) {
-  const counter = await Counter.findOneAndUpdate({ _id: `${prefix}-${year}` }, { $inc: { value: 1 } }, { upsert: true, new: true }).lean();
+  const counter = await Counter.findOneAndUpdate({ _id: `${prefix}-${year}` }, { $inc: { value: 1 } }, { upsert: true, returnDocument: "after" }).lean();
   return String(counter.value).padStart(6, "0");
 }
 

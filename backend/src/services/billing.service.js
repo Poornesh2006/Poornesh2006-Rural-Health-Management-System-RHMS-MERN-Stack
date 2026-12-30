@@ -112,7 +112,7 @@ export const billingService = {
     const values = { ...input, pricePaise: price, updatedBy: actor.sub };
     if (await ServicePrice.exists({ name: new RegExp(`^${escapeRegex(input.name)}$`, "i"), _id: { $ne: id || null } })) throw httpError(409, "This name is already in the price list", "name");
     const row = id
-      ? await ServicePrice.findOneAndUpdate({ _id: mongoose.isValidObjectId(id) ? id : null }, { $set: values }, { new: true })
+      ? await ServicePrice.findOneAndUpdate({ _id: mongoose.isValidObjectId(id) ? id : null }, { $set: values }, { returnDocument: "after" })
       : await ServicePrice.create(values);
     if (!row) throw httpError(404, "Price not found");
     await auditService.record({ actor, action: "price_saved", resourceType: "service_price", resourceId: row.name, metadata: { pricePaise: price } });
@@ -225,7 +225,7 @@ export const billingService = {
     const invoice = await Invoice.findOneAndUpdate(
       { _id: current._id, paidPaise: current.paidPaise, status: current.status },
       { $push: { payments: payment }, $inc: { paidPaise: input.amount }, $set: { status: input.amount === due ? "paid" : "partly_paid" } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!invoice) throw httpError(409, "This bill just changed. Open it again and check the amount due.");
     await auditService.record({ actor, action: "payment_recorded", resourceType: "invoice", resourceId: invoice.invoiceNumber, metadata: { receiptNumber: payment.receiptNumber, amountPaise: input.amount, method: input.method } });
@@ -237,7 +237,7 @@ export const billingService = {
     const { reason } = z.object({ reason: z.string({ error: "Say why" }).trim().min(3, "Say why the bill is cancelled").max(200) }).parse(body || {});
     const current = await findInvoice(id);
     if (current.paidPaise > 0) throw httpError(409, "A bill with payments can't be cancelled");
-    const invoice = await Invoice.findOneAndUpdate({ _id: current._id, paidPaise: 0, status: { $ne: "cancelled" } }, { $set: { status: "cancelled", cancelReason: reason } }, { new: true });
+    const invoice = await Invoice.findOneAndUpdate({ _id: current._id, paidPaise: 0, status: { $ne: "cancelled" } }, { $set: { status: "cancelled", cancelReason: reason } }, { returnDocument: "after" });
     if (!invoice) throw httpError(409, "This bill can't be cancelled");
     await auditService.record({ actor, action: "bill_cancelled", resourceType: "invoice", resourceId: invoice.invoiceNumber, metadata: { reason } });
     return toView(invoice, await getClinicInfo());

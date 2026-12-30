@@ -109,7 +109,7 @@ export const otpService = {
     const row = await OtpCode.findOneAndUpdate(
       { identifierHash: hashIdentifier(input.identifier), purpose: input.purpose, usedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_TRIES } },
       { $inc: { attempts: 1 } },
-      { sort: { createdAt: -1 }, new: true },
+      { sort: { createdAt: -1 }, returnDocument: "after" },
     );
     if (!row) throw wrong();
     const expected = Buffer.from(row.codeHash, "hex");

@@ -50,7 +50,7 @@ export const notificationPreferenceService = {
     return NotificationPreference.findOneAndUpdate(
       { user: userId },
       { ...current, ...payload, user: userId },
-      { new: true, upsert: true },
+      { returnDocument: "after", upsert: true },
     ).lean();
   },
 

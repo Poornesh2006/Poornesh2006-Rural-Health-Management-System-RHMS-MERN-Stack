@@ -28,7 +28,7 @@ export const userSettingService = {
   /** Saves only the fields sent. */
   async update(userId, body) {
     const changes = updateSchema.parse(body || {});
-    const doc = await UserSetting.findOneAndUpdate({ user: userId }, { $set: changes }, { new: true, upsert: true, setDefaultsOnInsert: true }).lean();
+    const doc = await UserSetting.findOneAndUpdate({ user: userId }, { $set: changes }, { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }).lean();
     return toView(doc);
   },
 };

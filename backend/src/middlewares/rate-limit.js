@@ -20,7 +20,7 @@ export function createRateLimiter({ name, limit, windowMs, message, key }) {
       const hit = await RateLimitHit.findOneAndUpdate(
         { key: `${name}:${identifier}`, windowStart: new Date(windowStart) },
         { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(expiresAt) } },
-        { new: true, upsert: true },
+        { returnDocument: "after", upsert: true },
       ).lean();
       count = hit.count;
     } catch (error) {

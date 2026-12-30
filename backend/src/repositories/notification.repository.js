@@ -62,7 +62,7 @@ export const notificationRepository = {
     return Notification.findOneAndUpdate(
       { _id: id, ...buildRecipientQuery(user) },
       { status: "read", readAt: new Date() },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
   },
 
@@ -88,6 +88,6 @@ export const notificationRepository = {
   },
 
   async updateDelivery(id, patch) {
-    return Notification.findByIdAndUpdate(id, patch, { new: true }).lean();
+    return Notification.findByIdAndUpdate(id, patch, { returnDocument: "after" }).lean();
   },
 };
