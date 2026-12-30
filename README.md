@@ -4,6 +4,8 @@ A complete clinic system for rural primary health centres: patients book visits 
 
 **Live site:** https://rhms-village-clinic.onrender.com (the free server may need a minute to wake up)
 
+**Project guide:** [read it online](https://rhms-village-clinic.onrender.com/guide/) or [open the PDF](docs/Project-Guide.pdf). It explains every role step by step, with pictures.
+
 | Patient home | Front desk check-in | Consultation |
 | --- | --- | --- |
 | ![Patient home on a phone](docs/screenshots/pixel/patient-home.jpg) | ![Check-in on a phone](docs/screenshots/pixel/receptionist-check-in.jpg) | ![Consultation on a phone](docs/screenshots/iphone-15-pro/doctor-consultation.jpg) |
@@ -11,6 +13,16 @@ A complete clinic system for rural primary health centres: patients book visits 
 ![Clinic overview on a laptop](docs/screenshots/laptop-chrome/admin-clinic-overview.jpg)
 
 More devices: [docs/screenshots](docs/screenshots).
+
+## Watch it work
+
+| Booking a visit | A reminder arrives |
+| --- | --- |
+| ![Booking a visit](docs/walkthroughs/booking.gif) | ![A reminder arrives](docs/walkthroughs/reminder.gif) |
+| **Prescribing, with a next visit** | **Installing the app** |
+| ![Prescribing](docs/walkthroughs/doctor-prescription.gif) | ![Installing the app](docs/walkthroughs/install.gif) |
+| **The Message Center** | |
+| ![The Message Center](docs/walkthroughs/message-center.gif) | |
 
 ## What it does
 

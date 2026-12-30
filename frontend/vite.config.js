@@ -15,7 +15,7 @@ const siteFiles = {
     tags: process.env.VITE_API_URL ? [{ tag: "link", attrs: { rel: "preconnect", href: new URL(process.env.VITE_API_URL).origin, crossorigin: "" } }] : [],
   }),
   generateBundle() {
-    const pages = ["/", "/about", "/signup", "/login", "/privacy", "/terms"];
+    const pages = ["/", "/about", "/signup", "/login", "/privacy", "/terms", "/guide/"];
     this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\nDisallow: /stop/\nSitemap: ${siteUrl}/sitemap.xml\n` });
     this.emitFile({
       type: "asset",
@@ -84,7 +84,9 @@ export default defineConfig({
             handler: "NetworkOnly",
           },
         ],
-        navigateFallbackDenylist: [/^\/api\//],
+        // The project guide is a page of its own: opened from the site, never saved with the app.
+        navigateFallbackDenylist: [/^\/api\//, /^\/guide/],
+        globIgnores: ["guide/**"],
       },
     }),
   ],

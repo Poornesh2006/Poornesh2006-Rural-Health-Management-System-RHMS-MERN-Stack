@@ -78,6 +78,8 @@ export function PublicLayout({ title, clinic, children }) {
           <nav aria-label={t("site.links")} className="grid grid-cols-2 gap-x-4">
             <Link className={footerLink} to="/about">{t("site.about")}</Link>
             <Link className={footerLink} to="/signup">{t("login.createAccount")}</Link>
+            {/* A page of its own, outside the app, so a plain link. */}
+            <a className={footerLink} href="/guide/">{t("site.guide")}</a>
             <Link className={footerLink} to="/privacy">{t("site.privacy")}</Link>
             <Link className={footerLink} to="/login">{t("login.submit")}</Link>
             <Link className={footerLink} to="/terms">{t("site.terms")}</Link>

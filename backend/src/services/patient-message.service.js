@@ -10,6 +10,7 @@ import { DEFAULT_REMINDER_PREFERENCE, ReminderPreference } from "../models/remin
 import { User } from "../models/user.model.js";
 import { localeOf, normaliseLanguage } from "../utils/i18n.js";
 import { toE164India } from "./channels/outbox.js";
+import { getClinicInfo } from "./clinic-info.service.js";
 import { familyService } from "./family.service.js";
 import { messageQueueService } from "./message-queue.service.js";
 import { notificationTemplateService } from "./notification-template.service.js";
@@ -112,6 +113,7 @@ export const patientMessageService = {
       if (managerPatient && managerUser) people.push({ ...(await loadPerson(managerPatient, managerUser)), familyName: manager.name, label: `family:${manager.name}` });
     }
 
+    const clinic = await getClinicInfo();
     const deliveries = [];
     const usedAddresses = new Set();
     let notificationRef = null;
@@ -124,7 +126,7 @@ export const patientMessageService = {
       }
       const { language } = person;
       const name = person.familyName || patient.fullName;
-      const values = { patient_name: name, patient_id: patient.patientId, ...variables(language) };
+      const values = { patient_name: name, patient_id: patient.patientId, clinic_name: clinic.shortName, recipient_name: person.patient.firstName || person.patient.fullName, ...variables(language) };
       const link = actionUrl || MESSAGE_LINKS[code] || "";
 
       // 1) The app itself: bell, plus push on devices that turned it on.

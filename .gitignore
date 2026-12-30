@@ -22,3 +22,8 @@ frontend/test-results/
 # Real keys for the live site (never committed)
 .env.*
 !.env.example
+
+# Working files of the guide (screens and videos before they are finished)
+docs/guide/.work/
+# Sign-in details: never committed
+docs/private/

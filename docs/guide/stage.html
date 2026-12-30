@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Inter; src: url("/__font400") format("woff2"); font-weight: 400; }
+  @font-face { font-family: Inter; src: url("/__font700") format("woff2"); font-weight: 700; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; font-family: Inter, sans-serif; color: #fff; background: radial-gradient(1200px 900px at 85% 10%, #14a89a 0, transparent 60%), linear-gradient(135deg, #0b4f4a, #0f766e); }
+  #copy { position: absolute; left: 130px; top: 0; bottom: 0; width: 900px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+  #brand { display: flex; align-items: center; gap: 18px; font-size: 28px; font-weight: 700; opacity: .95; }
+  #brand img { width: 60px; border-radius: 14px; box-shadow: 0 0 0 2px #ffffff55; }
+  #title { font-size: 70px; line-height: 1.08; font-weight: 700; letter-spacing: -1.5px; }
+  #caption { font-size: 36px; line-height: 1.4; min-height: 160px; color: #d9f5f1; transition: opacity .25s; }
+  #dots { display: flex; gap: 12px; } #dots i { width: 46px; height: 8px; border-radius: 9px; background: #ffffff3d; } #dots i.on { background: #fff; }
+  #note { position: absolute; left: 130px; bottom: 44px; font-size: 20px; color: #bfe7e2; }
+  #device { position: absolute; right: 190px; top: 40px; width: 470px; height: 1000px; border-radius: 62px; background: #0b1220; padding: 14px; box-shadow: 0 40px 90px #0007; }
+  #glass { position: relative; width: 442px; height: 972px; border-radius: 49px; overflow: hidden; background: #fff; color: #0f172a; }
+  iframe { border: 0; transform-origin: 0 0; background: #f5f7f8; }
+  #bar { height: 46px; padding: 13px 30px 0; display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; background: #fff; }
+  #glass iframe { width: 390px; height: 817px; transform: scale(1.1333); }
+  .desktop #copy { left: 80px; right: 80px; width: auto; top: 26px; bottom: auto; gap: 4px; }
+  .desktop #title { font-size: 40px; } .desktop #caption { font-size: 27px; min-height: 40px; } .desktop #dots { position: absolute; right: 0; top: 30px; } .desktop #brand { display: none; } .desktop #note { left: 80px; bottom: 12px; font-size: 17px; }
+  .desktop #device { left: 200px; right: auto; top: 148px; width: 1520px; height: 878px; border-radius: 22px; padding: 12px; }
+  .desktop #glass { width: 1496px; height: 854px; border-radius: 12px; } .desktop #bar { display: none; }
+  .desktop #glass iframe { width: 1366px; height: 780px; transform: scale(1.0952); }
+  #hand { pointer-events: none; position: absolute; z-index: 50; left: 1200px; top: 1000px; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #f59e0bb8; border: 4px solid #fff; box-shadow: 0 4px 14px #0008; transition: left .55s ease, top .55s ease, transform .12s; }
+  #hand.press { transform: scale(.65); }
+  #over { position: absolute; z-index: 20; inset: 0; pointer-events: none; }
+  .mail { position: absolute; background: #fff; border-radius: 22px; box-shadow: 0 30px 80px #0009; overflow: hidden; color: #0f172a; left: 130px; top: 440px; width: 760px; animation: up .5s; }
+  .mail header { padding: 20px 28px; border-bottom: 1px solid #e2e8ec; font-size: 21px; } .mail header b { display: block; font-size: 26px; margin-top: 4px; } .mail iframe { width: 760px; height: 440px; display: block; }
+  .mailing #copy { justify-content: flex-start; padding-top: 70px; } .mailing #title { font-size: 56px; } .mailing #caption { min-height: 0; }
+  @keyframes up { from { opacity: 0; transform: translateY(40px); } }
+  .url { display: flex; align-items: center; gap: 12px; padding: 8px 14px 10px; background: #fff; border-bottom: 1px solid #e2e8ec; font-size: 17px; } .url span { flex: 1; background: #eef2f4; border-radius: 30px; padding: 11px 18px; white-space: nowrap; overflow: hidden; } .url b { font-size: 26px; padding: 0 8px; }
+  .menu { position: absolute; right: 12px; top: 56px; width: 300px; background: #fff; border-radius: 18px; box-shadow: 0 14px 50px #0006; padding: 10px 0; font-size: 19px; animation: up .3s; } .menu p { padding: 15px 24px; } .menu p.hot { background: #e6f4f2; color: #0f766e; font-weight: 700; }
+  .shade { position: absolute; inset: 0; background: #0f172a8c; } .ask { position: absolute; left: 26px; right: 26px; top: 340px; background: #fff; border-radius: 26px; padding: 28px; font-size: 20px; animation: up .3s; } .ask div { display: flex; gap: 16px; align-items: center; margin: 20px 0; } .ask img { width: 62px; border-radius: 14px; } .ask nav { text-align: right; } .ask button { border: 0; font: 700 19px Inter; padding: 13px 26px; border-radius: 30px; background: #0f766e; color: #fff; }
+  .homescreen { position: absolute; inset: 0; background: linear-gradient(160deg, #134e4a, #1d4ed8 120%); color: #fff; text-align: center; } .homescreen h2 { font-size: 78px; font-weight: 400; margin-top: 150px; } .homescreen .app { position: absolute; left: 62px; top: 560px; width: 100px; font-size: 17px; animation: up .5s; } .homescreen .app img { width: 86px; border-radius: 22px; display: block; margin: 0 auto 8px; box-shadow: 0 6px 18px #0006; }
+  .splash { position: absolute; inset: 0; background: #0f766e; display: grid; place-items: center; } .splash img { width: 150px; border-radius: 36px; }
+</style>
+</head>
+<body>
+  <section id="copy"><div id="brand"><img src="/icon.svg" alt="" />RHMS</div><h1 id="title"></h1><p id="caption"></p><div id="dots"></div></section>
+  <div id="device"><div id="glass"><div id="bar"><span id="clock">9:41</span><span>5G ▮</span></div><iframe id="app" title="app"></iframe><div id="screen"></div></div></div>
+  <div id="over"></div>
+  <div id="hand"></div>
+  <p id="note"></p>
+</body>
+</html>

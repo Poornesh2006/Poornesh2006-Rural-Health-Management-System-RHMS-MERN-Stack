@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.1 - 2026-12-30
+
+- Project guide as a PDF and at /guide, with short films of the main tasks
+- The home page shows the visit a patient booked, not only the one the doctor planned
+- The welcome notification names the clinic
+- The reminder log shows proper names for birthday, yearly check-up and feedback messages
+- Clearer notice when there is no internet
+
 ## v2.0.0 - 2026-12-30
 
 - Every screen uses the database, with migrations and a realistic starting data set
