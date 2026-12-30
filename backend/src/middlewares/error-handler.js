@@ -38,7 +38,7 @@ export function errorHandler(error, request, response, _next) {
 
   return response.status(statusCode).json({
     success: false,
-    message: statusCode >= 500 && process.env.NODE_ENV === "production"
+    message: statusCode >= 500 && !error.expose && process.env.NODE_ENV === "production"
       ? "Internal server error"
       : error.message || "Internal server error",
     // Optional per-field messages, e.g. [{ field: "endDate", message: "..." }].
