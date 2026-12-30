@@ -370,11 +370,11 @@ describe("names, address and project details", () => {
   });
 
   test("the address an admin saves is used on the website", async () => {
-    const address = { line1: "Sri Vinayaga Vidyalaya Matric School", village: "Kalguddapatti", district: "Krishnagiri", state: "Tamil Nadu", country: "India" };
+    const address = { line1: "Sri Vinayaga Vidyalaya Matric School", village: "Kalguddapatti", district: "Krishnagiri", state: "Tamil Nadu", pinCode: "635106", country: "India" };
     const saved = await api("PUT", "/system/clinic", { token: people.admin.token, body: { address } });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     const { clinic, project } = (await api("GET", "/public/clinic")).body.data;
-    assert.equal(clinic.address, "Sri Vinayaga Vidyalaya Matric School, Kalguddapatti, Krishnagiri District, Tamil Nadu, India");
+    assert.equal(clinic.address, "Sri Vinayaga Vidyalaya Matric School, Kalguddapatti, Krishnagiri District, Tamil Nadu 635106, India");
     assert.deepEqual(project.team.map((person) => `${person.registerNumber} ${person.name}`), ["7376232AD209 POORNESH S", "7376232AD204 NITHISH KUMAR K C", "7376232AD199 MYTHISH"]);
     assert.equal((await api("PUT", "/system/clinic", { token: people.receptionist.token, body: { address } })).status, 403);
     assert.equal((await api("PUT", "/system/clinic", { token: people.admin.token, body: { address: { pinCode: "63" } } })).status, 400);
