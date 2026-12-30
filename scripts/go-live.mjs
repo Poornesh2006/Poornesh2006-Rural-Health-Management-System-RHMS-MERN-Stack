@@ -2,6 +2,7 @@
  * Puts the clinic online (or updates the settings of the live site).
  *
  *   node scripts/go-live.mjs keys       makes backend/.env.live with fresh secrets; you add the account keys
+ *   node scripts/go-live.mjs add mongo  asks for a key and saves it (mongo, render, brevo, twilio or contact)
  *   node scripts/go-live.mjs database   runs the migrations, and fills the database if it is empty
  *   node scripts/go-live.mjs deploy     creates or updates the two Render services and deploys them
  *   node scripts/go-live.mjs status     shows both services and their last deploy
@@ -13,6 +14,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,6 +73,82 @@ function readKeys(...needed) {
   const missing = needed.filter((name) => !keys[name]);
   if (missing.length) throw new Error(`Still empty in backend/.env.live: ${missing.join(", ")}`);
   return keys;
+}
+
+/** Asks one question. Secrets show as nothing while they are typed or pasted. */
+function ask(question, { hidden = false } = {}) {
+  return new Promise((resolve) => {
+    const input = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    process.stdout.write(question);
+    if (hidden) input._writeToOutput = () => {};
+    input.question("", (answer) => {
+      input.close();
+      if (hidden) process.stdout.write(answer.trim() ? "(received)\n" : "(nothing entered)\n");
+      resolve(answer.trim().replace(/^["']|["']$/g, ""));
+    });
+  });
+}
+
+function saveKeys(values) {
+  if (!existsSync(file)) makeKeys();
+  let text = readFileSync(file, "utf8");
+  for (const [name, value] of Object.entries(values)) {
+    const line = `${name}=${value}`;
+    const pattern = new RegExp(`^${name}=.*$`, "m");
+    text = pattern.test(text) ? text.replace(pattern, () => line) : `${text.trimEnd()}\n${line}\n`;
+  }
+  writeFileSync(file, text);
+  console.log(`Saved: ${Object.keys(values).join(", ")}`);
+}
+
+/** Puts the user name, password and database name into the address Atlas gives. */
+function atlasAddress(address, password) {
+  const parts = address.replace(/^MONGODB_URI=/, "").match(/^mongodb\+srv:\/\/(?:(.*)@)?([^/@?]+)\/?[^?]*(\?.*)?$/);
+  if (!parts) return "";
+  const user = (parts[1] || "").split(":")[0].replace(/[<>]/g, "");
+  const name = !user || user === "db_username" ? "rhms" : user;
+  return `mongodb+srv://${name}:${encodeURIComponent(password)}@${parts[2]}/rhms${parts[3] || "?retryWrites=true&w=majority"}`;
+}
+
+const questions = {
+  async mongo() {
+    const address = await ask("Paste the address that starts with mongodb+srv:// and press Enter:\n", { hidden: true });
+    if (!atlasAddress(address, "x")) throw new Error("That isn't a mongodb+srv:// address. Copy it again from Connect -> Drivers, then run this again.");
+    const password = await ask("Paste the database user's password and press Enter:\n", { hidden: true });
+    if (!password || /[<>]/.test(password)) throw new Error("The password is missing. Run this again.");
+    return { MONGODB_URI: atlasAddress(address, password) };
+  },
+  async render() {
+    const key = await ask("Paste the Render API key (rnd_...) and press Enter:\n", { hidden: true });
+    if (!key.startsWith("rnd_")) throw new Error("A Render key starts with rnd_. Copy it again.");
+    return { RENDER_API_KEY: key };
+  },
+  async brevo() {
+    const key = await ask("Paste the Brevo API key (xkeysib-...) and press Enter:\n", { hidden: true });
+    if (!key.startsWith("xkeysib-")) throw new Error("A Brevo API key starts with xkeysib-. Use the API Keys tab, not SMTP.");
+    const from = await ask("The email address you confirmed in Brevo: ");
+    if (!/^\S+@\S+\.\S+$/.test(from)) throw new Error("That isn't an email address.");
+    return { BREVO_API_KEY: key, EMAIL_FROM: from };
+  },
+  async twilio() {
+    const sid = await ask("Account SID (AC...): ");
+    const token = await ask("Paste the Auth Token and press Enter:\n", { hidden: true });
+    const phone = (await ask("Twilio phone number (+...): ")).replace(/[\s()-]/g, "");
+    if (!sid.startsWith("AC") || !token || !/^\+\d{8,15}$/.test(phone)) throw new Error("One of these doesn't look right. Run this again.");
+    return { TWILIO_ACCOUNT_SID: sid, TWILIO_AUTH_TOKEN: token, TWILIO_PHONE_NUMBER: phone };
+  },
+  async contact() {
+    const phone = (await ask("Your mobile number with +91: ")).replace(/[\s-]/g, "");
+    const email = await ask("Your email address: ");
+    if (!/^\+\d{10,15}$/.test(phone) || !/^\S+@\S+\.\S+$/.test(email)) throw new Error("Check the number (+91 and 10 digits) and the email, then run this again.");
+    return { CHECK_PHONE: phone, CHECK_EMAIL: email };
+  },
+};
+
+async function addKeys() {
+  const wanted = questions[process.argv[3]];
+  if (!wanted) throw new Error(`Use: node scripts/go-live.mjs add ${Object.keys(questions).join(" | ")}`);
+  saveKeys(await wanted());
 }
 
 function prepareDatabase() {
@@ -202,9 +280,9 @@ async function status() {
   }
 }
 
-const steps = { keys: makeKeys, database: prepareDatabase, deploy, status };
+const steps = { keys: makeKeys, add: addKeys, database: prepareDatabase, deploy, status };
 const step = steps[process.argv[2]];
-if (!step) console.log("Use one of: keys, database, deploy, status");
+if (!step) console.log("Use one of: keys, add, database, deploy, status");
 else {
   try {
     await step();
