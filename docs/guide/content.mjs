@@ -91,7 +91,7 @@ page("users", "Sign in", `${patient}${row(phone("login-phone", { from: 1, cap: "
 
 page("users", "Book a visit", `${patient}${row(phone("book-1", { from: 1, cap: "Open Visits" }), phone("book-2", { from: 2, cap: "Doctor, day, time" }), phone("book-3", { from: 5, cap: "Your reason" }), phone("book-4", { from: 7, cap: "Booked" }))}
   ${steps(["Tap <b>Visits</b> at the bottom, then <b>Book a visit</b>.", "Choose a doctor.", "Choose a day.", "Choose a free time. Taken times are grey.", "Write why you are coming.", "Tap <b>Book this time</b>.", "Your visit is in the list, and a message confirms it.", "Plans changed? Tap <b>Cancel</b>, up to one hour before."])}
-  ${await film("booking", "Booking a visit", 18)}`, { id: "booking" });
+  ${await film("booking", "Booking a visit", 20)}`, { id: "booking" });
 
 page("users", "Prescriptions and medicines", `${patient}${row(phone("prescriptions-phone", { from: 1, cap: "My record, Prescriptions" }), phone("medicines-phone", { cap: "Home, Today's medicines" }), phone("timeline-phone", { cap: "My record, Timeline" }))}
   ${steps(["Open <b>My record</b>, then <b>Prescriptions</b>. Tap <b>Download prescription</b> to save it as a PDF.", "On the home page, tap <b>Taken</b> after each dose. Pressed by mistake? Tap Undo.", "The <b>Timeline</b> tab shows every visit, report and medicine in order."])}
@@ -166,7 +166,7 @@ page("users", "Prescribe and finish", `${doctor}${shot("consult-4", { zoom: PAGE
 
 page("users", "Set the next visit", `${doctor}${shot("next-visit", { zoom: [20, 8, 60, 84], from: 1, cap: "Next visit" })}
   ${steps(["Choose the date and time, and write the reason.", "Press <b>Schedule visit</b>. The patient sees it on their phone. Reminders go out the evening before and that morning."])}
-  ${await film("doctor-prescription", "Prescribing, with a next visit date", 24)}
+  ${await film("doctor-prescription", "Prescribing, with a next visit date", 26)}
   ${tip("If the patient does not come, the app marks the visit as missed that evening and tells you.")}`, { id: "next-visit" });
 
 page("users", "The patient record", `${doctor}${shot("record-overview", { cap: "Overview: allergies, conditions and latest readings" })}
@@ -181,7 +181,7 @@ page("users", "Administrator: overview and analytics", `${admin}${shot("insights
 page("users", "Message Center", `${admin}${shot("messages-1", { from: 1, cap: "Message Center" })}
   ${steps(["<b>Sent messages</b> lists everything the app has sent.", "<b>Delivery rate</b> shows how many arrived.", "<b>Connections</b> shows which services are switched on."])}
   ${shot("messages-log", { cap: "Each message, with its result. A failed one can be sent again." })}
-  ${await film("message-center", "The Message Center", 27)}`, { id: "message-center", cls: "dense" });
+  ${await film("message-center", "The Message Center", 29)}`, { id: "message-center", cls: "dense" });
 
 page("users", "Wording and announcements", `${admin}${row(shot("templates-1", { zoom: PAGE, from: 1, cap: "Message wording" }), shot("templates-2", { zoom: [14, 0, 72, 100], from: 2, cap: "Edit with a live preview" }))}
   ${steps(["Choose a channel and a language, then press <b>Edit</b>.", "Change the words. The preview shows what the patient will see."])}
@@ -210,7 +210,7 @@ page("messages", "When each message is sent", `${messageTimeline()}`, { lead: "F
 page("messages", "Real emails from the app", `<div class="mails">${shot("mail-your-code-is", { kind: "mail", cap: "The sign-up code" })}${shot("mail-welcome-to-phc-kallur", { kind: "mail", cap: "Welcome" })}${shot("mail-appointment-confirmed", { kind: "mail", cap: "Appointment confirmed" })}${shot("mail-clinic-visit-tomorrow", { kind: "mail", cap: "The reminder, the evening before" })}</div>
   <p>The app wrote these emails while this guide was being made. The patient is invented.</p>`, { lead: "Short, clear, and with one button." });
 
-page("messages", "Notifications and the reminder log", `${cols(phone("notifications-phone", { cap: "What the patient sees" }), `${await film("reminder", "A reminder arrives", 14)}${note("For the film, the clock was moved to 6 PM on the day before the visit. The reminder itself is real.")}`, "phone-left")}
+page("messages", "Notifications and the reminder log", `${cols(phone("notifications-phone", { cap: "What the patient sees" }), `${await film("reminder", "A reminder arrives", 18)}${note("For the film, the clock was moved to 6 PM on the day before the visit. The reminder itself is real.")}`, "phone-left")}
   ${shot("reminder-log", { cap: "What the clinic sees: every reminder, and whether it was sent. “Simulated” marks reminders sent early for this guide, by moving the clock forward." })}`, { id: "reminder-film" });
 
 /* 6. Devices */
@@ -227,7 +227,7 @@ page("devices", "Install it like an app", `<p>No app store is needed. Installing
   <h3>${icon("phone", 18)} iPhone, in Safari</h3>
   <div class="install"><div class="oses">${menu("Tap Share", ["Copy", "Add Bookmark", "Add to Home Screen", "Print"], 2, "safari")}${menu("Confirm", ["<b>Add to Home Screen</b>", "RHMS", "Add"], 2, "ask")}${homeIcon}</div>${steps(["Open the site in Safari.", "Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.", "Tap <b>Add</b>. Open RHMS from its icon."])}</div>
   ${note("The phone's own menus are drawn here, and their words can differ a little between phones. The app screens are real.")}`, { id: "install" });
-page("devices", "The installed app", `${await film("install", "Installing the app", 16)}
+page("devices", "The installed app", `${await film("install", "Installing the app", 19)}
   ${cols(phone("offline-phone", { cap: "No internet: a clear notice at the top" }), `${h3("What you gain")}${bullets(["Opens full screen, from its own icon.", "Opens faster, because its parts are kept on the phone.", "Still opens when the internet is down. New information loads when it is back.", "Can show notifications, once you allow them in Settings.", "Updates itself. There is nothing to download again."])}${note("On an iPhone, notifications work only after you add the app to the home screen.")}`)}`, { id: "installed" });
 
 /* 7. Timeline */

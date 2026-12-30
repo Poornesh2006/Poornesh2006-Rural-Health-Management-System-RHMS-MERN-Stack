@@ -13,8 +13,10 @@ test("the app can be installed and still opens without internet", async ({ page,
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForTimeout(4000); // the files are saved in the background
   // The guide is a page of its own; the installed app must not answer for it.
-  await page.goto("/guide/");
-  await expect(page.getByRole("heading", { name: "Contents" })).toBeVisible();
+  for (const address of ["/guide/", "/guide"]) {
+    await page.goto(address);
+    await expect(page.getByRole("heading", { name: "Contents" })).toBeVisible();
+  }
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Hello/ })).toBeVisible();
 

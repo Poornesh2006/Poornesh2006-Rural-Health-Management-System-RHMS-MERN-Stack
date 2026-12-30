@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { createBrowserRouter, Outlet } from "react-router-dom";
 import { ProtectedRoute, PublicOnlyRoute, RoleGate } from "./components/auth/RouteGuards";
 import { screens } from "./config/navigation";
@@ -97,6 +97,15 @@ function Root() {
   );
 }
 
+/** "/guide" typed without the last slash: hand over to the guide, which is a page outside the app. */
+function ToGuide() {
+  const canLeave = !window.location.pathname.endsWith("/");
+  useEffect(() => {
+    if (canLeave) window.location.replace(`/guide/${window.location.hash}`);
+  }, [canLeave]);
+  return canLeave ? <LoadingBlock /> : <NotFoundPage />;
+}
+
 const routes = [
   { path: "/signup", element: (
       <PublicOnlyRoute>
@@ -109,6 +118,7 @@ const routes = [
       </PublicOnlyRoute>
     ) },
   { path: "/about", element: <AboutPage /> },
+  { path: "/guide", element: <ToGuide /> },
   { path: "/privacy", element: <PrivacyPage /> },
   { path: "/terms", element: <TermsPage /> },
   { path: "/stop/:token", element: <MessageChoicesPage /> },
