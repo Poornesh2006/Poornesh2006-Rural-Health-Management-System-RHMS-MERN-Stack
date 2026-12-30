@@ -47,6 +47,13 @@ test("a new patient signs up, books a visit, cancels it and signs in with a code
   await expect(page.getByText("Fever for two days")).toBeVisible();
   await expect.poll(() => db.collection("message_logs").countDocuments({ templateCode: "appointment_booked", createdAt: { $gte: since } })).toBeGreaterThan(0);
 
+  // The booking is on the home page, and the welcome message names the clinic.
+  await page.goto("/");
+  await expect(page.getByText("Fever for two days")).toBeVisible();
+  await page.goto("/notifications");
+  await expect(page.getByText(/^Welcome to \S+/).first()).toBeVisible();
+  await page.goto("/my-appointments");
+
   await page.getByRole("button", { name: /^cancel/i }).first().click();
   await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: /cancel/i }).last().click();
   await expect(page.getByText("Cancelled").first()).toBeVisible();

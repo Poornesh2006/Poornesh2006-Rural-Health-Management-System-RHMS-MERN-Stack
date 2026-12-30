@@ -55,7 +55,7 @@
     "open": "Open",
     "jump": "Jump",
     "noResults": "No matching page or record found.",
-    "offlineNotice": "You are offline. You can still read what was opened before."
+    "offlineNotice": "You are offline. You can keep reading this page. The rest loads when you are back online."
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -1754,7 +1754,10 @@
       "expiry": "Expiry",
       "missed_visit_patient": "Missed visit (patient)",
       "missed_visit_doctor": "Missed visit (doctor)",
-      "health_check": "Health check"
+      "health_check": "Health check",
+      "birthday": "Birthday wishes",
+      "yearly_checkup": "Yearly check-up",
+      "visit_feedback": "Feedback after a visit"
     },
     "clear": "Clear"
   },
@@ -2527,6 +2530,7 @@
     "hours": "Opening hours",
     "address": "Address",
     "about": "About us",
+    "guide": "How to use the app",
     "privacy": "Privacy policy",
     "terms": "Terms of use",
     "links": "More pages",

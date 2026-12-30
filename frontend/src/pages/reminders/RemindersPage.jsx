@@ -22,7 +22,7 @@ import { tr, codeLabel } from "../../i18n";
 const TYPE_LABELS = Object.defineProperties(
   {},
   Object.fromEntries(
-    ["visit_day_before", "visit_morning", "dose", "refill", "expiry", "missed_visit_patient", "missed_visit_doctor", "health_check"].map((type) => [
+    ["visit_day_before", "visit_morning", "dose", "refill", "expiry", "missed_visit_patient", "missed_visit_doctor", "health_check", "birthday", "yearly_checkup", "visit_feedback"].map((type) => [
       type,
       { enumerable: true, get: () => tr(`remindersStaff.types.${type}`) },
     ]),

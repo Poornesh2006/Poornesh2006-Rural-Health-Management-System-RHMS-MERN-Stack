@@ -27,6 +27,13 @@ const SHORTCUTS = [
   { to: "/settings", icon: FiBell, labelKey: "patientHome.reminderSettingsLink" },
 ];
 
+/** The earlier of the visit the doctor planned and the visit the patient booked. */
+function earliestVisit(planned, booked) {
+  const own = booked && { scheduledAt: `${booked.date}T${booked.startTime}:00+05:30`, reason: booked.reason, doctorName: booked.doctorName };
+  if (!own || planned?.isOverdue) return planned || own;
+  return planned && new Date(planned.scheduledAt) <= new Date(own.scheduledAt) ? planned : own;
+}
+
 /**
  * Patient home (the "/" page for patient accounts): next visit, today's
  * doses (with a "Taken" button), this week's record, current medicines and
@@ -36,15 +43,15 @@ export function PatientHomePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { viewingMember } = useFamily();
-  const [state, setState] = useState({ loading: true, error: "", profile: null, plan: null });
+  const [state, setState] = useState({ loading: true, error: "", profile: null, plan: null, booked: null });
 
   const load = useCallback(async () => {
     setState((previous) => ({ ...previous, loading: true, error: "" }));
     try {
-      const [profile, plan] = await Promise.all([api.get("/me/profile"), api.get("/me/care-plan")]);
-      setState({ loading: false, error: "", profile: profile.data.data, plan: plan.data.data });
+      const [profile, plan, visits] = await Promise.all([api.get("/me/profile"), api.get("/me/care-plan"), api.get("/me/appointments")]);
+      setState({ loading: false, error: "", profile: profile.data.data, plan: plan.data.data, booked: visits.data.data.upcoming[0] || null });
     } catch (error) {
-      setState({ loading: false, error: getErrorMessage(error), profile: null, plan: null });
+      setState({ loading: false, error: getErrorMessage(error), profile: null, plan: null, booked: null });
     }
   }, []);
 
@@ -65,7 +72,7 @@ export function PatientHomePage() {
   const { profile, plan } = state;
   const firstName = (profile?.fullName || user?.fullName || "").split(" ")[0];
   const allergies = profile?.medicalFlags?.allergies?.filter(Boolean) || [];
-  const nextVisit = plan?.nextVisit;
+  const nextVisit = earliestVisit(plan?.nextVisit, state.booked);
 
   const details = profile
     ? [
