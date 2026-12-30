@@ -28,8 +28,22 @@ check "no browser bar" "grep -q 'Sign in to RHMS' pictures/open.xml && ! grep -q
 
 sleep 15 # the app keeps its files for later
 adb shell svc wifi disable; adb shell svc data disable; sleep 5
-open_app
-for _ in $(seq 1 4); do sleep 8; screen offline; grep -q 'Sign in to RHMS' pictures/offline.xml && break; done
-check "opens without internet" "grep -q 'Sign in to RHMS' pictures/offline.xml"
+# Opened again and again, because a phone may or may not have closed Chrome in between.
+offline_open() {
+  adb logcat -c
+  adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+  for _ in $(seq 1 4); do sleep 6; screen "$1"; grep -q 'Sign in to RHMS' "pictures/$1.xml" && break; done
+  adb logcat -d -v time > "pictures/$1.txt"
+  check "opens without internet: $1" "grep -q 'Sign in to RHMS' pictures/$1.xml"
+}
+for n in 1 2 3; do
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  offline_open "reopened-$n"
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell am force-stop $APP; adb shell am force-stop com.android.chrome; sleep 5
+  offline_open "after-closing-$n"
+  adb shell am force-stop com.android.chrome # Chrome closed while the app is on screen, no pause
+  offline_open "chrome-just-closed-$n"
+done
 adb shell svc wifi enable; adb shell svc data enable
 exit $failed
