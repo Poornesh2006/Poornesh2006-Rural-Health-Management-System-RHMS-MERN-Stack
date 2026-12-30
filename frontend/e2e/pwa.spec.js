@@ -33,6 +33,19 @@ test("the app can be installed and still opens without internet", async ({ page,
   await context.setOffline(false);
 });
 
+test("a page that could not load fills in when the internet is back", async ({ page, context }) => {
+  await signInAs(page, "patient");
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForTimeout(4000);
+  await context.setOffline(true);
+  await page.goto("/my-bills");
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await expect(page.getByText(/BILL-/).first()).toBeVisible();
+});
+
 test("the installed app shows notifications", async ({ page, context }) => {
   await context.grantPermissions(["notifications"]);
   await signInAs(page, "patient");
