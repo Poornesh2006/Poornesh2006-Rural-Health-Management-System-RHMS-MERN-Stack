@@ -1,0 +1,32 @@
+# Compiles the Android app whenever its folder changes. The file it makes is not
+# signed: the signing key never leaves its owner's computer (see android/README.md).
+name: Android app
+on:
+  push:
+    paths: ["android/**", ".github/workflows/android-app.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - run: gradle --no-daemon assembleRelease
+        working-directory: android
+      - name: Collect the app and Google's signing tool
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/rhms-unsigned.apk
+          cp android/version.properties out/
+          tool=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp "$tool/lib/apksigner.jar" out/
+          "$tool/aapt2" dump badging out/rhms-unsigned.apk | head -20
+          unzip -p out/apksigner.jar com/android/apksigner/ApkSignerTool.class | xxd -l 8
+          (cd out && sha256sum * | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with: { name: rhms-android, path: out, retention-days: 14 }
