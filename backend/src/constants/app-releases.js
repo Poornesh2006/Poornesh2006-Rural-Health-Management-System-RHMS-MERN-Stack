@@ -24,3 +24,10 @@ export const FIRST_APP_RELEASES = [
     published: true,
   },
 ];
+
+export const ANDROID_1_0_1 = {
+  ...FIRST_APP_RELEASES[0],
+  version: "1.0.1",
+  versionCode: 2,
+  downloadUrl: "/downloads/rhms-1.0.1.apk",
+};

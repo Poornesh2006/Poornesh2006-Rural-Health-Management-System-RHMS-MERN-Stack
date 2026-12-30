@@ -73,14 +73,14 @@ test("the Android app says when a newer version is there", async ({ page }, { pr
   await page.route("**/public/app-releases", async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    body.data.android = { ...body.data.android, version: "1.1.0", versionCode: 2 };
+    body.data.android = { ...body.data.android, version: "9.0.0", versionCode: 9 };
     await route.fulfill({ response, json: body });
   });
-  await page.goto("/login?app=android&v=2");
+  await page.goto("/login?app=android&v=9");
   await expect(page.getByRole("heading", { name: "Sign in to RHMS" })).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.getByText(/Update available/)).toHaveCount(0);
   await page.goto("/login?app=android&v=1");
-  await expect(page.getByText("Update available: version 1.1.0")).toBeVisible();
+  await expect(page.getByText("Update available: version 9.0.0")).toBeVisible();
   await expect(page.getByRole("link", { name: "Download the update" })).toHaveAttribute("href", /\.apk$/);
 });
