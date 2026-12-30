@@ -9,7 +9,11 @@ const siteUrl = (process.env.VITE_SITE_URL || process.env.RENDER_EXTERNAL_URL ||
 /** Fills in %SITE_URL% and writes robots.txt and sitemap.xml. */
 const siteFiles = {
   name: "site-files",
-  transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", siteUrl),
+  transformIndexHtml: (html) => ({
+    html: html.replaceAll("%SITE_URL%", siteUrl),
+    // Opens the connection to the server while the app is still downloading.
+    tags: process.env.VITE_API_URL ? [{ tag: "link", attrs: { rel: "preconnect", href: new URL(process.env.VITE_API_URL).origin, crossorigin: "" } }] : [],
+  }),
   generateBundle() {
     const pages = ["/", "/about", "/signup", "/login", "/privacy", "/terms"];
     this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\nDisallow: /stop/\nSitemap: ${siteUrl}/sitemap.xml\n` });

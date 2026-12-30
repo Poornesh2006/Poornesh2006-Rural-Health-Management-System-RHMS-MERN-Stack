@@ -2532,7 +2532,8 @@
     "links": "More pages",
     "openApp": "Open app",
     "waitingScreen": "Waiting room screen",
-    "footerLine": "Health care for our villages, with records and reminders you can rely on."
+    "footerLine": "Health care for our villages, with records and reminders you can rely on.",
+    "showMap": "Show map"
   },
   "weekdays": {
     "Monday": "Mon",

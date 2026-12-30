@@ -14,7 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: curl --fail-with-body --silent --show-error --retry 4 --retry-all-errors --retry-delay 15 --max-time 90 -X POST -H "x-jobs-secret: $JOBS_SECRET" "$API_URL/api/v1/jobs/tick" -o /dev/null
+      - name: Wake the server
+        run: >-
+          curl --fail-with-body --silent --show-error --retry 4 --retry-all-errors --retry-delay 15 --max-time 90 -X POST -H "x-jobs-secret: $JOBS_SECRET" "$API_URL/api/v1/jobs/tick" -o /dev/null
         env:
           API_URL: ${{ vars.API_URL }}
           JOBS_SECRET: ${{ secrets.JOBS_SECRET }}

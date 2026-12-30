@@ -304,7 +304,14 @@ export function FamilyPage() {
     run(link.linkId, () => api.delete(`/family/links/${link.linkId}`), t("family.revoked"));
   }
 
-  if (loading) return <LoadingBlock label={t("family.title")} />;
+  if (loading) {
+    return (
+      <>
+        <PageHeader title={t("family.title")} />
+        <LoadingBlock label={t("common.loading")} />
+      </>
+    );
+  }
 
   const openCount = family.members.length;
   const atLimit = openCount >= family.maxMembers;
