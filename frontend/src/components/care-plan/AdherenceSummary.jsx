@@ -3,7 +3,7 @@ import { cn } from "../../lib/cn";
 import { currentLocale } from "../../i18n";
 
 /** "Mon" for "2026-12-07". */
-function weekday(isoDate, language) {
+function weekday(isoDate) {
   const [year, month, day] = isoDate.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString(currentLocale(), { weekday: "short", timeZone: "UTC" });
 }
@@ -21,7 +21,7 @@ function tone(percent) {
  * readers and a tooltip.
  */
 export function AdherenceSummary({ adherence, showAdvice = false }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   if (!adherence) return null;
 
   if (!adherence.due) {
@@ -38,7 +38,7 @@ export function AdherenceSummary({ adherence, showAdvice = false }) {
       <ol className="flex items-end gap-2" aria-label={t("patientHome.thisWeek")}>
         {adherence.daily.map((day) => {
           const percent = day.due ? Math.round((day.taken / day.due) * 100) : null;
-          const label = `${weekday(day.date, i18n.language)}: ${day.due ? t("patientHome.adherenceSummary", { taken: day.taken, due: day.due }) : "—"}`;
+          const label = `${weekday(day.date)}: ${day.due ? t("patientHome.adherenceSummary", { taken: day.taken, due: day.due }) : "—"}`;
           return (
             <li key={day.date} className="flex flex-1 flex-col items-center gap-1" title={label}>
               <span className="sr-only">{label}</span>
@@ -46,7 +46,7 @@ export function AdherenceSummary({ adherence, showAdvice = false }) {
                 <div className={cn("w-full rounded-md", tone(percent))} style={{ height: `${percent === null ? 6 : Math.max(percent, 6)}%` }} />
               </div>
               <span aria-hidden="true" className="text-xs text-fg-muted">
-                {weekday(day.date, i18n.language)}
+                {weekday(day.date)}
               </span>
             </li>
           );

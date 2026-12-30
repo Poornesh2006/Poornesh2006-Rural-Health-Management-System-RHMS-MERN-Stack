@@ -36,7 +36,7 @@ export const labTestPayloadSchema = z.object({
 });
 
 export const sampleCollectionSchema = z.object({
-  specimenType: z.string().min(1),
+  specimenType: z.string().optional().default(""),
   collectionDate: z.string().optional().or(z.literal("")).default(""),
   collectionLocation: z.string().optional().default(""),
 });

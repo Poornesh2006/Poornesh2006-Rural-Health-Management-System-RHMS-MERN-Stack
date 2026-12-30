@@ -28,7 +28,7 @@ export function ProfileMenu({ onNavigate }) {
       <div className="space-y-2 border-b border-line px-3 py-3 sm:hidden">
         <LanguageSwitcher />
       </div>
-      <div className="space-y-2 border-b border-line px-3 py-3 lg:hidden">
+      <div className="space-y-2 border-b border-line px-3 py-3 2xl:hidden">
         <ConnectivityStatus />
       </div>
       <div className="border-b border-line px-3 py-3 empty:hidden xl:hidden">

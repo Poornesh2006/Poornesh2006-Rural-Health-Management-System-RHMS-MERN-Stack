@@ -4,7 +4,6 @@ import { Patient } from "../models/patient.model.js";
 import { Appointment } from "../models/appointment.model.js";
 import { queueRepository } from "../repositories/queue.repository.js";
 import {
-  queueActionSchema,
   queuePrioritySchema,
   listQueueQuerySchema,
   queuePublicQuerySchema,

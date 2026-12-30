@@ -1,3 +1,4 @@
+import { parseChanges } from "../utils/parse-changes.js";
 import { escapeRegex } from "../utils/security.js";
 import { Appointment } from "../models/appointment.model.js";
 import { Alert } from "../models/alert.model.js";
@@ -107,7 +108,7 @@ export const operationsService = {
   },
 
   async updateFollowUpTask(taskNumber, payload, actor, tenant) {
-    const parsed = updateFollowUpTaskSchema.parse(payload);
+    const parsed = parseChanges(updateFollowUpTaskSchema, payload);
     const task = await FollowUpTask.findOne({ taskNumber, facilityRef: tenant.facilityId });
     if (!task) {
       const error = new Error("Follow-up task not found");

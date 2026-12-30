@@ -268,9 +268,9 @@ Manual workflow walkthrough readiness has been prepared for demo scenarios.
 - Offline-ready behavior
 - Presentation and documentation pages
 
-### Screenshot Placeholders
+### Screenshots
 
-Refer to [docs/screenshot-guide.md](screenshot-guide.md).
+See the [screenshots folder](screenshots) and the [Project Guide](Project-Guide.pdf).
 
 ### Performance Observations
 
@@ -288,13 +288,12 @@ RHMS demonstrates a broad, modern healthcare operations platform suitable for ac
 
 ### Limitations
 
-Formal test/lint automation, guided tours, and production deployment hardening still need completion.
+SMS and WhatsApp messages need a paid provider account, so reminders go out in the app, by push and by email.
 
 ### Future Scope
 
 - Expanded tenant enforcement
 - React Native companion
-- Richer demo seeding and reset tools
 - Formal integration adapters and production validation
 
 ## Appendices
@@ -311,9 +310,9 @@ See [docs/database-dictionary.md](database-dictionary.md).
 
 See [docs/installation-guide.md](installation-guide.md).
 
-### Demo Credentials
+### Sign-in Details
 
-See [docs/demo-guide.md](demo-guide.md).
+These are kept privately by the project team and are never stored in the repository.
 
 ### User Manual
 

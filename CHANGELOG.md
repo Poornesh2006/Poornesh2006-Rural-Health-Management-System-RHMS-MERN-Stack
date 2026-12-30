@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.1.1 - 2026-12-30
+
+- Marking a follow-up done, or removing a medicine, supplier, lab test or vaccine, no longer empties its other details
+- The visit summary lists the patient's recorded allergies and long-term conditions
+- Collecting a lab specimen records the specimen type set for that test
+- A missing or wrong value, or an unknown record number, gives a clear message
+- Top bars fit in Tamil on laptops, and the centre's name is no longer cut off
+- A page that could not load without internet fills in by itself when the connection is back
+- The starting data can be added right after the migrations run
+
 ## v2.1.0 - 2026-12-30
 
 - One clinic address, kept in the database and shown everywhere; the administrator edits it in Settings

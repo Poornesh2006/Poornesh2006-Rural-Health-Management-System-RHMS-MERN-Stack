@@ -342,6 +342,34 @@ describe("archiving", () => {
   });
 });
 
+describe("small edits keep the rest of the record", () => {
+  const admin = () => people.admin.token;
+  test("a follow-up marked done keeps its patient and notes", async () => {
+    const made = await api("POST", "/operations/follow-up-tasks", { token: admin(), body: { patientId: "RPHC-PAT-1", patientName: "K. Mala", village: "Bargur", category: "due_today", reason: "Check wound", notes: "Call first", dueDate: "2027-01-05" } });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const { taskNumber } = made.body.data;
+    const done = (await api("PATCH", `/operations/follow-up-tasks/${taskNumber}`, { token: admin(), body: { status: "completed" } })).body.data;
+    assert.deepEqual([done.status, done.patientName, done.village, done.notes], ["completed", "K. Mala", "Bargur", "Call first"]);
+  });
+  test("removing a medicine, supplier, lab test or vaccine keeps its details", async () => {
+    for (const [url, body, field] of [
+      ["/pharmacy/medicines", { genericName: "Cetirizine", strength: "10 mg", reorderLevel: 25 }, "reorderLevel"],
+      ["/pharmacy/suppliers", { name: "Kaveri Medicals", phone: "9443022222" }, "phone"],
+      ["/laboratory/tests", { testCode: "UC1", testName: "Urine culture", defaultPrice: 120 }, "defaultPrice"],
+      ["/vaccination/vaccines", { vaccineName: "Typhoid", dosage: "0.5 ml" }, "dosage"],
+    ]) {
+      const made = await api("POST", url, { token: admin(), body });
+      const removed = await api("POST", `${url}/${made.body.data._id}/deactivate`, { token: admin() });
+      assert.equal(removed.body.data[field], body[field], url);
+      assert.equal(removed.body.data.activeStatus, false, url);
+    }
+  });
+  test("a missing value or unknown ID gets a clear answer", async () => {
+    assert.equal((await api("POST", "/platform/devices", { token: admin(), body: {} })).status, 400);
+    assert.equal((await api("PATCH", "/pharmacy/medicines/not-an-id", { token: admin(), body: { strength: "5 mg" } })).status, 404);
+  });
+});
+
 describe("names, address and project details", () => {
   test("names are written one way, whatever was typed", () => {
     const written = (title, firstName, lastName) => formatName({ title, firstName: cleanNamePart(firstName), lastName: cleanNamePart(lastName) });

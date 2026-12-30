@@ -21,7 +21,6 @@ export const messageTimeline = () => {
   return `<div class="msgline">${events.map(([when, name, color, items]) => `<section class="c-${color}"><span class="round">${icon(name, 22)}</span><h3>${when}</h3><ul>${items.map(([title, time]) => `<li><b>${title}</b><span>${time}</span></li>`).join("")}</ul></section>`).join("")}</div>`;
 };
 
-const DAY = 86400000;
 export const gantt = () => {
   const start = Date.parse("2026-08-24"), end = Date.parse("2027-01-04");
   const left = 214, width = 700, x = (date) => left + ((Date.parse(date) - start) / (end - start)) * width;

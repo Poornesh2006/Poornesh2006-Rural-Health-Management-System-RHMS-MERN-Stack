@@ -31,26 +31,27 @@ export function PublicLayout({ title, clinic, children }) {
         {t("navigation.skipToContent")}
       </a>
       <header className="safe-top sticky top-0 z-20 border-b border-line bg-surface">
-        <div className="safe-x mx-auto flex h-16 max-w-6xl items-center gap-2">
+        <div className="safe-x mx-auto flex h-16 max-w-[90rem] items-center gap-2">
           <Link className="flex min-h-11 min-w-0 items-center gap-2" to="/">
             <LogoMark size={36} />
-            <span className="hidden truncate font-bold text-fg min-[400px]:block">{clinic?.name || "RHMS"}</span>
+            <span className="hidden font-bold text-fg min-[400px]:max-sm:inline md:max-lg:inline">RHMS</span>
+            <span className="hidden font-bold leading-tight text-fg lg:line-clamp-2">{clinic?.name || "RHMS"}</span>
           </Link>
-          <nav aria-label={t("navigation.mainNavigation")} className="ml-6 hidden items-center gap-1 lg:flex">
+          <nav aria-label={t("navigation.mainNavigation")} className="ml-2 hidden shrink-0 items-center whitespace-nowrap min-[1360px]:flex">
             {[
               ["/#services", "site.services"],
               ["/#doctors", "site.doctors"],
               ["/#contact", "site.contact"],
             ].map(([to, label]) => (
-              <Link key={to} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-fg-secondary hover:bg-surface-hover hover:text-fg" to={to}>
+              <Link key={to} className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-sm font-medium text-fg-secondary hover:bg-surface-hover hover:text-fg" to={to}>
                 {t(label)}
               </Link>
             ))}
-            <NavLink className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-fg-secondary hover:bg-surface-hover hover:text-fg" to="/about">
+            <NavLink className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-sm font-medium text-fg-secondary hover:bg-surface-hover hover:text-fg" to="/about">
               {t("site.about")}
             </NavLink>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <LanguageSwitcher compact />
             <span className="hidden sm:block">
               <ThemeToggle />

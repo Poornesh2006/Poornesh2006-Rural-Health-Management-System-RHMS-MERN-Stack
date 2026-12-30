@@ -1944,7 +1944,9 @@
     "usage": "பயன்பாடு",
     "rejected": "நிராகரிக்கப்பட்டவை",
     "approvalRate": "ஏற்பு விகிதம்",
-    "score": "மதிப்பெண்"
+    "score": "மதிப்பெண்",
+    "matched": "பொருந்தியவை: {{fields}}",
+    "matchedField": { "phone": "தொலைபேசி", "dateOfBirth": "பிறந்த தேதி", "fullName": "பெயர்", "village": "கிராமம்" }
   },
   "modulesPage": {
     "unableRegisterPatient": "நோயாளியைப் பதிவு செய்ய முடியவில்லை",

@@ -8,7 +8,7 @@ Use this folder as a clean reference point for academic submission materials.
 - [Architecture Diagrams](../docs/architecture-diagrams.md)
 - [Database Dictionary](../docs/database-dictionary.md)
 - [API Reference](../docs/api-reference.md)
-- [Screenshot Guide](../docs/screenshot-guide.md)
+- [Screenshots](../docs/screenshots)
 - [Viva Preparation](../docs/viva-preparation.md)
 - [Presentation Outline](../docs/presentation-outline.md)
 - [Installation Guide](../docs/installation-guide.md)

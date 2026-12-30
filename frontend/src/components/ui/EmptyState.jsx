@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { FiAlertCircle, FiInbox } from "react-icons/fi";
 import { cn } from "../../lib/cn";
 import { Button } from "./Button";
@@ -25,8 +26,15 @@ export function EmptyState({ title, description, action, icon: Icon = FiInbox, c
   );
 }
 
-/** Shown when loading failed — with a Retry button. */
+/** Shown when loading failed — with a Retry button. Tries again by itself when the internet is back. */
 export function ErrorState({ title = tr("shared.loadFailed"), description, onRetry, className }) {
+  useEffect(() => {
+    if (!onRetry) return undefined;
+    const retry = () => onRetry();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [onRetry]);
+
   return (
     <div className={cn("rounded-xl border border-danger bg-danger-soft px-6 py-8 text-center", className)} role="alert">
       <FiAlertCircle aria-hidden="true" className="mx-auto mb-2 text-danger" size={22} />
