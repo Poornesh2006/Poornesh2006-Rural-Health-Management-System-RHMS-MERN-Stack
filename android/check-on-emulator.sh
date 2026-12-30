@@ -21,8 +21,10 @@ adb shell pm get-app-links $APP | tee pictures/links.txt
 open_app
 for _ in $(seq 1 12); do sleep 10; screen open; grep -q 'Sign in to RHMS' pictures/open.xml && break; done
 adb shell dumpsys activity activities | grep -m3 -E 'topResumedActivity|ResumedActivity' | tee pictures/activity.txt
+adb logcat -d -v brief > pictures/log.txt
+grep -E "^E/AndroidRuntime|OriginVerif" pictures/log.txt | head -20
 check "opens at the sign-in page" "grep -q 'Sign in to RHMS' pictures/open.xml"
-check "no browser bar" "! grep -qE 'id/(url_bar|location_bar|toolbar|title_url|custom_tabs)|onrender\.com' pictures/open.xml"
+check "no browser bar" "grep -q 'Sign in to RHMS' pictures/open.xml && ! grep -qE 'id/(url_bar|location_bar|toolbar|title_url|custom_tabs)|onrender\.com' pictures/open.xml"
 
 sleep 15 # the app keeps its files for later
 adb shell svc wifi disable; adb shell svc data disable; sleep 5

@@ -13,7 +13,12 @@ jobs:
       API: https://rhms-village-clinic-api.onrender.com/api/v1
     steps:
       - uses: actions/checkout@v4
+      # On another branch: the signed file of that branch, before it goes live.
+      - name: Get the app from this branch
+        if: github.ref_name != 'main'
+        run: cp frontend/public/downloads/rhms-*.apk rhms.apk
       - name: Get the app the way a visitor does
+        if: github.ref_name == 'main'
         run: |
           curl -sS --retry 8 --retry-all-errors --max-time 90 "$API/public/app-releases" -o releases.json
           link=$(node -p "new URL(require('./releases.json').data.android.downloadUrl, process.env.SITE).href")

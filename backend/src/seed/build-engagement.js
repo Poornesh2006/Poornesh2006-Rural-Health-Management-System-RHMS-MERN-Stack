@@ -14,7 +14,7 @@ import { MessageLog } from "../models/message-log.model.js";
 import { NotificationTemplate } from "../models/notification-template.model.js";
 import { Patient } from "../models/patient.model.js";
 import { Prescription } from "../models/prescription.model.js";
-import { FIRST_APP_RELEASES } from "../constants/app-releases.js";
+import { ANDROID_1_0_1, FIRST_APP_RELEASES } from "../constants/app-releases.js";
 import { AppRelease } from "../models/app-release.model.js";
 import { ServicePrice } from "../models/service-price.model.js";
 import { User } from "../models/user.model.js";
@@ -61,7 +61,7 @@ export async function buildEngagement(ctx, { staff, patients, facilities }) {
   }
 
   // ---- Price list --------------------------------------------------------
-  if (!(await AppRelease.exists({}))) await AppRelease.insertMany(FIRST_APP_RELEASES.map((row) => ({ ...row, updatedBy: staff.admin._id })));
+  if (!(await AppRelease.exists({}))) await AppRelease.insertMany([...FIRST_APP_RELEASES.filter((row) => row.platform !== "android"), ANDROID_1_0_1].map((row) => ({ ...row, updatedBy: staff.admin._id })));
   await ServicePrice.insertMany(PRICES.map(([name, category, rupees]) => ({ name, category, pricePaise: rupees * 100, updatedBy: staff.admin._id })));
   const price = Object.fromEntries(PRICES.map(([name, , rupees]) => [name, rupees * 100]));
 
