@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Patient } from "../models/patient.model.js";
 import { User } from "../models/user.model.js";
 import { ROLES } from "../constants/roles.js";
+import { copyName } from "../utils/person-name.js";
 import { auditService } from "./audit.service.js";
 import { normalizePhone } from "./auth.service.js";
 import { messageWelcome } from "./record-message.service.js";
@@ -89,7 +90,7 @@ export const patientAccountService = {
     const loginEmail = (email || patient.email || "").toLowerCase() || `${patient.patientId.toLowerCase()}@patient.rhms.local`;
 
     const user = await User.create({
-      fullName: patient.fullName,
+      ...copyName({}, patient),
       email: loginEmail,
       phone,
       passwordHash: await bcrypt.hash(temporaryPassword, 12),

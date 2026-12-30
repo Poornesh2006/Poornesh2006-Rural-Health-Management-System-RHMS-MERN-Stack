@@ -27,3 +27,6 @@ frontend/test-results/
 docs/guide/.work/
 # Sign-in details: never committed
 docs/private/
+
+__pycache__/
+*.pyc

@@ -11,8 +11,10 @@ import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import "./content.mjs";
 import { CHAPTERS, FILMS, logo, pages, used } from "./parts.mjs";
-import { HERE, LIVE, ROOT, SHOTS, VIDEO } from "./settings.mjs";
+import { CLINIC, HERE, LIVE, LIVE_API, ROOT, SHOTS, VIDEO } from "./settings.mjs";
 
+const { clinic, project } = JSON.parse(readFileSync(CLINIC, "utf8"));
+const title = project.name;
 const OUT = join(ROOT, "frontend/public/guide");
 const PDF = join(ROOT, "docs/Project-Guide.pdf");
 rmSync(OUT, { recursive: true, force: true, maxRetries: 3 }); // made again below, so no old picture stays
@@ -36,9 +38,9 @@ const contents = `<nav class="contents" id="contents" aria-label="Contents"><h2>
   const rest = id === "users" ? pages.map((page, at) => [page, at]).filter(([page]) => page.chapter === id && page.id) : [];
   return `<li class="c-${color}"><a href="#${id}"><b>${index + 1}</b><span>${title}<small>${line}</small></span><em class="paper">${firstOf(id) + FIRST}</em></a>${rest.length ? `<div class="sub">${rest.map(([page, at]) => `<a href="#${page.id}"><span>${page.title}</span><em>${at + FIRST}</em></a>`).join("")}</div>` : ""}</li>`;
 }).join("")}</ol></nav>`;
-const cover = `<header class="cover"><div>${logo(76)}<h1>Rural Health Management System</h1><p class="tag">One app for a village clinic: bookings, prescriptions, reminders and family care, in English and Tamil.</p></div>
+const cover = `<header class="cover"><div>${logo(76)}<h1><span>RHMS</span> ${title.replace(/^RHMS\s*–\s*/, "")}</h1><p class="tag">One app for a village clinic: bookings, prescriptions, reminders and family care, in English and Tamil.</p></div>
   <div class="hero"><div class="laptop"><div class="lid"><img src="img/insights.jpg" alt="The clinic overview on a laptop"></div><div class="base"></div></div><div class="handset"><img src="img/home-phone.jpg" alt="The patient's home page on a phone"></div></div>
-  <div class="end paper"><b>Project Guide</b><br>Built by Poornesh, December 2026</div></header>`;
+  <div class="end paper"><b>Project Guide</b><br>${project.team.map((person) => person.name).join(", ")}<br>December 2026</div></header>`;
 // The web cover keeps text and picture side by side; both share one wrapper.
 const coverHtml = cover.replace('<header class="cover"><div>', '<header class="cover"><div class="inside"><div>').replace("</header>", "</div></header>");
 const html = `<!doctype html>
@@ -46,7 +48,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RHMS Project Guide</title>
-<meta name="description" content="How the Rural Health Management System works: features, step-by-step guides for each role, short films and the technology behind it.">
+<meta name="description" content="How RHMS – Rural Primary Health and Visit History Management System works: features, step-by-step guides for each role, short films and the technology behind it.">
 <link rel="canonical" href="${LIVE}/guide/"><link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta property="og:title" content="RHMS Project Guide"><meta property="og:description" content="One app for a village clinic, explained step by step."><meta property="og:image" content="${LIVE}/guide/img/insights.jpg">
 <meta name="theme-color" content="#0f766e"><link rel="stylesheet" href="guide.css">
@@ -56,6 +58,8 @@ const html = `<!doctype html>
 ${coverHtml}
 ${contents}
 <main>${pages.map(section).join("\n")}</main>
+<footer class="end-note"><b data-clinic="name">${clinic.name}</b><span data-clinic="address">${clinic.address}</span><span data-clinic="contactPhone">${clinic.contactPhone || ""}</span></footer>
+<script src="guide.js" defer></script>
 </body>
 </html>
 `;
@@ -84,6 +88,13 @@ const fonts = join(ROOT, "node_modules/@fontsource");
 for (const weight of [400, 600, 700]) copyFileSync(join(fonts, `inter/files/inter-latin-${weight}-normal.woff2`), join(OUT, `fonts/inter-${weight}.woff2`));
 for (const weight of [400, 700]) copyFileSync(join(fonts, `noto-sans-tamil/files/noto-sans-tamil-tamil-${weight}-normal.woff2`), join(OUT, `fonts/tamil-${weight}.woff2`));
 copyFileSync(join(HERE, "guide.css"), join(OUT, "guide.css"));
+// The page shows the address saved in the app, so an edit under Settings appears here too.
+writeFileSync(join(OUT, "guide.js"), `if (location.protocol.startsWith("http"))
+  fetch("${LIVE_API}/public/clinic")
+    .then((response) => response.json())
+    .then(({ data }) => document.querySelectorAll("[data-clinic]").forEach((node) => { if (data.clinic[node.dataset.clinic] !== undefined) node.textContent = data.clinic[node.dataset.clinic]; }))
+    .catch(() => {}); // offline: keep the address the page was made with
+`);
 writeFileSync(join(OUT, "index.html"), html);
 
 const browser = await chromium.launch();

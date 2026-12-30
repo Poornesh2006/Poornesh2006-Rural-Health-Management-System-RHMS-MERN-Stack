@@ -9,25 +9,16 @@ import { NotificationPanel } from "./NotificationPanel";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { FacilitySwitcher } from "./FacilitySwitcher";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { InstallButton } from "../install/InstallButton";
 import { FamilySwitcher } from "../family/FamilySwitcher";
 import { useAuth } from "../../context/AuthContext";
 import { useDismiss } from "../../hooks/useDismiss";
 import { api } from "../../services/api";
 import { ROLE_LABELS } from "../../config/navigation";
+import { initialsOf, n } from "../../utils/names";
 
 const iconButton =
   "relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg";
-
-function initials(name = "") {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part.charAt(0).toUpperCase())
-      .join("") || "U"
-  );
-}
 
 /**
  * Slim top bar: menu (phones), search, connectivity, facility, language,
@@ -104,6 +95,7 @@ export function Header({ onOpenMobileNav }) {
           <div className="hidden sm:block">
             <LanguageSwitcher compact />
           </div>
+          <InstallButton className="max-[359px]:hidden max-sm:border-0 max-sm:bg-transparent" />
           <ThemeToggle />
 
           <div className="relative">
@@ -133,16 +125,16 @@ export function Header({ onOpenMobileNav }) {
             <button
               aria-expanded={openMenu === "profile"}
               aria-haspopup="menu"
-              aria-label={`${user?.fullName || ""} ${roleLabel}`}
+              aria-label={`${n(user?.fullName) || ""} ${roleLabel}`}
               className="flex h-10 items-center gap-2 rounded-lg px-1 hover:bg-surface-hover sm:px-2"
               onClick={() => setOpenMenu((current) => (current === "profile" ? null : "profile"))}
               type="button"
             >
               <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
-                {initials(user?.fullName)}
+                {initialsOf(user?.fullName)}
               </span>
               <span className="hidden min-w-0 text-left xl:block">
-                <span className="block max-w-[10rem] truncate text-sm font-semibold text-fg">{user?.fullName}</span>
+                <span className="block max-w-[10rem] truncate text-sm font-semibold text-fg">{n(user?.fullName)}</span>
                 <span className="block text-xs text-fg-muted">{roleLabel}</span>
               </span>
             </button>

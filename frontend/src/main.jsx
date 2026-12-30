@@ -10,6 +10,7 @@ import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import "./fonts";
 import { initLanguage } from "./i18n";
 import "./index.css";
+import "./utils/install"; // listens for the browser's install offer from the first moment
 
 initializeTheme();
 

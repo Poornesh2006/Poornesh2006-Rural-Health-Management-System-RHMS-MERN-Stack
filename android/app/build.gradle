@@ -1,0 +1,32 @@
+/*
+ * The Android app opens the live website full screen (a "Trusted Web Activity").
+ * Everything people see comes from the website, so a new app file is only
+ * needed when something in this folder changes.
+ */
+plugins { id 'com.android.application' }
+
+def version = new Properties()
+file("$rootDir/version.properties").withInputStream { version.load(it) }
+def host = 'rhms-village-clinic.onrender.com'
+
+android {
+    namespace 'com.onrender.rhmsvillageclinic'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.onrender.rhmsvillageclinic'
+        minSdk 24
+        targetSdk 35
+        versionCode version.versionCode as int
+        versionName version.versionName
+        manifestPlaceholders = [host: host, authority: 'com.onrender.rhmsvillageclinic.files']
+        resValue 'string', 'start_url', "https://$host/login?app=android&v=${version.versionCode}"
+        resValue 'string', 'files_authority', 'com.onrender.rhmsvillageclinic.files'
+        // Tells Android that the app belongs to this website (the other half is /.well-known/assetlinks.json).
+        resValue 'string', 'asset_statements', "[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://$host\\\"}}]"
+    }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }

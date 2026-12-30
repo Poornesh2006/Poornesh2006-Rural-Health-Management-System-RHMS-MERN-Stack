@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FiSearch, FiX } from "react-icons/fi";
@@ -12,6 +13,7 @@ import { Pagination } from "../../components/ui/Pagination";
 import { getErrorMessage } from "../../components/ui/Toast";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { codeLabel, currentLocale, tr } from "../../i18n";
+import { n } from "../../utils/names";
 
 const PAGE_SIZE = 20;
 const EMPTY_FILTERS = { search: "", doctorId: "", from: "", to: "" };
@@ -23,6 +25,7 @@ const formatDay = (value) => (value ? new Date(value).toLocaleDateString(current
  * diagnosis; filter by doctor and dates. Each row links to the patient.
  */
 export function VisitHistoryPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const location = useLocation();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
@@ -76,7 +79,7 @@ export function VisitHistoryPage() {
         label: tr("visitHistory.patient"),
         render: (value, row) => (
           <Link className="font-medium text-primary hover:underline" to={`/patients/${row.patientId}`}>
-            {value || row.patientId}
+            {n(value) || row.patientId}
             <span className="block text-xs font-normal text-fg-muted">
               {[row.patientId, row.village].filter(Boolean).join(" · ")}
             </span>
@@ -128,7 +131,7 @@ export function VisitHistoryPage() {
               <option value="">{tr("visitHistory.anyDoctor")}</option>
               {doctors.map((doctor) => (
                 <option key={doctor.id} value={doctor.id}>
-                  {doctor.name}
+                  {n(doctor.name)}
                 </option>
               ))}
             </Select>

@@ -41,7 +41,7 @@ function calculateMonthsOld(dateOfBirth) {
 
 export const vaccinationService = {
   async createVaccine(payload, actor) {
-    ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER]);
+    ensureRole(actor, [ROLES.ADMIN, ROLES.NURSE, ROLES.HEALTH_WORKER]);
     const parsed = vaccinePayloadSchema.parse(payload);
     const vaccine = await vaccinationRepository.createVaccine({
       ...parsed,
@@ -56,7 +56,7 @@ export const vaccinationService = {
   },
 
   async updateVaccine(id, payload, actor) {
-    ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER]);
+    ensureRole(actor, [ROLES.ADMIN, ROLES.NURSE, ROLES.HEALTH_WORKER]);
     const parsed = vaccinePayloadSchema.partial().parse(payload);
     const vaccine = await vaccinationRepository.findVaccineById(id);
     if (!vaccine) {
@@ -74,7 +74,7 @@ export const vaccinationService = {
   },
 
   async receiveBatch(payload, actor) {
-    ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER]);
+    ensureRole(actor, [ROLES.ADMIN, ROLES.NURSE, ROLES.HEALTH_WORKER]);
     const parsed = vaccineBatchSchema.parse(payload);
     const vaccine = await Vaccine.findById(parsed.vaccineId);
     if (!vaccine) {
@@ -95,8 +95,8 @@ export const vaccinationService = {
       receivedDate: parsed.receivedDate ? new Date(parsed.receivedDate) : new Date(),
       status: "active",
     });
-    socketService.emit("vaccination:stock-updated", { vaccineId: String(vaccine._id), batchId: String(batch._id) }, ["role:health_worker"]);
-    socketService.emit("analytics:vaccination-updated", { scope: "stock" }, ["role:admin", "role:health_worker"]);
+    socketService.emit("vaccination:stock-updated", { vaccineId: String(vaccine._id), batchId: String(batch._id) }, ["role:nurse", "role:health_worker"]);
+    socketService.emit("analytics:vaccination-updated", { scope: "stock" }, ["role:admin", "role:nurse", "role:health_worker"]);
     await auditService.record({ actor, action: "vaccine_stock_received", resourceType: "vaccine_batch", resourceId: batch.batchNumber });
     return batch.toObject();
   },
@@ -107,7 +107,7 @@ export const vaccinationService = {
   },
 
   async createSchedule(payload, actor) {
-    ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER]);
+    ensureRole(actor, [ROLES.ADMIN, ROLES.NURSE, ROLES.HEALTH_WORKER]);
     const parsed = vaccinationScheduleSchema.parse(payload);
     const schedule = await VaccinationSchedule.create({
       scheduleName: parsed.scheduleName,
@@ -178,7 +178,7 @@ export const vaccinationService = {
   },
 
   async administerVaccination(payload, actor) {
-    ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER, ROLES.DOCTOR]);
+    ensureRole(actor, [ROLES.ADMIN, ROLES.NURSE, ROLES.HEALTH_WORKER, ROLES.DOCTOR]);
     const parsed = administerVaccinationSchema.parse(payload);
     const work = await beginWork();
     const { session } = work;
@@ -295,9 +295,9 @@ export const vaccinationService = {
         entityType: "vaccination",
         entityId: record.certificateNumber,
       });
-      socketService.emit("vaccination:administered", { patientId: patient.patientId, vaccineName: vaccine.vaccineName }, ["role:health_worker"]);
-      socketService.emit("vaccination:stock-updated", { vaccineId: String(vaccine._id), batchId: String(batch._id) }, ["role:health_worker"]);
-      socketService.emit("analytics:vaccination-updated", { scope: "administration" }, ["role:admin", "role:health_worker", "role:doctor"]);
+      socketService.emit("vaccination:administered", { patientId: patient.patientId, vaccineName: vaccine.vaccineName }, ["role:nurse", "role:health_worker"]);
+      socketService.emit("vaccination:stock-updated", { vaccineId: String(vaccine._id), batchId: String(batch._id) }, ["role:nurse", "role:health_worker"]);
+      socketService.emit("analytics:vaccination-updated", { scope: "administration" }, ["role:admin", "role:nurse", "role:health_worker", "role:doctor"]);
       await auditService.record({ actor, action: "vaccination_administered", resourceType: "vaccination", resourceId: record.certificateNumber });
       return record.toObject();
     } catch (error) {
@@ -309,7 +309,7 @@ export const vaccinationService = {
   },
 
   async recordAdverseEvent(recordId, payload, actor) {
-    ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER, ROLES.DOCTOR]);
+    ensureRole(actor, [ROLES.ADMIN, ROLES.NURSE, ROLES.HEALTH_WORKER, ROLES.DOCTOR]);
     const parsed = adverseEventSchema.parse(payload);
     const record = await VaccinationRecord.findById(recordId);
     if (!record) {

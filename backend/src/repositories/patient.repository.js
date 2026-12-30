@@ -57,7 +57,7 @@ export const patientRepository = {
     if (search) {
       const pattern = new RegExp(escapeRegex(search.trim()), "i");
       and.push({
-        $or: [{ fullName: pattern }, { patientId: pattern }, { phone: pattern }, { aadhaarNumber: pattern }, { "address.village": pattern }],
+        $or: [{ fullName: pattern }, { firstName: pattern }, { lastName: pattern }, { fullNameTa: pattern }, { patientId: pattern }, { phone: pattern }, { aadhaarNumber: pattern }, { "address.village": pattern }],
       });
     }
 

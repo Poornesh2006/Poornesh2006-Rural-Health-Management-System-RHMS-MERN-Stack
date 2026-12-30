@@ -11,6 +11,8 @@ import { StatCard } from "../../components/ui/StatCard";
 import { Tabs } from "../../components/ui/Tabs";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { tr } from "../../i18n";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 function CatalogueForm({ onCreated }) {
   const [form, setForm] = useState({ testCode: "", testName: "", category: "hematology", specimenType: "Blood" });
@@ -66,7 +68,7 @@ function LabRequestWorkspace({ request, onUpdated }) {
   return (
     <Card>
       <CardHeader
-        description={`${request.patientName || ""} ${request.patientId} • ${request.doctorName || tr("labPage.doctorAssigned")}`}
+        description={`${n(request.patientName) || ""} ${request.patientId} • ${n(request.doctorName) || tr("labPage.doctorAssigned")}`}
         eyebrow={request.requestNumber}
         title={tr("labPage.processLabRequest")}
       />
@@ -154,6 +156,7 @@ function LabRequestWorkspace({ request, onUpdated }) {
 }
 
 export function LaboratoryPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const location = useLocation();
   const [tab, setTab] = useState("requests");
   const [requests, setRequests] = useState([]);
@@ -231,7 +234,7 @@ export function LaboratoryPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">{request.requestNumber}</p>
-                      <h3 className="mt-1 font-semibold text-[var(--color-foreground)]">{request.patientName || request.patientId}</h3>
+                      <h3 className="mt-1 font-semibold text-[var(--color-foreground)]">{n(request.patientName) || request.patientId}</h3>
                       <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{request.tests?.map((test) => test.testName).join(", ")}</p>
                     </div>
                     <Badge tone={request.priority === "emergency" ? "danger" : request.priority === "urgent" ? "warning" : "info"}>

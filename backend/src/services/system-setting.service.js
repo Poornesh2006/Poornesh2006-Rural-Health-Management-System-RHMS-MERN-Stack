@@ -1,13 +1,13 @@
 import { Facility } from "../models/facility.model.js";
+import { formatAddress } from "./clinic-info.service.js";
 import { SystemSetting } from "../models/system-setting.model.js";
 
 /** The clinic profile shown in the app, taken from the main facility record. */
 async function clinicProfile() {
   const facility = await Facility.findOne({ activeStatus: { $ne: false } }).sort({ createdAt: 1 }).lean();
-  const address = facility?.address || {};
   return {
     name: facility?.name || "",
-    address: [address.line1, address.village, address.block, address.district, address.state, address.pinCode].filter(Boolean).join(", "),
+    address: formatAddress(facility?.address),
     contactEmail: facility?.email || "",
     contactPhone: facility?.phone || "",
     workingHours: facility?.workingHours || "",

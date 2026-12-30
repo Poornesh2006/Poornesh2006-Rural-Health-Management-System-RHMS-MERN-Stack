@@ -35,6 +35,9 @@ api.interceptors.request.use((config) => {
     config.headers["x-facility-id"] = facilityId;
   }
 
+  // Downloads (prescriptions, receipts) come back in the reader's language.
+  config.headers["Accept-Language"] = document.documentElement.lang || "en";
+
   const viewing = window.localStorage.getItem(VIEWING_PATIENT_KEY);
   if (viewing && isPatientAppCall(config.url)) {
     config.headers["X-Patient-Id"] = viewing;
@@ -62,8 +65,9 @@ async function refreshAccessToken() {
 
   // Plain axios (not `api`) so this call can't trigger the interceptor again.
   const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
-  const { accessToken, user } = response.data.data;
+  const { accessToken, refreshToken: renewed, user } = response.data.data;
   window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  if (renewed) window.localStorage.setItem(REFRESH_TOKEN_KEY, renewed);
   if (user) window.localStorage.setItem("rhms-user", JSON.stringify(user));
   return accessToken;
 }

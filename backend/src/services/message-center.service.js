@@ -11,6 +11,7 @@ import { MessageLog } from "../models/message-log.model.js";
 import { Notification } from "../models/notification.model.js";
 import { Patient } from "../models/patient.model.js";
 import { User } from "../models/user.model.js";
+import { bothScripts } from "../utils/person-name.js";
 import { escapeRegex } from "../utils/security.js";
 import { auditService } from "./audit.service.js";
 import { maskAddress, toE164India } from "./channels/outbox.js";
@@ -271,14 +272,15 @@ export const messageCenterService = {
         const already = await Notification.exists({ "metadata.campaignId": String(campaign._id), recipientPatient: patientRef });
         const channels = already ? campaign.channels.filter((channel) => channel !== "in_app") : campaign.channels;
         if (!channels.length) continue;
-        const name = (await Patient.findById(patientRef, "fullName").lean())?.fullName || "";
+        const person = await Patient.findById(patientRef, "fullName fullNameTa").lean();
+        const nameIn = (language) => (language === "ta" ? bothScripts(person?.fullName, person?.fullNameTa) : person?.fullName) || "";
         await patientMessageService.sendSafely({
           patientRef,
           code: "announcement",
           category: "administrative",
           variables: (language) => ({
-            title: fillTemplate((language === "ta" && campaign.titleTa) || campaign.title, { patient_name: name }),
-            message: fillTemplate((language === "ta" && campaign.messageTa) || campaign.message, { patient_name: name }),
+            title: fillTemplate((language === "ta" && campaign.titleTa) || campaign.title, { patient_name: nameIn(language) }),
+            message: fillTemplate((language === "ta" && campaign.messageTa) || campaign.message, { patient_name: nameIn(language) }),
           }),
           relatedEntityType: "announcement",
           relatedEntityId: campaign._id,

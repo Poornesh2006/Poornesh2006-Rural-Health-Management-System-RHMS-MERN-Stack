@@ -9,7 +9,9 @@ import { Card, CardContent, CardHeader } from "../ui/Card";
 import { Dialog } from "../ui/Dialog";
 import { Input } from "../ui/Input";
 import { getErrorMessage, useToast } from "../ui/Toast";
+import { ClinicLine } from "./ClinicLine";
 import { PatientQrCode } from "./PatientQrCode";
+import { n } from "../../utils/names";
 
 /* Cards on the patient's home page: token, check-in card, emergency contact. */
 
@@ -29,7 +31,7 @@ export function MyTokenCard() {
         <div className="min-w-0 flex-1 basis-48">
           <p className="text-lg font-semibold text-fg">{now ? t("myToken.goIn") : data.status === "skipped" ? t("myToken.skipped") : t("myToken.ahead", { count: data.ahead })}</p>
           <p className="text-sm text-fg-secondary">
-            {[data.doctorName || data.department, data.status === "waiting" && data.waitMinutes ? t("myToken.wait", { minutes: data.waitMinutes }) : "", data.nowServing && !now ? t("myToken.nowServing", { token: data.nowServing }) : ""].filter(Boolean).join(" · ")}
+            {[n(data.doctorName) || data.department, data.status === "waiting" && data.waitMinutes ? t("myToken.wait", { minutes: data.waitMinutes }) : "", data.nowServing && !now ? t("myToken.nowServing", { token: data.nowServing }) : ""].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
@@ -42,7 +44,7 @@ export function MyQrCard({ profile }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!profile.qrCodeValue) return null;
-  const label = t("myCard.qrLabel", { name: profile.fullName });
+  const label = t("myCard.qrLabel", { name: n(profile.fullName) });
   return (
     <Card>
       <CardHeader description={t("myCard.hint")} title={t("myCard.title")} />
@@ -66,8 +68,9 @@ export function MyQrCard({ profile }) {
       >
         <div className="flex flex-col items-center gap-2 text-center">
           <PatientQrCode label={label} size={280} value={profile.qrCodeValue} />
-          <p className="text-lg font-semibold text-fg">{profile.fullName}</p>
+          <p className="text-lg font-semibold text-fg">{n(profile.fullName)}</p>
           <p className="text-fg-muted">{profile.patientId}</p>
+          <ClinicLine />
         </div>
       </Dialog>
     </Card>
@@ -123,7 +126,7 @@ export function ContactCard({ profile, onSaved }) {
             <FiPhoneCall aria-hidden="true" className="text-primary" size={18} />
             <span>
               <span className="font-medium">
-                {profile.emergencyContactName || profile.emergencyContact}
+                {n(profile.emergencyContactName) || profile.emergencyContact}
                 {profile.emergencyContactRelation ? ` (${profile.emergencyContactRelation})` : ""}
               </span>
               {profile.emergencyContactName ? <span className="block text-fg-muted">{profile.emergencyContact}</span> : null}

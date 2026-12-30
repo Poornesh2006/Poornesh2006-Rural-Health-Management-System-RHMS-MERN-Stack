@@ -73,7 +73,7 @@ organizations ─┬─ facilities ─── users (staff) ── doctor_profile
 
 <!-- GENERATED:START (npm run db:docs) -->
 
-_63 collections. Generated from `backend/src/models`; do not edit by hand._
+_64 collections. Generated from `backend/src/models`; do not edit by hand._
 
 ### Collections
 
@@ -81,6 +81,7 @@ _63 collections. Generated from `backend/src/models`; do not edit by hand._
 | --- | --- | --- | --- |
 | [`aiaudits`](#aiaudits) | AiAudit |  | Consent, Facility, Patient, User |
 | [`alerts`](#alerts) | Alert |  | Facility, Organization, User |
+| [`app_releases`](#app_releases) | AppRelease |  | User |
 | [`appointments`](#appointments) | Appointment | yes | Appointment, Facility, Organization, Patient, QueueEntry, User, Visit |
 | [`auditlogs`](#auditlogs) | AuditLog |  |  |
 | [`backupjobs`](#backupjobs) | BackupJob |  | User |
@@ -200,6 +201,27 @@ Indexes:
 - `{"status":1}`
 - `{"organizationRef":1}`
 - `{"facilityRef":1}`
+
+### app_releases
+
+Model `AppRelease`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
+
+| Field | Type | Required | Default | Allowed values / refers to |
+| --- | --- | --- | --- | --- |
+| platform | String | yes |  | `android`, `web` |
+| version | String | yes |  |  |
+| versionCode | Number | yes |  |  |
+| downloadUrl | String |  | "" |  |
+| fileSizeBytes | Number |  | 0 |  |
+| releasedAt | Date | yes |  |  |
+| notes | String |  | "" |  |
+| notesTa | String |  | "" |  |
+| published | Boolean |  | true |  |
+| updatedBy | ObjectId |  | null | → User |
+
+Indexes:
+
+- `{"platform":1,"versionCode":-1}` — unique
 
 ### appointments
 
@@ -509,11 +531,13 @@ Model `Facility`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | name | String | yes |  |  |
 | shortName | String |  | "" |  |
 | address.line1 | String |  | "" |  |
+| address.line2 | String |  | "" |  |
 | address.district | String |  | "" |  |
 | address.block | String |  | "" |  |
 | address.village | String |  | "" |  |
 | address.state | String |  | "" |  |
 | address.pinCode | String |  | "" |  |
+| address.country | String |  | "India" |  |
 | latitude | Number |  | null |  |
 | longitude | Number |  | null |  |
 | phone | String |  | "" |  |
@@ -1436,6 +1460,9 @@ Model `Patient`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. So
 | createdBy | ObjectId | yes |  |  |
 | updatedBy | ObjectId |  | null |  |
 | archivedAt | Date |  | null |  |
+| firstNameTa | String |  | "" |  |
+| lastNameTa | String |  | "" |  |
+| fullNameTa | String |  | "" |  |
 
 Indexes:
 
@@ -1870,11 +1897,16 @@ Model `User`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. Soft 
 
 | Field | Type | Required | Default | Allowed values / refers to |
 | --- | --- | --- | --- | --- |
+| title | String |  | "" | ``, `Dr.` |
+| firstName | String |  | "" |  |
+| lastName | String |  | "" |  |
 | fullName | String | yes |  |  |
+| gender | String |  | "" | ``, `male`, `female`, `other` |
+| designation | String |  | "" |  |
 | email | String | yes |  |  |
 | phone | String |  | "" |  |
 | passwordHash | String | yes |  |  |
-| role | String | yes |  | `admin`, `doctor`, `receptionist`, `pharmacist`, `lab_technician`, `health_worker`, `patient` |
+| role | String | yes |  | `admin`, `doctor`, `nurse`, `receptionist`, `pharmacist`, `lab_technician`, `health_worker`, `patient` |
 | avatarUrl | String |  | "" |  |
 | isActive | Boolean |  | true |  |
 | organizationRef | ObjectId |  | null | → Organization |
@@ -1911,6 +1943,9 @@ Model `User`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`. Soft 
 | patientRef | ObjectId |  | null | → Patient |
 | mustChangePassword | Boolean |  | false |  |
 | lastLoginAt | Date |  | null |  |
+| firstNameTa | String |  | "" |  |
+| lastNameTa | String |  | "" |  |
+| fullNameTa | String |  | "" |  |
 
 Indexes:
 
@@ -1920,6 +1955,7 @@ Indexes:
 - `{"organizationRef":1}`
 - `{"primaryFacilityRef":1}`
 - `{"patientRef":1}`
+- `{"fullName":1}`
 - `{"fullName":"text","email":"text","phone":"text"}`
 - `{"deletedAt":1}`
 

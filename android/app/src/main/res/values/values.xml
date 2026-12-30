@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RHMS</string>
+    <color name="bar">#FFFFFF</color>
+    <color name="background">#F5F7F8</color>
+    <color name="brand">#0F766E</color>
+    <style name="AppTheme" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>

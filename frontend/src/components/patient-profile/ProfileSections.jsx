@@ -8,6 +8,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { getErrorMessage, useToast } from "../ui/Toast";
 import { downloadFile } from "../../utils/download";
 import i18n, { currentLocale } from "../../i18n";
+import { n } from "../../utils/names";
 
 
 /*
@@ -52,7 +53,7 @@ export function ProfileHeader({ patient, actions }) {
       <CardContent className="mt-0 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="ui-heading">{patient.fullName}</h1>
+            <h1 className="ui-heading">{n(patient.fullName)}</h1>
             <Badge tone="neutral">{patient.patientId}</Badge>
             {patient.status && patient.status !== "active" ? <Badge tone="warning">{label("status", patient.status)}</Badge> : null}
             {patient.registeredBy === "family" ? (
@@ -137,7 +138,7 @@ export function OverviewSection({ record, timeline, aside }) {
       <div className="space-y-6">
         {lastVisit ? (
           <Card>
-            <CardHeader description={`${fmtDate(lastVisit.visitDate)}${lastVisit.doctorName ? ` · ${lastVisit.doctorName}` : ""}`} title={t("profile.lastVisit")} />
+            <CardHeader description={`${fmtDate(lastVisit.visitDate)}${lastVisit.doctorName ? ` · ${n(lastVisit.doctorName)}` : ""}`} title={t("profile.lastVisit")} />
             <CardContent className="space-y-1 text-sm">
               <p className="font-medium text-fg">{lastVisit.diagnosis || t("profile.noDiagnosis")}</p>
               {lastVisit.complaint ? <p className="text-fg-secondary">{lastVisit.complaint}</p> : null}
@@ -240,7 +241,7 @@ export function VisitsSection({ visits = [] }) {
                 <p className="flex items-center gap-2 font-medium text-fg">
                   <FiCalendar aria-hidden="true" size={14} />
                   {fmtDate(visit.visitDate)}
-                  {visit.doctorName ? <span className="font-normal text-fg-muted">· {visit.doctorName}</span> : null}
+                  {visit.doctorName ? <span className="font-normal text-fg-muted">· {n(visit.doctorName)}</span> : null}
                 </p>
                 <Badge tone={visit.visitStatus === "completed" ? "success" : "info"}>{label("status", visit.visitStatus)}</Badge>
               </div>
@@ -294,7 +295,7 @@ export function PrescriptionsSection({ prescriptions = [], pdfUrl }) {
                   {prescription.prescriptionNumber}
                   <span className="font-normal text-fg-muted">
                     · {fmtDate(prescription.issuedAt)}
-                    {prescription.doctorName ? ` · ${prescription.doctorName}` : ""}
+                    {prescription.doctorName ? ` · ${n(prescription.doctorName)}` : ""}
                   </span>
                 </p>
                 <Badge tone={PRESCRIPTION_TONES[prescription.status] || "info"}>{label("status", prescription.status)}</Badge>

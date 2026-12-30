@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Dialog } from "../../components/ui/Dialog";
 import { ArchivedPatientsDialog } from "../../components/patients/ArchivedPatientsDialog";
 import { useAuth } from "../../context/AuthContext";
+import { ClinicLine } from "../../components/patients/ClinicLine";
+import { n } from "../../utils/names";
 import { PatientQrCode } from "../../components/patients/PatientQrCode";
 import { Link, useLocation } from "react-router-dom";
 import { FiMapPin, FiSearch, FiX } from "react-icons/fi";
@@ -114,7 +116,7 @@ export function PatientListPage() {
       get label() { return tr("patientsStaff.patient"); },
       render: (value, row) => (
         <Link className="font-medium text-primary hover:underline" to={`/patients/${row.patientId}`}>
-          {value}
+          {n(value)}
           <span className="block text-xs font-normal text-fg-muted">
             {row.patientId} · {row.phone}
           </span>
@@ -232,11 +234,13 @@ export function PatientListPage() {
       </Card>
       {showArchived ? <ArchivedPatientsDialog onClose={() => setShowArchived(false)} onRestored={loadPatients} /> : null}
       {canRegister ? <FloatingActionButton label={tr("patientsStaff.addPatient")} to="/patients/register" /> : null}
-      <Dialog onClose={() => setQrPatient(null)} open={Boolean(qrPatient)} size="sm" title={qrPatient ? tr("patientsStaff.qrFor", { name: qrPatient.name }) : ""}>
+      <Dialog onClose={() => setQrPatient(null)} open={Boolean(qrPatient)} size="sm" title={qrPatient ? tr("patientsStaff.qrFor", { name: n(qrPatient.name) }) : ""}>
         {qrPatient ? (
           <div className="flex flex-col items-center gap-3 text-center">
-            <PatientQrCode label={tr("patientsStaff.qrFor", { name: qrPatient.name })} size={220} value={qrPatient.qrCodeValue} />
+            <PatientQrCode label={tr("patientsStaff.qrFor", { name: n(qrPatient.name) })} size={220} value={qrPatient.qrCodeValue} />
+            <p className="text-lg font-semibold text-fg">{n(qrPatient.name)}</p>
             <p className="text-sm text-fg-muted">{qrPatient.patientId}</p>
+            <ClinicLine />
             <Button onClick={() => window.print()} size="sm" variant="secondary">
               {tr("patientsStaff.printQr")}
             </Button>

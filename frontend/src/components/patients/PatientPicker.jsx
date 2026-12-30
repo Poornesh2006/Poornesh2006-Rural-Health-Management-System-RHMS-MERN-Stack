@@ -4,6 +4,7 @@ import { FiSearch, FiX } from "react-icons/fi";
 import { useApi } from "../../hooks/useApi";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { n } from "../../utils/names";
 
 /** Type a name, phone or patient ID and pick one person. value: { patientId, fullName, ... } | null */
 export function PatientPicker({ value, onChange, error }) {
@@ -23,7 +24,7 @@ export function PatientPicker({ value, onChange, error }) {
         <p className="mb-1.5 text-sm font-medium text-fg">{t("picker.patient")}</p>
         <div className="flex items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface-muted px-3 py-1">
           <span className="min-w-0 text-sm">
-            <span className="font-semibold text-fg">{value.fullName}</span> <span className="text-fg-muted">{value.patientId}</span>
+            <span className="font-semibold text-fg">{n(value.fullName)}</span> <span className="text-fg-muted">{value.patientId}</span>
           </span>
           <Button aria-label={t("picker.change")} onClick={() => onChange(null)} size="icon" variant="ghost">
             <FiX aria-hidden="true" />
@@ -48,7 +49,7 @@ export function PatientPicker({ value, onChange, error }) {
                 }}
                 type="button"
               >
-                <span className="font-semibold text-fg">{patient.fullName}</span>
+                <span className="font-semibold text-fg">{n(patient.fullName)}</span>
                 <span className="text-fg-muted">
                   {patient.patientId} · {patient.phone}
                 </span>

@@ -1,4 +1,4 @@
-# RHMS: Rural Health Management System
+# RHMS – Rural Primary Health and Visit History Management System
 
 A complete clinic system for rural primary health centres: patients book visits and get medicine reminders on their phone, and the clinic runs its front desk, consultations, pharmacy, laboratory, vaccination and billing in one place. English and Tamil.
 
@@ -46,7 +46,7 @@ More devices: [docs/screenshots](docs/screenshots).
 - Providers are switched in the settings file only: Brevo, Resend, SendGrid, SMTP, Twilio, MSG91, Fast2SMS, Meta WhatsApp
 
 **Everywhere**
-- Installs like an app, opens without internet, light and dark, 320 px phones to large monitors
+- Installs like an app from [the download page](https://rhms-village-clinic.onrender.com/download), or as an [Android file](android/README.md); opens without internet, light and dark, 320 px phones to large monitors
 
 ## Built with
 

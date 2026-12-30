@@ -49,9 +49,15 @@ function buildRefreshToken(user) {
       sessionId,
     },
     env.jwtRefreshSecret,
-    { expiresIn: env.jwtRefreshExpiresIn },
+    // Patients use their own phone, so the installed app keeps them signed in for longer.
+    { expiresIn: user.role === "patient" ? env.jwtPatientRefreshExpiresIn : env.jwtRefreshExpiresIn },
   );
 }
+
+/** A sign-in in use is renewed once a day, so it only ends after a long time without opening the app. */
+const RENEW_AFTER_SECONDS = 24 * 60 * 60;
+/** The old token still works this long, for a second window that asks at the same moment. */
+const OLD_TOKEN_GRACE_MS = 10 * 60 * 1000;
 
 /** Last 10 digits of an Indian mobile number, or "" if it doesn't look like one. */
 export function normalizePhone(value = "") {
@@ -175,7 +181,7 @@ export const authService = {
       throw error;
     }
 
-    const tokenExists = user.refreshTokens.some((tokenEntry) => tokenEntry.token === decoded.tokenId);
+    const tokenExists = user.refreshTokens.some((tokenEntry) => tokenEntry.token === decoded.tokenId && tokenEntry.expiresAt > new Date());
     const sessionRevoked = (user.activeSessions || []).some(
       (session) => session.sessionId === decoded.sessionId && session.revokedAt,
     );
@@ -186,21 +192,24 @@ export const authService = {
       throw error;
     }
 
-    user.activeSessions = Array.isArray(user.activeSessions) ? user.activeSessions : [];
-    user.activeSessions = user.activeSessions.map((session) =>
-      session.sessionId === decoded.sessionId
-        ? {
-            ...session,
-            lastActiveAt: new Date(),
-          }
-        : session,
-    );
+    const session = (user.activeSessions || []).find((entry) => entry.sessionId === decoded.sessionId);
+    if (session) session.lastActiveAt = new Date();
+    // Keep the same session id in the new tokens so revocation still works.
+    user.__sessionId = decoded.sessionId || "";
+    let refreshToken;
+    if (Date.now() / 1000 - decoded.iat > RENEW_AFTER_SECONDS) {
+      refreshToken = buildRefreshToken(user);
+      const next = jwt.decode(refreshToken);
+      const graceEnd = new Date(Date.now() + OLD_TOKEN_GRACE_MS);
+      for (const entry of user.refreshTokens) if (entry.token === decoded.tokenId && entry.expiresAt > graceEnd) entry.expiresAt = graceEnd;
+      user.refreshTokens.push({ token: next.tokenId, sessionId: decoded.sessionId || "", expiresAt: new Date(next.exp * 1000) });
+      if (session) session.refreshTokenId = next.tokenId;
+    }
     await user.save();
 
-    // Keep the same session id in the new access token so revocation still works.
-    user.__sessionId = decoded.sessionId || "";
     return {
       accessToken: buildAccessToken(user),
+      ...(refreshToken ? { refreshToken } : {}),
       user: sanitizeUser(user),
     };
   },

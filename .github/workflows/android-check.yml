@@ -1,0 +1,40 @@
+# Installs the app file from the live website on an Android emulator and checks
+# that it opens full screen. Start it by hand: Actions -> Check the Android app -> Run workflow.
+name: Check the Android app
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE: https://rhms-village-clinic.onrender.com
+      API: https://rhms-village-clinic-api.onrender.com/api/v1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the app the way a visitor does
+        run: |
+          curl -sS --retry 8 --retry-all-errors --max-time 90 "$API/public/app-releases" -o releases.json
+          link=$(node -p "new URL(require('./releases.json').data.android.downloadUrl, process.env.SITE).href")
+          curl -fsS --retry 3 "$link" -o rhms.apk
+          test "$(stat -c %s rhms.apk)" = "$(node -p "require('./releases.json').data.android.fileSizeBytes")"
+          tool=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          key=$("$tool/apksigner" verify --print-certs rhms.apk | grep -m1 -i 'SHA-256 digest' | sed 's/.*: //' | tr a-f A-F | sed 's/../&:/g; s/:$//')
+          curl -fsS "$SITE/.well-known/assetlinks.json" | grep -q "$key" && echo "The website trusts this app's key"
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash android/check-on-emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: emulator-pictures, path: pictures, retention-days: 14 }

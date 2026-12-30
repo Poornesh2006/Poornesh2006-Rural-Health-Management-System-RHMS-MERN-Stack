@@ -23,35 +23,13 @@ import { VaccinationSchedule } from "../models/vaccination-schedule.model.js";
 import { Vaccine } from "../models/vaccine.model.js";
 import { VaccineBatch } from "../models/vaccine-batch.model.js";
 import { generateMedicineCode, generatePatientId } from "../utils/id-generator.js";
-import {
-  CONDITIONS,
-  FACILITIES,
-  FAMILY_NAMES,
-  FEMALE_NAMES,
-  LAB_TESTS,
-  MALE_NAMES,
-  MEDICINES,
-  OCCUPATIONS,
-  ORGANIZATION,
-  STAFF,
-  SUPPLIERS,
-  VACCINES,
-  VILLAGES,
-} from "./catalogue.js";
+import { CONDITIONS, FACILITIES, LAB_TESTS, MEDICINES, ORGANIZATION, SUPPLIERS, VACCINES } from "./catalogue.js";
+import { FAMILIES, KEY_PATIENTS, STAFF } from "./people.js";
+import { PROJECT_INFO, PROJECT_INFO_KEY } from "../constants/project-info.js";
+import { SystemSetting } from "../models/system-setting.model.js";
+import { copyName, formatName } from "../utils/person-name.js";
 
 const BLOOD_GROUPS = ["O+", "O+", "B+", "B+", "A+", "AB+", "O-", "A-"];
-
-/* Patients the rest of the seed refers to by key (fixed details). */
-const KEY_PATIENTS = [
-  { key: "selvi", firstName: "Selvi", lastName: "Rajan", gender: "female", dateOfBirth: "1968-03-02", phone: "9876500003", village: "Kallur", conditions: ["diabetes", "hypertension"], occupation: "Homemaker", login: true, bloodGroup: "B+" },
-  { key: "kannan", firstName: "Kannan", lastName: "Raj", gender: "male", dateOfBirth: "1959-11-15", phone: "9876500004", village: "Pallikonda", conditions: ["hypertension"], occupation: "Farmer" },
-  { key: "murugan", firstName: "Murugan", lastName: "Kumar", gender: "male", dateOfBirth: "1972-04-21", phone: "9876500002", village: "Melaur", conditions: ["diabetes"], occupation: "Shop owner" },
-  { key: "divya", firstName: "Divya", lastName: "Ramesh", gender: "female", dateOfBirth: "1999-07-09", phone: "9876500005", village: "Kallur", pregnant: true, occupation: "Teacher", login: true, bloodGroup: "O+" },
-  // Selvi's family, added by her in the patient app.
-  { key: "amma", firstName: "Kamala", lastName: "Rajan", gender: "female", dateOfBirth: "1957-06-10", phone: "9876500003", village: "Kallur", conditions: ["hypertension"], occupation: "Retired", family: { relation: "mother", nickname: "Amma" } },
-  { key: "appa", firstName: "Rajan", lastName: "Murugesan", gender: "male", dateOfBirth: "1953-01-20", phone: "9876500031", village: "Kallur", conditions: ["diabetes"], occupation: "Retired", family: { relation: "father", nickname: "Appa" } },
-  { key: "kavya", firstName: "Kavya", lastName: "S", gender: "female", dateOfBirth: "2017-08-14", phone: "9876500003", village: "Kallur", occupation: "Student", family: { relation: "daughter", nickname: "Kavya" } },
-];
 
 const ageOn = (dateOfBirth, today) => {
   const birth = new Date(`${dateOfBirth}T00:00:00Z`);
@@ -70,19 +48,19 @@ export async function buildOrganisationAndStaff(ctx, { staffPassword }) {
     facilities[key] = await Facility.create({
       ...fields,
       organization: organization._id,
-      parentFacility: key === "melaur" ? facilities.kallur?._id : null,
+      parentFacility: key === "mathur" ? facilities.main?._id : null,
       createdAt: ctx.at(-400, "09:00"),
       updatedAt: ctx.at(-400, "09:00"),
     });
   }
-  const homeFacilities = [facilities.kallur._id, facilities.melaur._id];
+  const homeFacilities = [facilities.main._id, facilities.mathur._id];
 
   const passwordHash = await bcrypt.hash(staffPassword, 12);
   const staff = {};
   for (const spec of STAFF) {
-    const facility = facilities[spec.facility || "kallur"];
+    const facility = facilities[spec.facility || "main"];
     staff[spec.key] = await User.create({
-      fullName: spec.fullName,
+      ...Object.fromEntries(["title", "firstName", "lastName", "firstNameTa", "lastNameTa", "gender", "designation"].map((field) => [field, spec[field] || ""])),
       email: spec.email,
       phone: spec.phone,
       role: spec.role,
@@ -101,6 +79,8 @@ export async function buildOrganisationAndStaff(ctx, { staffPassword }) {
     if (spec.profile) await DoctorProfile.create({ user: staff[spec.key]._id, ...spec.profile, updatedBy: staff[spec.key]._id });
     if (spec.schedule) await DoctorSchedule.create({ doctorRef: staff[spec.key]._id, ...spec.schedule, activeStatus: true });
   }
+
+  await SystemSetting.create({ key: PROJECT_INFO_KEY, value: PROJECT_INFO, updatedBy: null });
 
   return { organization, facilities, staff };
 }
@@ -254,56 +234,81 @@ export async function buildPatients(ctx, { organization, facilities, staff, pati
     return phone;
   };
 
-  // Generated patients: adults (some with long-term conditions), pregnant women, children, elders.
-  const generated = [];
-  for (let index = 0; index < 54; index += 1) {
-    const kind = index < 10 ? "child" : index < 13 ? "pregnant" : index < 20 ? "elder" : "adult";
-    const gender = kind === "pregnant" ? "female" : rnd.chance(0.5) ? "female" : "male";
-    const age = kind === "child" ? rnd.int(0, 12) : kind === "pregnant" ? rnd.int(21, 32) : kind === "elder" ? rnd.int(61, 80) : rnd.int(19, 60);
-    const year = Number(ctx.today.slice(0, 4)) - age;
-    const conditions = [];
-    if (kind === "elder" || (kind === "adult" && age > 35)) {
-      if (rnd.chance(0.45)) conditions.push("diabetes");
-      if (rnd.chance(0.45)) conditions.push("hypertension");
-      if (!conditions.length && rnd.chance(0.12)) conditions.push(rnd.pick(["asthma", "thyroid"]));
-    }
-    generated.push({
-      key: `p${index}`,
-      firstName: rnd.pick(gender === "female" ? FEMALE_NAMES : MALE_NAMES),
-      lastName: rnd.pick(FAMILY_NAMES),
+  const thisYear = Number(ctx.today.slice(0, 4));
+  const generated = FAMILIES.flatMap(([village, members], home) => {
+    const headPhone = newPhone();
+    return members.map(([firstName, firstNameTa, lastName, lastNameTa, gender, age, relationship, occupation, more = {}], index) => ({
+      key: `f${home}-${index}`,
+      home: `f${home}`,
+      firstName,
+      firstNameTa,
+      lastName,
+      lastNameTa,
       gender,
-      dateOfBirth: `${year}-${String(rnd.int(1, 12)).padStart(2, "0")}-${String(rnd.int(1, 28)).padStart(2, "0")}`,
-      phone: newPhone(),
-      village: rnd.pick(VILLAGES),
-      conditions,
-      pregnant: kind === "pregnant",
-      occupation: kind === "child" ? "Student" : kind === "elder" ? rnd.pick(["Retired", "Farmer", "Homemaker"]) : rnd.pick(OCCUPATIONS),
-    });
-  }
+      relationship,
+      occupation,
+      village,
+      dateOfBirth: `${thisYear - age}-${String(rnd.int(1, age < 3 ? 6 : 12)).padStart(2, "0")}-${String(rnd.int(1, 28)).padStart(2, "0")}`,
+      phone: index === 0 || age < 18 ? headPhone : newPhone(),
+      conditions: more.conditions || [],
+      pregnant: Boolean(more.pregnant),
+    }));
+  });
 
   const specs = [...KEY_PATIENTS, ...generated];
+  /** The rest of the household, each with how they are related to this person. */
+  const relativesOf = (spec) => {
+    if (spec.nextOfKin) return [{ item: specs.find((item) => item.key === spec.nextOfKin[0]), relation: spec.nextOfKin[1] }];
+    const ageNow = (item) => ageOn(item.dateOfBirth, ctx.today);
+    const relation = (item) => {
+      const older = ageNow(item) - ageNow(spec);
+      const givesInitial = item.firstName.startsWith(spec.lastName);
+      const takesInitial = spec.firstName.startsWith(item.lastName);
+      if (Math.abs(older) <= 12 && item.gender !== spec.gender) {
+        if (item.gender === "male" && givesInitial) return "Husband";
+        if (item.gender === "female" && takesInitial) return "Wife";
+      }
+      if (older >= 18 && older <= 45 && (givesInitial || spec.relationship === "son" || spec.relationship === "daughter")) return item.gender === "male" ? "Father" : "Mother";
+      if (older <= -18 && takesInitial) return item.gender === "male" ? "Son" : "Daughter";
+      return "";
+    };
+    const order = ["Husband", "Wife", "Father", "Mother", "Son", "Daughter"];
+    return specs
+      .filter((item) => item.home === spec.home && item !== spec && ageNow(item) >= 18)
+      .map((item) => ({ item, relation: relation(item) }))
+      .filter((row) => row.relation)
+      .sort((left, right) => order.indexOf(left.relation) - order.indexOf(right.relation));
+  };
+  const guardianOf = (child) => relativesOf(child).find((row) => ["Father", "Mother"].includes(row.relation)).item;
+  /** Who to call in an emergency: someone else from the house, else a brother who lives elsewhere. */
+  const emergencyOf = (spec) => {
+    const [nearest] = relativesOf(spec);
+    if (!nearest) return { emergencyContact: newPhone(), emergencyContactName: formatName({ firstName: spec.gender === "female" ? "Ravi" : "Mani", lastName: spec.lastName }), emergencyContactRelation: "Brother" };
+    return { emergencyContact: nearest.item.phone, emergencyContactName: formatName(nearest.item), emergencyContactRelation: nearest.relation };
+  };
   const patients = {};
   for (const spec of specs) {
     const age = ageOn(spec.dateOfBirth, ctx.today);
-    const heightCm = age < 13 ? rnd.int(60, 150) : spec.gender === "female" ? rnd.int(148, 165) : rnd.int(158, 178);
-    const weightKg = age < 13 ? Math.max(4, Math.round(heightCm * 0.22)) : rnd.int(48, 82);
-    const registeredDaysAgo = spec.family ? rnd.int(60, 120) : rnd.int(60, 700);
-    const facility = spec.village === "Melaur" ? facilities.melaur : facilities.kallur;
+    const heightCm = age < 13 ? Math.round(72 + age * 6 + rnd.int(-3, 3)) : spec.gender === "female" ? rnd.int(148, 165) : rnd.int(158, 178);
+    const weightKg = age < 13 ? Math.round(8 + age * 2.4 + rnd.int(-1, 1)) : rnd.int(48, 82);
+    const registeredDaysAgo = spec.family ? rnd.int(110, 130) : rnd.int(110, 700);
+    const facility = ["Mathur", "Uthangarai"].includes(spec.village) ? facilities.mathur : facilities.main;
     const conditions = (spec.conditions || []).map((key) => CONDITIONS[key].label);
     const patient = await Patient.create({
       patientId: await generatePatientId(ctx.now.toJSDate()),
       qrCodeValue: `rhms-card:${randomUUID()}`,
       firstName: spec.firstName,
       lastName: spec.lastName,
-      fullName: `${spec.firstName} ${spec.lastName}`,
+      firstNameTa: spec.firstNameTa,
+      lastNameTa: spec.lastNameTa,
       dateOfBirth: new Date(`${spec.dateOfBirth}T00:00:00Z`),
       age,
       gender: spec.gender,
       phone: spec.phone,
       bloodGroup: spec.bloodGroup || rnd.pick(BLOOD_GROUPS),
-      address: { village: spec.village, district: "Vellore", state: "Tamil Nadu", pinCode: spec.village === "Melaur" ? "632105" : "632102" },
-      guardianName: age < 18 ? `${rnd.pick(MALE_NAMES)} ${spec.lastName}` : "",
-      emergencyContact: newPhone(),
+      address: { village: spec.village, district: "Krishnagiri", state: "Tamil Nadu", pinCode: "" },
+      guardianName: age < 18 ? formatName(guardianOf(spec)) : "",
+      ...emergencyOf(spec),
       occupation: spec.occupation,
       medicalFlags: {
         chronicDiseases: conditions,
@@ -317,7 +322,7 @@ export async function buildPatients(ctx, { organization, facilities, staff, pati
       homeFacilityRef: facility._id,
       status: "active",
       registeredBy: spec.family ? "family" : "clinic",
-      createdBy: staff[rnd.pick(["lakshmi", "gopal"])]._id,
+      createdBy: staff[rnd.pick(["lakshmi", "gopal", "nandhini"])]._id,
       createdAt: ctx.at(-registeredDaysAgo, "10:15"),
       updatedAt: ctx.at(-rnd.int(1, 20), "11:00"),
     });
@@ -330,18 +335,19 @@ export async function buildPatients(ctx, { organization, facilities, staff, pati
   const archived = await Patient.create({
     patientId: await generatePatientId(ctx.now.toJSDate()),
     qrCodeValue: `rhms-card:${randomUUID()}`,
-    firstName: "Kanan",
-    lastName: "Raj",
-    fullName: "Kanan Raj",
+    firstName: "Kannan",
+    lastName: "R",
+    firstNameTa: "கண்ணன்",
+    lastNameTa: "இரா",
     dateOfBirth: new Date("1959-11-15T00:00:00Z"),
     age: ageOn("1959-11-15", ctx.today),
     gender: "male",
     phone: "9876500004",
-    address: { village: "Pallikonda", district: "Vellore", state: "Tamil Nadu", pinCode: "632102" },
+    address: { village: "Bargur", district: "Krishnagiri", state: "Tamil Nadu", pinCode: "" },
     occupation: "Farmer",
     organizationRef: organization._id,
-    facilityRef: facilities.kallur._id,
-    homeFacilityRef: facilities.kallur._id,
+    facilityRef: facilities.main._id,
+    homeFacilityRef: facilities.main._id,
     createdBy: staff.gopal._id,
     createdAt: ctx.at(-16, "10:40"),
     updatedAt: archivedAt,
@@ -356,7 +362,7 @@ export async function buildPatients(ctx, { organization, facilities, staff, pati
   for (const spec of KEY_PATIENTS.filter((item) => item.login)) {
     const patient = patients[spec.key];
     logins[spec.key] = await User.create({
-      fullName: patient.fullName,
+      ...copyName({}, patient),
       email: `${patient.patientId.toLowerCase()}@patient.rhms.local`,
       phone: spec.phone,
       role: "patient",
@@ -369,15 +375,15 @@ export async function buildPatients(ctx, { organization, facilities, staff, pati
       activeFacilityRef: patient.facilityRef,
       allowedFacilities: [patient.facilityRef],
       lastLoginAt: ctx.at(-1, "19:40"),
-      createdAt: ctx.at(-150, "11:00"),
+      createdAt: ctx.at(-109, "11:00"),
       updatedAt: ctx.at(-1, "19:40"),
     });
-    await NotificationPreference.create({ user: logins[spec.key]._id, patient: patient._id, preferredLanguage: "en", languageChosenAt: ctx.at(-150, "11:00") });
+    await NotificationPreference.create({ user: logins[spec.key]._id, patient: patient._id, preferredLanguage: "en", languageChosenAt: ctx.at(-109, "11:00") });
     await ReminderPreference.create({ patientRef: patient._id, updatedBy: logins[spec.key]._id });
   }
 
   // Family: Selvi looks after her mother, father and daughter; she has also asked
-  // to link Murugan Kumar (already a clinic patient), which staff still have to approve.
+  // to link K. Murugan (already a clinic patient), which staff still have to approve.
   const selvi = patients.selvi;
   for (const key of ["amma", "appa", "kavya"]) {
     const member = patients[key];

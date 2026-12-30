@@ -53,6 +53,8 @@ i18n.use(initReactI18next).init({
   resources: { en: { translation: en } },
   lng: DEFAULT_LANGUAGE,
   fallbackLng: DEFAULT_LANGUAGE,
+  // Tamil names arrive after the page is drawn; see utils/names.js.
+  react: { bindI18nStore: "added" },
   debug: false,
   interpolation: { escapeValue: false },
   returnNull: false,

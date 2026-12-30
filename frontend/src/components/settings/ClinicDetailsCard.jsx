@@ -10,7 +10,7 @@ import { SkeletonRows } from "../ui/Skeleton";
 import { getErrorMessage, useToast } from "../ui/Toast";
 
 const FIELDS = ["name", "shortName", "phone", "email", "workingHours", "upiId"];
-const ADDRESS = ["line1", "village", "block", "district", "state", "pinCode"];
+const ADDRESS = ["line2", "line1", "village", "block", "district", "state", "pinCode", "country"];
 
 /** Admin: the clinic's name, contact details and UPI ID used on the website, messages and receipts. */
 export function ClinicDetailsCard() {
@@ -53,7 +53,7 @@ export function ClinicDetailsCard() {
               <Input key={key} error={errors[key]} hint={key === "upiId" ? t("clinicDetails.upiHint") : undefined} label={t(`clinicDetails.${key}`)} onChange={(event) => setForm({ ...form, [key]: event.target.value })} value={form[key]} />
             ))}
             {ADDRESS.map((key) => (
-              <Input key={key} error={errors[key]} label={t(`clinicDetails.${key}`)} onChange={(event) => setForm({ ...form, address: { ...form.address, [key]: event.target.value } })} value={form.address[key]} />
+              <Input key={key} error={errors[key]} label={t(`clinicDetails.${key}`)} onChange={(event) => setForm({ ...form, address: { ...form.address, [key]: event.target.value } })} value={form.address[key] || ""} />
             ))}
             {["latitude", "longitude"].map((key) => (
               <Input key={key} error={errors[key]} hint={t("clinicDetails.mapHint")} inputMode="decimal" label={t(`clinicDetails.${key}`)} onChange={(event) => setForm({ ...form, [key]: event.target.value })} value={form[key]} />

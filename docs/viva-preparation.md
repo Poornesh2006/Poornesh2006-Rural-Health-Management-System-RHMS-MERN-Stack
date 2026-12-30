@@ -5,7 +5,7 @@ This document contains 100 concise viva questions and answers.
 ## Basic Questions
 
 1. What is this project?
-   RHMS is a MERN-based Rural Health Management System built for rural primary healthcare workflow digitization.
+   RHMS – Rural Primary Health and Visit History Management System is a MERN-based system built for rural primary healthcare workflow digitization.
 2. Why did you choose this topic?
    Rural health operations face paper-based delays, duplication, and weak visibility, which makes digitization highly relevant.
 3. What problem does it solve?

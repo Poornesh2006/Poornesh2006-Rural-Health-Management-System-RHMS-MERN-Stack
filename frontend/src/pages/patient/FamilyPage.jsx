@@ -17,6 +17,7 @@ import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { useFamily } from "../../context/FamilyContext";
 import { api } from "../../services/api";
 import { serverFieldErrors, todayIso } from "../../utils/care-plan";
+import { initialsOf, n } from "../../utils/names";
 
 const RELATIONS = ["mother", "father", "spouse", "son", "daughter", "grandmother", "grandfather", "sibling", "other"];
 const NEW_PERSON = { firstName: "", lastName: "", gender: "", dateOfBirth: "", relation: "", nickname: "", phone: "", conditions: "", allergies: "" };
@@ -90,7 +91,7 @@ function AddMemberDialog({ open, onClose, onAdded }) {
       if (mode === "new") {
         const { conditions, allergies, ...rest } = person;
         const response = await api.post("/family/members", { ...rest, chronicDiseases: splitList(conditions), allergies: splitList(allergies) });
-        toast.success(t("family.added", { name: response.data.data.displayName }));
+        toast.success(t("family.added", { name: n(response.data.data.displayName) }));
       } else {
         const response = await api.post("/family/links", existing);
         toast.success(response.data.data.needsApprovalFrom === "member" ? t("family.requestSentMember") : t("family.requestSentClinic"));
@@ -267,8 +268,8 @@ export function FamilyPage() {
 
   async function removeMember(member) {
     const ok = await confirm({
-      title: member.status === "pending" ? t("family.cancelRequestTitle") : t("family.removeTitle", { name: member.displayName }),
-      message: member.status === "pending" ? t("family.cancelRequestMessage") : t("family.removeMessage", { name: member.displayName }),
+      title: member.status === "pending" ? t("family.cancelRequestTitle") : t("family.removeTitle", { name: n(member.displayName) }),
+      message: member.status === "pending" ? t("family.cancelRequestMessage") : t("family.removeMessage", { name: n(member.displayName) }),
       confirmLabel: member.status === "pending" ? t("family.cancelRequest") : t("family.remove"),
       cancelLabel: t("family.keep"),
       tone: "danger",
@@ -337,16 +338,16 @@ export function FamilyPage() {
                 <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between" key={member.linkId}>
                   <div className="flex items-start gap-3">
                     <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-lg font-bold text-primary">
-                      {member.displayName.charAt(0).toUpperCase()}
+                      {initialsOf(member.displayName)}
                     </span>
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2 font-semibold text-fg">
-                        {member.displayName}
+                        {n(member.displayName)}
                         {member.status === "pending" ? <Badge tone="warning">{t("family.pending")}</Badge> : null}
                         {member.notifyManager && member.status === "active" ? <Badge tone="brand">{t("family.getsReminders")}</Badge> : null}
                       </p>
                       <p className="text-sm text-fg-secondary">
-                        {[member.patient?.fullName, t(`family.relations.${member.relation}`), member.patient?.age != null ? t("family.age", { age: member.patient.age }) : ""]
+                        {[n(member.patient?.fullName), t(`family.relations.${member.relation}`), member.patient?.age != null ? t("family.age", { age: member.patient.age }) : ""]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
@@ -369,7 +370,7 @@ export function FamilyPage() {
                         >
                           <FiEye aria-hidden="true" size={14} /> {t("family.view")}
                         </Button>
-                        <Button aria-label={t("family.editTitle", { name: member.displayName })} onClick={() => setEditing(member)} size="sm" variant="outline">
+                        <Button aria-label={t("family.editTitle", { name: n(member.displayName) })} onClick={() => setEditing(member)} size="sm" variant="outline">
                           <FiEdit2 aria-hidden="true" size={14} /> {t("family.edit")}
                         </Button>
                       </>

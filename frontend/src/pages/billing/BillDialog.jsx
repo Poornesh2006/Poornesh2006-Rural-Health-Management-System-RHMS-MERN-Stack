@@ -12,6 +12,7 @@ import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import { downloadFile } from "../../utils/download";
 import { formatRupees } from "../../utils/format";
+import { n } from "../../utils/names";
 
 /** One bill for staff: take a payment, download the receipt, or cancel it (admin). */
 export function BillDialog({ bill, onClose, onChanged }) {
@@ -45,7 +46,7 @@ export function BillDialog({ bill, onClose, onChanged }) {
 
   return (
     <Dialog
-      description={`${bill.patientName} · ${bill.patientId}`}
+      description={`${n(bill.patientName)} · ${bill.patientId}`}
       footer={
         <>
           {user?.role === "admin" && open && !bill.paid && !cancelling ? (

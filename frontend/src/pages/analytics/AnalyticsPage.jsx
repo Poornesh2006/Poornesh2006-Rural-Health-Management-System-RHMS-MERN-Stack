@@ -12,6 +12,8 @@ import { StatCard } from "../../components/ui/StatCard";
 import { Tabs } from "../../components/ui/Tabs";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale, tr } from "../../i18n";
+import { useTranslation } from "react-i18next";
+import { n } from "../../utils/names";
 
 function AnalyticsFilterBar({ filters, onChange, onApply }) {
   return (
@@ -71,7 +73,7 @@ function SimpleBarChart({ title, description, data = [] }) {
             return (
               <div key={item.label || item.date || item.village || item.doctor || JSON.stringify(item)} className="space-y-2">
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="font-medium text-[var(--color-foreground)]">{item.label || item.date || item.village || item.doctor || item.diagnosis}</span>
+                  <span className="font-medium text-[var(--color-foreground)]">{/^Dr\. /.test(item.label || "") ? n(item.label) : item.label || item.date || item.village || n(item.doctor) || item.diagnosis}</span>
                   <span className="text-[var(--color-foreground-muted)]">{value}</span>
                 </div>
                 <div className="h-3 rounded-full bg-[var(--color-surface-strong)]">
@@ -122,6 +124,7 @@ function toEntries(object = {}) {
 const TAB_ROLES = {
   admin: ["executive", "patients", "appointments", "queue", "doctors", "pharmacy", "laboratory", "vaccination", "village", "disease", "followUps", "dataQuality"],
   doctor: ["patients", "appointments", "queue", "doctors", "pharmacy", "laboratory", "vaccination", "disease", "followUps"],
+  nurse: ["patients", "vaccination", "followUps"],
   receptionist: ["patients", "appointments", "queue"],
   pharmacist: ["pharmacy"],
   lab_technician: ["laboratory"],
@@ -129,6 +132,7 @@ const TAB_ROLES = {
 };
 
 export function AnalyticsPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const location = useLocation();
   const { user } = useAuth();
   const allowed = TAB_ROLES[user?.role] || [];

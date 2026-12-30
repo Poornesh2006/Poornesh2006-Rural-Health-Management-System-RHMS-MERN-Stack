@@ -14,11 +14,14 @@ import { MessageLog } from "../models/message-log.model.js";
 import { NotificationTemplate } from "../models/notification-template.model.js";
 import { Patient } from "../models/patient.model.js";
 import { Prescription } from "../models/prescription.model.js";
+import { FIRST_APP_RELEASES } from "../constants/app-releases.js";
+import { AppRelease } from "../models/app-release.model.js";
 import { ServicePrice } from "../models/service-price.model.js";
 import { User } from "../models/user.model.js";
 import { Visit } from "../models/visit.model.js";
 import { VisitFeedback } from "../models/visit-feedback.model.js";
 import { fillTemplate } from "../services/notification-template.service.js";
+import { bothScripts } from "../utils/person-name.js";
 import { generateInvoiceNumber, generateReceiptNumber } from "../utils/id-generator.js";
 
 /** [name, category, rupees] */
@@ -52,35 +55,22 @@ export async function buildEngagement(ctx, { staff, patients, facilities }) {
   const now = ctx.now.toJSDate();
   await NotificationTemplate.insertMany(templateRows());
 
-  // ---- Patients: emergency contact names and message language ------------
-  const relations = { female: ["Husband", "Son", "Brother", "Daughter"], male: ["Wife", "Son", "Brother", "Daughter"] };
-  const names = { Husband: "Murugesan", Wife: "Lakshmi", Son: "Karthik", Brother: "Ravi", Daughter: "Priya" };
+  // ---- Patients: message language -----------------------------------------
   for (const patient of Object.values(patients)) {
-    const child = patient.age < 18;
-    const relation = child ? "Father" : rnd.pick(relations[patient.gender] || ["Friend"]);
-    await Patient.updateOne(
-      { _id: patient._id },
-      {
-        $set: {
-          emergencyContactRelation: relation,
-          emergencyContactName: child ? patient.guardianName : `${names[relation] || "Selvam"} ${patient.lastName}`,
-          preferredLanguage: patient.spec.family || rnd.chance(0.6) ? "ta" : "en",
-        },
-      },
-      { timestamps: false },
-    );
+    await Patient.updateOne({ _id: patient._id }, { $set: { preferredLanguage: patient.spec.family || rnd.chance(0.6) ? "ta" : "en" } }, { timestamps: false });
   }
 
   // ---- Price list --------------------------------------------------------
+  if (!(await AppRelease.exists({}))) await AppRelease.insertMany(FIRST_APP_RELEASES.map((row) => ({ ...row, updatedBy: staff.admin._id })));
   await ServicePrice.insertMany(PRICES.map(([name, category, rupees]) => ({ name, category, pricePaise: rupees * 100, updatedBy: staff.admin._id })));
   const price = Object.fromEntries(PRICES.map(([name, , rupees]) => [name, rupees * 100]));
 
   // ---- Bills for recent visits -------------------------------------------
-  const visits = await Visit.find({ visitDate: { $gte: ctx.at(-60, "00:00"), $lte: now }, visitStatus: { $in: ["completed", "follow_up_due"] } }).sort({ visitDate: 1 }).lean();
+  const visits = await Visit.find({ visitDate: { $gte: ctx.at(-98, "00:00"), $lte: now }, visitStatus: { $in: ["completed", "follow_up_due"] } }).sort({ visitDate: 1 }).lean();
   const [prescribed, tested] = await Promise.all([Prescription.distinct("visitRef"), LabRequest.distinct("visitRef")]);
   const hasMedicines = new Set(prescribed.map(String));
   const hasTests = new Set(tested.map(String));
-  const cashiers = [staff.lakshmi, staff.gopal];
+  const cashiers = [staff.lakshmi, staff.gopal, staff.nandhini];
   const byRef = new Map(Object.values(patients).map((patient) => [String(patient._id), patient]));
   const invoices = [];
   for (const visit of visits) {
@@ -109,7 +99,7 @@ export async function buildEngagement(ctx, { staff, patients, facilities }) {
       patientId: patient.patientId,
       patientName: patient.fullName,
       visitRef: visit._id,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       items,
       subtotalPaise,
       discountPaise,
@@ -154,9 +144,9 @@ export async function buildEngagement(ctx, { staff, patients, facilities }) {
   const [camp] = await MessageCampaign.insertMany([
     announce({
       title: "Free diabetes check-up day",
-      message: "Free sugar and eye check for diabetes patients this Saturday, 9 AM to 1 PM, at PHC Kallur.",
+      message: "Free sugar and eye check for diabetes patients this Saturday, 9 AM to 1 PM, at PHC Kalguddapatti.",
       titleTa: "இலவச நீரிழிவு பரிசோதனை",
-      messageTa: "இந்த சனிக்கிழமை காலை 9 முதல் 1 மணி வரை கல்லூர் ஆரம்ப சுகாதார நிலையத்தில் இலவச சர்க்கரை மற்றும் கண் பரிசோதனை.",
+      messageTa: "இந்த சனிக்கிழமை காலை 9 முதல் 1 மணி வரை நமது ஆரம்ப சுகாதார நிலையத்தில் இலவச சர்க்கரை மற்றும் கண் பரிசோதனை.",
       audience: { type: "condition", value: "Diabetes" },
       scheduledFor: ctx.at(-9, "10:00"),
       status: "sent",
@@ -167,11 +157,11 @@ export async function buildEngagement(ctx, { staff, patients, facilities }) {
       updatedAt: ctx.at(-9, "10:02"),
     }),
     announce({
-      title: "Health camp at Pallikonda",
-      message: "BP and sugar screening camp at Pallikonda panchayat hall. Bring your health card.",
-      titleTa: "பள்ளிகொண்டா மருத்துவ முகாம்",
-      messageTa: "பள்ளிகொண்டா ஊராட்சி மண்டபத்தில் இரத்த அழுத்தம், சர்க்கரை பரிசோதனை முகாம். உங்கள் அட்டையைக் கொண்டு வாருங்கள்.",
-      audience: { type: "village", value: "Pallikonda" },
+      title: "Health camp at Bargur",
+      message: "BP and sugar screening camp at Bargur panchayat hall. Bring your health card.",
+      titleTa: "பர்கூர் மருத்துவ முகாம்",
+      messageTa: "பர்கூர் ஊராட்சி மண்டபத்தில் இரத்த அழுத்தம், சர்க்கரை பரிசோதனை முகாம். உங்கள் அட்டையைக் கொண்டு வாருங்கள்.",
+      audience: { type: "village", value: "Bargur" },
       channels: ["in_app"],
       scheduledFor: ctx.at(10, "09:00"),
       status: "scheduled",
@@ -185,7 +175,7 @@ export async function buildEngagement(ctx, { staff, patients, facilities }) {
   const messages = [];
   const addMessage = (patient, code, language, at, variables, extra = {}) => {
     const template = rows.find((row) => row.templateCode === code && row.channel === "sms" && row.language === language);
-    const values = { clinic_name: "PHC Kallur", patient_name: patient.fullName, link: "", ...variables };
+    const values = { clinic_name: facilities.main.shortName, patient_name: language === "ta" ? bothScripts(patient.fullName, patient.fullNameTa) : patient.fullName, link: "", ...variables };
     const failed = rnd.chance(0.05);
     messages.push({
       channel: "sms",

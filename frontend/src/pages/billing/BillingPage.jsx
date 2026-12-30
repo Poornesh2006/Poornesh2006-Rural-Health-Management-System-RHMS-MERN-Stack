@@ -1,3 +1,4 @@
+import { n } from "../../utils/names";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -59,7 +60,7 @@ export function BillingPage() {
       label: t("picker.patient"),
       render: (value, row) => (
         <span>
-          {value}
+          {n(value)}
           <span className="block text-xs text-fg-muted">{row.patientId}</span>
         </span>
       ),

@@ -7,5 +7,5 @@ export const visitRouter = Router();
 
 visitRouter.use(requireAuth, requireStaff);
 visitRouter.get("/", listVisits);
-visitRouter.post("/", requireRoles(ROLES.ADMIN, ROLES.DOCTOR, ROLES.HEALTH_WORKER), createVisit);
+visitRouter.post("/", requireRoles(ROLES.ADMIN, ROLES.DOCTOR, ROLES.NURSE, ROLES.HEALTH_WORKER), createVisit);
 visitRouter.get("/patient/:patientId", listPatientVisits);

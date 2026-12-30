@@ -16,6 +16,8 @@ import { codeLabel } from "../../i18n";
 import { api } from "../../services/api";
 import { formatDay, formatRupees } from "../../utils/format";
 import { clock } from "../../utils/time-slots";
+import { n } from "../../utils/names";
+import { departmentName } from "../../utils/doctors";
 
 /** The receptionist's home: who is due, who is waiting, and money still owed. */
 export function ReceptionDashboardPage() {
@@ -29,7 +31,7 @@ export function ReceptionDashboardPage() {
     try {
       const response = await api.post(`/appointments/${item.id}/check-in`, {});
       const entry = response.data.data.queueEntry || response.data.data;
-      toast.success(t("reception.tokenGiven", { token: entry.displayToken, name: item.patientName }));
+      toast.success(t("reception.tokenGiven", { token: entry.displayToken, name: n(item.patientName) }));
       await reload({ quiet: true });
     } catch (failure) {
       toast.error(getErrorMessage(failure));
@@ -81,11 +83,11 @@ export function ReceptionDashboardPage() {
                         <span className="w-20 shrink-0 font-semibold tabular-nums text-fg">{clock(item.startTime)}</span>
                         <span className="min-w-0 flex-1 basis-40">
                           <Link className="font-medium text-fg hover:text-primary hover:underline" to={`/patients/${item.patientId}`}>
-                            {item.patientName}
+                            {n(item.patientName)}
                           </Link>
-                          <span className="block text-sm text-fg-muted">{item.doctorName}</span>
+                          <span className="block text-sm text-fg-muted">{n(item.doctorName)}</span>
                         </span>
-                        <a aria-label={t("reception.call", { name: item.patientName })} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-primary hover:bg-surface-hover" href={`tel:${item.phone}`}>
+                        <a aria-label={t("reception.call", { name: n(item.patientName) })} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-primary hover:bg-surface-hover" href={`tel:${item.phone}`}>
                           <FiPhone aria-hidden="true" />
                         </a>
                         <Button loading={busy === item.id} onClick={() => checkIn(item)} size="sm">
@@ -118,8 +120,8 @@ export function ReceptionDashboardPage() {
                       <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
                         <span className="w-20 shrink-0 font-bold tabular-nums text-primary">{item.token}</span>
                         <span className="min-w-0 flex-1 basis-40">
-                          <span className="font-medium text-fg">{item.patientName}</span>
-                          <span className="block text-sm text-fg-muted">{item.doctorName}</span>
+                          <span className="font-medium text-fg">{n(item.patientName)}</span>
+                          <span className="block text-sm text-fg-muted">{n(item.doctorName)}</span>
                         </span>
                         {item.priority !== "normal" ? <Badge tone={item.priority === "emergency" ? "danger" : "warning"}>{codeLabel(item.priority)}</Badge> : null}
                         <Badge tone="info">{codeLabel(item.status)}</Badge>
@@ -139,8 +141,8 @@ export function ReceptionDashboardPage() {
                   {data.doctors.map((doctor) => (
                     <li key={doctor.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                       <span>
-                        <span className="font-medium text-fg">{doctor.name}</span>
-                        <span className="block text-fg-muted">{[doctor.department, doctor.room].filter(Boolean).join(" · ")}</span>
+                        <span className="font-medium text-fg">{n(doctor.name)}</span>
+                        <span className="block text-fg-muted">{[departmentName(doctor.department), doctor.room].filter(Boolean).join(" · ")}</span>
                       </span>
                       <Badge tone={doctor.worksToday ? "success" : "neutral"}>{doctor.worksToday ? t("checkIn.waitingCount", { count: doctor.waiting }) : t("reception.offToday")}</Badge>
                     </li>
@@ -167,7 +169,7 @@ export function ReceptionDashboardPage() {
                     {data.billing.bills.map((bill) => (
                       <li key={bill.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                         <span>
-                          <span className="font-medium text-fg">{bill.patientName}</span>
+                          <span className="font-medium text-fg">{n(bill.patientName)}</span>
                           <span className="block text-fg-muted">{bill.invoiceNumber}</span>
                         </span>
                         <span className="flex min-w-0 items-center gap-3">

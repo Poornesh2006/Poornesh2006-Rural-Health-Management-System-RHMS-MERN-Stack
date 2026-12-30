@@ -6,7 +6,7 @@ import { tr } from "../../i18n";
  * with helpers to turn a patient record into form values and back.
  */
 
-const TEXT_FIELDS = ["firstName", "lastName", "gender", "phone", "bloodGroup", "guardianName", "emergencyContact", "emergencyContactName", "emergencyContactRelation", "occupation", "insurance", "disability"];
+const TEXT_FIELDS = ["firstName", "lastName", "firstNameTa", "lastNameTa", "gender", "phone", "bloodGroup", "guardianName", "emergencyContact", "emergencyContactName", "emergencyContactRelation", "occupation", "insurance", "disability"];
 const ADDRESS_FIELDS = ["village", "district", "state", "pinCode"];
 const LIST_FIELDS = ["medicalHistory", "chronicDiseases", "allergies", "currentMedications"];
 const VITAL_FIELDS = ["heightCm", "weightKg"];
@@ -65,6 +65,8 @@ export function PatientFormFields({ form, onChange, onCheck, errors = {} }) {
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Input label={tr("modulesPage.firstName")} {...field("firstName")} />
         <Input label={tr("modulesPage.lastName")} onBlur={onCheck} {...field("lastName")} />
+        <Input label={tr("personName.firstNameTa")} lang="ta" {...field("firstNameTa")} />
+        <Input label={tr("personName.lastNameTa")} lang="ta" {...field("lastNameTa")} />
         <Input label={tr("modulesPage.dateBirth")} onBlur={onCheck} type="date" {...field("dateOfBirth")} />
         <Select label={tr("modulesPage.gender")} {...field("gender")}>
           <option value="female">{tr("modulesPage.female")}</option>

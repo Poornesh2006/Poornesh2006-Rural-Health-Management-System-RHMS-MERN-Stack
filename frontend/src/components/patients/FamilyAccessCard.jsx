@@ -11,6 +11,7 @@ import { LoadingBlock } from "../ui/Spinner";
 import { getErrorMessage, useToast } from "../ui/Toast";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
+import { n } from "../../utils/names";
 
 /** Same list as the server's PATIENT_ACCOUNT_MANAGERS. */
 const CAN_DECIDE = ["admin", "doctor", "receptionist"];
@@ -46,8 +47,8 @@ export function FamilyAccessCard({ patientId, patientName }) {
   }, [load]);
 
   async function decide(link, action) {
-    const manager = link.manager?.fullName || t("familyStaff.someone");
-    const member = link.member?.fullName || t("familyStaff.thisPatient");
+    const manager = n(link.manager?.fullName) || t("familyStaff.someone");
+    const member = n(link.member?.fullName) || t("familyStaff.thisPatient");
     const ok = await confirm(
       action === "approve"
         ? {
@@ -103,7 +104,7 @@ export function FamilyAccessCard({ patientId, patientName }) {
                     <p className="flex flex-wrap items-center gap-2 font-medium text-fg">
                       {other ? (
                         <Link className="text-primary hover:underline" to={`/patients/${other.patientId}`}>
-                          {other.fullName}
+                          {n(other.fullName)}
                         </Link>
                       ) : (
                         t("familyStaff.unknown")

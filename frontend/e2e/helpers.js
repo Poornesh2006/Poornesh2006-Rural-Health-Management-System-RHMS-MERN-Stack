@@ -22,12 +22,13 @@ const env = process.env.E2E_API_URL?.includes(":5055") ? { SEED_STAFF_PASSWORD: 
 
 export const API = process.env.E2E_API_URL || "http://localhost:5000/api/v1";
 export const ACCOUNTS = {
-  admin: { email: "admin@kallurphc.example", password: env.SEED_STAFF_PASSWORD },
-  doctor: { email: "doctor@kallurphc.example", password: env.SEED_STAFF_PASSWORD },
-  receptionist: { email: "reception@kallurphc.example", password: env.SEED_STAFF_PASSWORD },
-  pharmacist: { email: "pharmacy@kallurphc.example", password: env.SEED_STAFF_PASSWORD },
-  lab_technician: { email: "lab@kallurphc.example", password: env.SEED_STAFF_PASSWORD },
-  health_worker: { email: "healthworker@kallurphc.example", password: env.SEED_STAFF_PASSWORD },
+  admin: { email: "admin@rhms.example", password: env.SEED_STAFF_PASSWORD },
+  doctor: { email: "doctor@rhms.example", password: env.SEED_STAFF_PASSWORD },
+  nurse: { email: "nurse@rhms.example", password: env.SEED_STAFF_PASSWORD },
+  receptionist: { email: "reception@rhms.example", password: env.SEED_STAFF_PASSWORD },
+  pharmacist: { email: "pharmacy@rhms.example", password: env.SEED_STAFF_PASSWORD },
+  lab_technician: { email: "lab@rhms.example", password: env.SEED_STAFF_PASSWORD },
+  health_worker: { email: "healthworker@rhms.example", password: env.SEED_STAFF_PASSWORD },
   patient: { email: env.E2E_PATIENT || "9876500003", password: env.SEED_PATIENT_PASSWORD },
 };
 

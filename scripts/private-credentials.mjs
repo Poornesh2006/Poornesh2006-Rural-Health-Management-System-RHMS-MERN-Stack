@@ -87,12 +87,13 @@ table(["What", "Address"], [
 heading("Sign-in details");
 const staff = read("SEED_STAFF_PASSWORD"), patient = read("SEED_PATIENT_PASSWORD");
 table(["Role", "User name", "Password"], [
-  ["Administrator", "admin@kallurphc.example", staff],
-  ["Doctor", "doctor@kallurphc.example", staff],
-  ["Reception", "reception@kallurphc.example", staff],
-  ["Pharmacy", "pharmacy@kallurphc.example", staff],
-  ["Laboratory", "lab@kallurphc.example", staff],
-  ["Health worker", "healthworker@kallurphc.example", staff],
+  ["Administrator", "admin@rhms.example", staff],
+  ["Doctor", "doctor@rhms.example", staff],
+  ["Nurse", "nurse@rhms.example", staff],
+  ["Reception", "reception@rhms.example", staff],
+  ["Pharmacy", "pharmacy@rhms.example", staff],
+  ["Laboratory", "lab@rhms.example", staff],
+  ["Village health nurse", "healthworker@rhms.example", staff],
   ["Patient (Selvi)", "9876500003", patient],
   ["Patient (second)", "9876500005", patient],
 ], [0.23, 0.42, 0.35]);

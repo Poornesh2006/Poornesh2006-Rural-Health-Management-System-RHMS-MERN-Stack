@@ -5,7 +5,13 @@ import { STAFF_ROLES } from "../constants/roles.js";
 const roleValues = STAFF_ROLES;
 
 export const createUserSchema = z.object({
-  fullName: z.string().min(3).max(120),
+  title: z.enum(["", "Dr."]).optional(),
+  firstName: z.string().trim().min(2, "Enter the name").max(60),
+  lastName: z.string().trim().min(1, "Enter the initial").max(60),
+  firstNameTa: z.string().trim().max(60).optional(),
+  lastNameTa: z.string().trim().max(60).optional(),
+  gender: z.enum(["", "male", "female", "other"]).optional(),
+  designation: z.string().trim().max(80).optional(),
   email: z.string().email(),
   phone: z.string().min(10).max(15).optional().or(z.literal("")),
   password: z.string().min(8).regex(/[A-Z]/, "Password must contain an uppercase letter").regex(/[0-9]/, "Password must contain a number"),

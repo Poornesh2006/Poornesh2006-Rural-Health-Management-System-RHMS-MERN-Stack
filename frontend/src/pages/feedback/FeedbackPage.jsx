@@ -13,6 +13,7 @@ import { SkeletonRows } from "../../components/ui/Skeleton";
 import { Stars } from "../../components/ui/Stars";
 import { useApi } from "../../hooks/useApi";
 import { formatDay } from "../../utils/format";
+import { n } from "../../utils/names";
 
 /** What patients said after their visits. Doctors see feedback about their own visits. */
 export function FeedbackPage() {
@@ -93,9 +94,9 @@ export function FeedbackPage() {
                 </div>
                 <p className="mt-2 text-sm text-fg-muted">
                   <Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to={`/patients/${item.patientId}`}>
-                    {item.patientName}
+                    {n(item.patientName)}
                   </Link>
-                  {item.doctorName ? ` · ${item.doctorName}` : ""}
+                  {item.doctorName ? ` · ${n(item.doctorName)}` : ""}
                 </p>
               </Card>
             ))}

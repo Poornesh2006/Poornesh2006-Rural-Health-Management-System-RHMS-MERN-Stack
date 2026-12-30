@@ -11,6 +11,7 @@ import { StatCard } from "../../components/ui/StatCard";
 import { Tabs } from "../../components/ui/Tabs";
 import { useApi } from "../../hooks/useApi";
 import { formatDay, formatNumber, formatRupees } from "../../utils/format";
+import { n } from "../../utils/names";
 
 /** "9 am" for 9, "5 pm" for 17 */
 const hourLabel = (hour) => `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
@@ -84,7 +85,7 @@ export function ClinicInsightsPage() {
             <h2 className="mb-3 text-lg font-semibold text-fg">{t("insights.doctors")}</h2>
             <DataTable
               columns={[
-                { key: "name", label: t("checkIn.doctor"), render: (value) => <span className="font-medium">{value}</span> },
+                { key: "name", label: t("checkIn.doctor"), render: (value) => <span className="font-medium">{n(value)}</span> },
                 { key: "visits", label: t("insights.visits") },
                 { key: "patients", label: t("navigation.patients") },
                 { key: "rating", label: t("insights.rating"), render: (value) => value ?? "—" },

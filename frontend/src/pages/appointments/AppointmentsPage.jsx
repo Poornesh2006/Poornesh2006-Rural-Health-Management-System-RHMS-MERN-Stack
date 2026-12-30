@@ -18,6 +18,8 @@ import { offlineDb } from "../../services/offline-db";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { todayIso } from "../../utils/care-plan";
 import { clock, shortDay } from "../../utils/time-slots";
+import { n } from "../../utils/names";
+import { departmentName } from "../../utils/doctors";
 
 const PAGE_SIZE = 15;
 const STATUSES = ["scheduled", "confirmed", "checked_in", "waiting", "called", "in_consultation", "completed", "cancelled", "missed", "rescheduled"];
@@ -106,7 +108,7 @@ export function AppointmentsPage() {
     if (action === "cancel") {
       const ok = await confirm({
         title: t("appointmentsStaff.cancelTitle"),
-        message: t("appointmentsStaff.cancelMessage", { patient: row.patientName || row.patientId, doctor: row.doctorName || t("appointmentsStaff.theDoctor"), day: shortDay(row.appointmentDate.slice(0, 10)), time: clock(row.startTime) }),
+        message: t("appointmentsStaff.cancelMessage", { patient: n(row.patientName) || row.patientId, doctor: n(row.doctorName) || t("appointmentsStaff.theDoctor"), day: shortDay(row.appointmentDate.slice(0, 10)), time: clock(row.startTime) }),
         confirmLabel: t("appointmentsStaff.cancelConfirm"),
         cancelLabel: t("appointmentsStaff.keep"),
         tone: "danger",
@@ -118,7 +120,7 @@ export function AppointmentsPage() {
       const path = { confirm: "confirm", checkIn: "check-in", cancel: "cancel" }[action];
       await api.post(`/appointments/${row._id}/${path}`, action === "cancel" ? { reason: "Cancelled at the front desk" /* stored for staff, not translated */ } : {});
       toast.success(
-        { confirm: t("appointmentsStaff.confirmed"), checkIn: t("appointmentsStaff.checkedIn", { name: row.patientName || t("booking.patient") }), cancel: t("appointmentsStaff.cancelled") }[action],
+        { confirm: t("appointmentsStaff.confirmed"), checkIn: t("appointmentsStaff.checkedIn", { name: n(row.patientName) || t("booking.patient") }), cancel: t("appointmentsStaff.cancelled") }[action],
       );
       await loadAppointments();
     } catch (error) {
@@ -157,7 +159,7 @@ export function AppointmentsPage() {
       label: t("booking.patient"),
       render: (value, row) => (
         <Link className="font-medium text-primary hover:underline" to={`/patients/${row.patientId}`}>
-          {value || row.patientId}
+          {n(value) || row.patientId}
           <span className="block text-xs font-normal text-fg-muted">{row.patientPhone || row.patientId}</span>
         </Link>
       ),
@@ -242,7 +244,7 @@ export function AppointmentsPage() {
               <option value="">{t("appointmentsStaff.allDoctors")}</option>
               {doctors.map((doctor) => (
                 <option key={doctor.id} value={doctor.id}>
-                  {doctor.name} ({doctor.department})
+                  {n(doctor.name)} ({departmentName(doctor.department)})
                 </option>
               ))}
             </Select>

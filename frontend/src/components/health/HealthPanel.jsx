@@ -29,6 +29,7 @@ import {
   metricLabel,
   statusLabel,
 } from "./health-utils";
+import { n } from "../../utils/names";
 
 const LIST_STEP = 15;
 
@@ -249,7 +250,7 @@ export function HealthPanel({ basePath, staff = false, canEditPlan = false, pati
                 </ul>
                 {plan.note ? <p className="rounded-lg bg-surface-muted p-3 text-sm text-fg">{plan.note}</p> : null}
                 <p className="text-xs text-fg-muted">
-                  {t("health.plan.setBy", { name: plan.setByName || t("health.plan.doctor") })} · {staff ? t("health.plan.remindersNoteStaff") : t("health.plan.remindersNote")}
+                  {t("health.plan.setBy", { name: n(plan.setByName) || t("health.plan.doctor") })} · {staff ? t("health.plan.remindersNoteStaff") : t("health.plan.remindersNote")}
                 </p>
                 {canEditPlan ? (
                   <Button onClick={stopPlan} size="sm" variant="ghost">
@@ -279,8 +280,8 @@ export function HealthPanel({ basePath, staff = false, canEditPlan = false, pati
                     </p>
                     <p className="text-xs text-fg-muted">
                       {formatWhen(reading.takenAt)}
-                      {reading.source === "staff" ? ` · ${t("health.list.atClinic", { name: reading.enteredByName })}` : ""}
-                      {reading.source === "family" ? ` · ${t("health.list.byFamily", { name: reading.enteredByName })}` : ""}
+                      {reading.source === "staff" ? ` · ${t("health.list.atClinic", { name: n(reading.enteredByName) })}` : ""}
+                      {reading.source === "family" ? ` · ${t("health.list.byFamily", { name: n(reading.enteredByName) })}` : ""}
                     </p>
                     {reading.note ? <p className="mt-1 text-sm text-fg-secondary">{reading.note}</p> : null}
                   </div>

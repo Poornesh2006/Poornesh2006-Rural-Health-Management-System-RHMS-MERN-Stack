@@ -16,6 +16,9 @@ const lookup = (bundle, key) => key.split(".").reduce((node, part) => (node == n
 /** A supported language code, else English. */
 export const normaliseLanguage = (code) => (LANGUAGE_CODES.includes(code) ? code : DEFAULT_LANGUAGE);
 
+/** The language the app is showing, sent with every request. */
+export const requestLanguage = (request) => normaliseLanguage(String(request.get("accept-language") || "").slice(0, 2).toLowerCase());
+
 /** "ta" -> "ta-IN" for luxon / Intl dates. */
 export const localeOf = (code) => LOCALE_FOR[normaliseLanguage(code)] || LOCALE_FOR[DEFAULT_LANGUAGE];
 

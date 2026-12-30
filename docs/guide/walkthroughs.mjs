@@ -108,7 +108,7 @@ async function film(name, { title, role, desktop = false, start = "/", note = ""
     mail: (mail) => page.evaluate(({ subject, html }) => {
       const card = document.createElement("div");
       card.className = "mail";
-      card.innerHTML = "<header>Email from Primary Health Centre, Kallur<b></b></header><iframe></iframe>";
+      card.innerHTML = "<header>Email from Primary Health Centre, Kalguddapatti<b></b></header><iframe></iframe>";
       card.querySelector("b").textContent = subject;
       card.querySelector("iframe").srcdoc = html;
       document.body.classList.add("mailing");
@@ -244,7 +244,7 @@ await film("message-center", { title: "Administrator: the Message Center", role:
   await s.tap(s.app.getByRole("button", { name: "New announcement" }), 500);
   const dialog = s.app.getByRole("dialog");
   await s.write(dialog.getByLabel(/^Title\W*$/), "Free eye camp");
-  await s.write(dialog.getByLabel(/^Message\W*$/), "This Sunday, 9 am to 1 pm, at PHC Kallur.");
+  await s.write(dialog.getByLabel(/^Message\W*$/), "This Sunday, 9 am to 1 pm, at PHC Kalguddapatti.");
   await s.tap(dialog.getByRole("button", { name: "Send now" }), 500);
   await s.tap(s.app.getByRole("button", { name: "Send now" }).last(), 600);
   await s.say("It is on its way to every patient.", 2400);

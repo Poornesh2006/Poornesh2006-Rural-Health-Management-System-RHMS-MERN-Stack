@@ -5,7 +5,7 @@
  * bar, command palette, quick actions and the router guards all read from
  * here, so a role only ever sees (and can only open) its own screens.
  *
- * Roles: admin, doctor, receptionist, pharmacist, lab_technician, health_worker
+ * Roles: admin, doctor, nurse, receptionist, pharmacist, lab_technician, health_worker
  * (clinic staff) and patient (the patient app — own records only).
  * The backend still enforces its own permissions; this is for a clean UI.
  */
@@ -48,6 +48,7 @@ import {
 export const ROLES = {
   ADMIN: "admin",
   DOCTOR: "doctor",
+  NURSE: "nurse",
   RECEPTIONIST: "receptionist",
   PHARMACIST: "pharmacist",
   LAB_TECHNICIAN: "lab_technician",
@@ -55,9 +56,9 @@ export const ROLES = {
   PATIENT: "patient",
 };
 
-const { ADMIN, DOCTOR, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER, PATIENT } = ROLES;
+const { ADMIN, DOCTOR, NURSE, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER, PATIENT } = ROLES;
 /** All clinic staff (no patients). */
-const ALL = [ADMIN, DOCTOR, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER];
+const ALL = [ADMIN, DOCTOR, NURSE, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER];
 /** Staff and patients. */
 const EVERYONE = [...ALL, PATIENT];
 
@@ -65,6 +66,7 @@ const EVERYONE = [...ALL, PATIENT];
 export const ROLE_LABELS = {
   admin: "Administrator",
   doctor: "Doctor",
+  nurse: "Nurse",
   receptionist: "Receptionist",
   pharmacist: "Pharmacist",
   lab_technician: "Lab technician",
@@ -86,27 +88,27 @@ export const screens = {
   doctorDashboard: { labelKey: "navigation.doctorDashboard", to: "/doctor-dashboard", icon: FiClipboard, roles: [ADMIN] },
 
   patients: { labelKey: "navigation.patients", to: "/patients", icon: FiUsers, roles: ALL },
-  registerPatient: { labelKey: "navigation.registerPatient", to: "/patients/register", icon: FiUserPlus, roles: [ADMIN, DOCTOR, RECEPTIONIST, HEALTH_WORKER] },
-  visitHistory: { labelKey: "navigation.visitHistory", to: "/patients/visits", icon: FiClipboard, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+  registerPatient: { labelKey: "navigation.registerPatient", to: "/patients/register", icon: FiUserPlus, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST, HEALTH_WORKER] },
+  visitHistory: { labelKey: "navigation.visitHistory", to: "/patients/visits", icon: FiClipboard, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST] },
 
-  appointments: { labelKey: "navigation.appointments", to: "/appointments", icon: FiCalendar, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
-  calendar: { labelKey: "navigation.calendar", to: "/appointments/calendar", icon: FiCalendar, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
-  queue: { labelKey: "navigation.queue", to: "/appointments/queue", icon: FiList, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
-  waitingDisplay: { labelKey: "navigation.publicQueue", to: "/appointments/waiting", icon: FiMonitor, roles: [ADMIN, DOCTOR, RECEPTIONIST] },
+  appointments: { labelKey: "navigation.appointments", to: "/appointments", icon: FiCalendar, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST] },
+  calendar: { labelKey: "navigation.calendar", to: "/appointments/calendar", icon: FiCalendar, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST] },
+  queue: { labelKey: "navigation.queue", to: "/appointments/queue", icon: FiList, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST] },
+  waitingDisplay: { labelKey: "navigation.publicQueue", to: "/appointments/waiting", icon: FiMonitor, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST] },
 
-  checkIn: { labelKey: "navigation.checkIn", to: "/check-in", icon: FiCamera, roles: [ADMIN, DOCTOR, RECEPTIONIST, HEALTH_WORKER] },
+  checkIn: { labelKey: "navigation.checkIn", to: "/check-in", icon: FiCamera, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST, HEALTH_WORKER] },
   billing: { labelKey: "navigation.billing", to: "/billing", icon: FiCreditCard, roles: [ADMIN, RECEPTIONIST, PHARMACIST] },
 
   consultation: { labelKey: "navigation.consultation", to: "/doctors", icon: FiClipboard, roles: [ADMIN, DOCTOR] },
   pharmacy: { labelKey: "navigation.pharmacy", to: "/pharmacy", icon: FiPackage, roles: [ADMIN, DOCTOR, PHARMACIST] },
   laboratory: { labelKey: "navigation.laboratory", to: "/laboratory", icon: FiDroplet, roles: [ADMIN, DOCTOR, LAB_TECHNICIAN] },
-  vaccination: { labelKey: "navigation.vaccination", to: "/vaccination", icon: FiShield, roles: [ADMIN, DOCTOR, HEALTH_WORKER] },
+  vaccination: { labelKey: "navigation.vaccination", to: "/vaccination", icon: FiShield, roles: [ADMIN, DOCTOR, NURSE, HEALTH_WORKER] },
   referrals: { labelKey: "navigation.referrals", to: "/referrals", icon: FiGitBranch, roles: [ADMIN, DOCTOR] },
 
-  todayAtPhc: { labelKey: "navigation.todayAtPhc", to: "/operations", icon: FiHome, roles: [ADMIN, DOCTOR, RECEPTIONIST, HEALTH_WORKER] },
+  todayAtPhc: { labelKey: "navigation.todayAtPhc", to: "/operations", icon: FiHome, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST, HEALTH_WORKER] },
   households: { labelKey: "navigation.households", to: "/operations/households", icon: FiLayers, roles: [ADMIN, HEALTH_WORKER] },
-  followUps: { labelKey: "navigation.followUpBoard", to: "/operations/follow-ups", icon: FiCheckSquare, roles: [ADMIN, DOCTOR, HEALTH_WORKER] },
-  handovers: { labelKey: "navigation.shiftHandovers", to: "/operations/handovers", icon: FiRepeat, roles: [ADMIN, DOCTOR, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER] },
+  followUps: { labelKey: "navigation.followUpBoard", to: "/operations/follow-ups", icon: FiCheckSquare, roles: [ADMIN, DOCTOR, NURSE, HEALTH_WORKER] },
+  handovers: { labelKey: "navigation.shiftHandovers", to: "/operations/handovers", icon: FiRepeat, roles: [ADMIN, DOCTOR, NURSE, RECEPTIONIST, PHARMACIST, LAB_TECHNICIAN, HEALTH_WORKER] },
   alerts: { labelKey: "navigation.alertCenter", to: "/operations/alerts", icon: FiAlertTriangle, roles: [ADMIN, DOCTOR] },
   outreach: { labelKey: "navigation.villageHealth", to: "/outreach", icon: FiMapPin, roles: [ADMIN, HEALTH_WORKER] },
   verification: { labelKey: "navigation.verification", to: "/operations/verification", icon: FiSearch, roles: [ADMIN, RECEPTIONIST] },
@@ -151,6 +153,7 @@ export const utilityNavigation = [screens.notifications, screens.settings, scree
 const MOBILE_TABS = {
   admin: [screens.dashboard, screens.patients, screens.messages, screens.clinicInsights],
   doctor: [screens.dashboard, screens.queue, screens.consultation, screens.patients],
+  nurse: [screens.dashboard, screens.queue, screens.patients, screens.vaccination],
   receptionist: [screens.dashboard, screens.checkIn, screens.appointments, screens.queue],
   pharmacist: [screens.dashboard, screens.pharmacy, screens.patients, screens.reports],
   lab_technician: [screens.dashboard, screens.laboratory, screens.patients, screens.reports],
@@ -163,6 +166,7 @@ const MOBILE_TABS = {
 const QUICK_ACTIONS = {
   admin: [screens.appointments, screens.clinicInsights, screens.messages, screens.billing],
   doctor: [screens.queue, screens.consultation, screens.laboratory, screens.followUps],
+  nurse: [screens.checkIn, screens.queue, screens.vaccination, screens.followUps],
   receptionist: [screens.registerPatient, screens.appointments, screens.queue, screens.waitingDisplay],
   pharmacist: [screens.pharmacy, screens.billing, screens.patients, screens.handovers],
   lab_technician: [screens.laboratory, screens.patients, screens.handovers, screens.reports],

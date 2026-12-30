@@ -23,7 +23,8 @@ export default defineConfig({
   projects: [
     { name: "flows", testMatch: /flows\.spec/, use: { ...devices["Desktop Chrome"] } },
     { name: "flows-iphone", testMatch: /flows\.spec/, use: { ...devices["iPhone 15 Pro"] } },
-    { name: "installed-app", testMatch: /pwa\.spec/, use: { ...devices["Pixel 7"], serviceWorkers: "allow" } },
+    { name: "installed-app", testMatch: /pwa\.spec/, use: { ...devices["Pixel 7"], serviceWorkers: "allow", channel: process.env.E2E_CHANNEL || (process.env.CI ? "chromium" : undefined) } },
+    ...[["install-android", devices["Pixel 7"]], ["install-iphone", devices["iPhone 15 Pro"]], ["install-ipad", devices["iPad (gen 7)"]], ["install-windows", { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } }], ["install-mac", { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } }]].map(([name, use]) => ({ name, testMatch: /install\.spec/, use })),
     { name: "small-android", testMatch: SCREENS, use: { ...devices["Galaxy S8"], viewport: { width: 360, height: 640 } } },
     { name: "iphone-se", testMatch: SCREENS, use: { ...devices["iPhone SE"] } },
     { name: "iphone-15-pro", testMatch: SCREENS, use: { ...devices["iPhone 15 Pro"] } },

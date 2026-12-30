@@ -1,5 +1,5 @@
 /*
- * Seed part 2: six weeks of clinic work and two weeks of bookings ahead —
+ * Seed part 2: about fourteen weeks of clinic work and two weeks of bookings ahead —
  * appointments, queue tokens, visits, prescriptions and dispensing, lab
  * requests and results, next visits, medicine courses with dose history,
  * vaccinations, home health readings and tracking plans.
@@ -23,7 +23,12 @@ import { Visit } from "../models/visit.model.js";
 import { buildDoseMoments } from "../services/care-plan.service.js";
 import { classifyReading } from "../services/health-tracking.service.js";
 import { generateAppointmentNumber, generateCertificateNumber, generateLabRequestNumber, generatePrescriptionNumber, generateSampleId, generateVisitId } from "../utils/id-generator.js";
-import { ACUTE_VISITS, ANTENATAL_VISIT, CHILD_VISITS, CONDITIONS, DENTAL_VISITS, STAFF } from "./catalogue.js";
+import { ACUTE_VISITS, ANTENATAL_VISIT, CHILD_VISITS, CONDITIONS, DENTAL_VISITS, SPECIALIST_VISITS } from "./catalogue.js";
+import { promisedSlots } from "./keep-sign-ups.js";
+import { STAFF } from "./people.js";
+
+/** How far back the visit history goes, in days. */
+const HISTORY_DAYS = 98;
 
 const SLOT_LABEL = { morning: "Morning", afternoon: "Afternoon", night: "Night" };
 const FOOD_LABEL = { before_food: "before food", after_food: "after food", with_food: "with food", any_time: "" };
@@ -62,45 +67,59 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
   const bookings = []; // { offset, doctor, patient, kind, template }
   const book = (offset, doctor, patient, kind, template, extra = {}) => bookings.push({ offset, doctor, patient, kind, template, ...extra });
 
-  // Long-term conditions: a review about every four weeks with Dr. Priya.
-  for (const patient of chronic) {
+  // Long-term conditions: a review every four weeks, each patient with the same doctor.
+  for (const [index, patient] of chronic.entries()) {
     const template = CONDITIONS[patient.conditions[0]];
+    const doctor = ["selvi", "kannan"].includes(patient.spec.key) || index % 3 ? byKey.priya : byKey.senthil;
     if (patient.spec.key === "selvi") {
-      book(nextWorkingDay(byKey.priya, -35), byKey.priya, patient, "chronic", template);
-      book(nextWorkingDay(byKey.priya, -7), byKey.priya, patient, "chronic", template);
-      book(1, byKey.priya, patient, "chronic", template, { time: "10:30" }); // matches her next visit
+      for (const offset of [-91, -63, -35, -7]) book(nextWorkingDay(doctor, offset), doctor, patient, "chronic", template);
+      book(1, doctor, patient, "chronic", template, { time: "10:30" }); // matches her next visit
       continue;
     }
     if (patient.spec.key === "kannan") {
-      book(nextWorkingDay(byKey.priya, -30), byKey.priya, patient, "chronic", template);
+      for (const offset of [-86, -58, -30]) book(nextWorkingDay(doctor, offset), doctor, patient, "chronic", template);
       continue; // his next visit (yesterday) was missed — see next visits below
     }
-    const first = nextWorkingDay(byKey.priya, -rnd.int(30, 41));
-    book(first, byKey.priya, patient, "chronic", template);
-    const second = nextWorkingDay(byKey.priya, first + 28);
-    if (second <= 13) book(second, byKey.priya, patient, "chronic", template, { missed: second < 0 && rnd.chance(0.08) });
-  }
-  // Antenatal visits every two weeks with Dr. Meenakshi.
-  for (const patient of pregnant) {
-    for (let offset = -rnd.int(36, 41); offset <= 13; offset += 14) {
-      book(nextWorkingDay(byKey.meenakshi, offset), byKey.meenakshi, patient, "anc", ANTENATAL_VISIT);
+    let offset = nextWorkingDay(doctor, -rnd.int(HISTORY_DAYS - 14, HISTORY_DAYS));
+    while (offset <= 13) {
+      book(offset, doctor, patient, "chronic", template, { missed: offset < 0 && rnd.chance(0.06) });
+      offset = nextWorkingDay(doctor, offset + 28);
     }
   }
-  // Day-to-day illness, children and dental care.
-  for (let offset = -42; offset <= 13; offset += 1) {
-    const isoDate = ctx.day(offset);
-    if (DateTime.fromISO(isoDate).weekday === 7) continue; // closed on Sundays
-    const ahead = offset > 0;
-    if (worksOn(byKey.priya, isoDate)) for (let i = 0; i < (ahead ? rnd.int(1, 3) : rnd.int(2, 4)); i += 1) book(offset, byKey.priya, rnd.pick(walkIns), "acute", rnd.pick(ACUTE_VISITS));
-    if (worksOn(byKey.karthik, isoDate)) for (let i = 0; i < (ahead ? rnd.int(0, 2) : rnd.int(2, 4)); i += 1) book(offset, byKey.karthik, rnd.pick(children), "child", rnd.pick(CHILD_VISITS));
-    if (worksOn(byKey.arun, isoDate)) for (let i = 0; i < (ahead ? rnd.int(0, 1) : rnd.int(1, 3)); i += 1) book(offset, byKey.arun, rnd.pick([...walkIns, ...children]), "dental", rnd.pick(DENTAL_VISITS));
-    if (worksOn(byKey.meenakshi, isoDate) && !ahead) for (let i = 0; i < rnd.int(0, 2); i += 1) book(offset, byKey.meenakshi, rnd.pick(walkIns.filter((p) => p.gender === "female")), "acute", rnd.pick(ACUTE_VISITS));
+  // Antenatal visits every two weeks with the women's health doctors.
+  for (const [index, patient] of pregnant.entries()) {
+    const doctor = index % 2 ? byKey.shanthi : byKey.meenakshi;
+    for (let offset = -rnd.int(HISTORY_DAYS - 13, HISTORY_DAYS); offset <= 13; offset += 14) {
+      book(nextWorkingDay(doctor, offset), doctor, patient, "anc", ANTENATAL_VISIT);
+    }
+  }
+  // Day-to-day illness, children, specialists and dental care: busier in the last two weeks.
+  const women = walkIns.filter((patient) => patient.gender === "female");
+  const everyone = [...walkIns, ...children];
+  const cases = (offset, busy, quiet, ahead) => (offset > 0 ? rnd.int(...ahead) : offset >= -12 ? rnd.int(...busy) : rnd.int(...quiet));
+  const walkInTo = (offset, doctor, people, kind, visits, count) => {
+    if (!worksOn(doctor, ctx.day(offset))) return;
+    for (let i = 0; i < count; i += 1) book(offset, doctor, rnd.pick(people), kind, rnd.pick(visits));
+  };
+  for (let offset = -HISTORY_DAYS; offset <= 13; offset += 1) {
+    if (DateTime.fromISO(ctx.day(offset)).weekday === 7) continue; // closed on Sundays
+    walkInTo(offset, byKey.priya, walkIns, "acute", ACUTE_VISITS, cases(offset, [2, 4], [0, 1], [1, 2]));
+    walkInTo(offset, byKey.senthil, walkIns, "acute", ACUTE_VISITS, cases(offset, [1, 2], [0, 1], [0, 1]));
+    walkInTo(offset, byKey.kavitha, walkIns, "acute", ACUTE_VISITS, cases(offset, [1, 2], [0, 1], [0, 1]));
+    for (const key of ["karthik", "revathi"]) walkInTo(offset, byKey[key], children, "child", CHILD_VISITS, cases(offset, [2, 3], [0, 1], [0, 1]));
+    for (const key of ["meenakshi", "shanthi"]) walkInTo(offset, byKey[key], women, "acute", ACUTE_VISITS, cases(offset, [0, 1], [0, 1], [0, 0]));
+    for (const doctor of doctors) {
+      const visits = SPECIALIST_VISITS[doctor.schedule.department];
+      if (visits) walkInTo(offset, doctor, everyone, "specialist", visits, cases(offset, [1, 3], [0, 2], [0, 2]));
+    }
+    walkInTo(offset, byKey.arun, everyone, "dental", DENTAL_VISITS, cases(offset, [1, 2], [0, 1], [0, 1]));
   }
   // Day by day; bookings with a fixed time go first so their slot is free.
   bookings.sort((a, b) => a.offset - b.offset || Number(Boolean(b.time)) - Number(Boolean(a.time)));
 
   // ---- 2. Appointments, queue tokens and visits --------------------------
   const taken = new Set(); // doctor|date|time
+  const promised = await promisedSlots();
   const busyPatient = new Set(); // patient|date
   const nowTime = ctx.now.toFormat("HH:mm");
   const tokenCounters = new Map(); // date|prefix -> n
@@ -111,8 +130,8 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
     const isoDate = ctx.day(booking.offset);
     const patientDayKey = `${booking.patient._id}|${isoDate}`;
     if (busyPatient.has(patientDayKey)) continue;
-    const isFree = (item) => !taken.has(`${booking.doctor.key}|${isoDate}|${item}`);
-    const time = booking.time && isFree(booking.time) ? booking.time : booking.doctor.times.find((item) => !taken.has(`${booking.doctor.key}|${isoDate}|${item}`));
+    const isFree = (item) => !taken.has(`${booking.doctor.key}|${isoDate}|${item}`) && !promised.has(`${booking.doctor.user._id}|${isoDate}|${item}`);
+    const time = booking.time && isFree(booking.time) ? booking.time : booking.doctor.times.find(isFree);
     if (!time) continue;
     taken.add(`${booking.doctor.key}|${isoDate}|${time}`);
     busyPatient.add(patientDayKey);
@@ -133,7 +152,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
       patientRef: booking.patient._id,
       patientId: booking.patient.patientId,
       organizationRef: booking.patient.organizationRef,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       doctorRef: doctor.user._id,
       doctorName: doctor.user.fullName,
       department: doctor.schedule.department,
@@ -152,7 +171,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
       cancellationReason: status === "cancelled" ? rnd.pick(["Feeling better", "Travelling out of town", "Could not get leave from work"]) : "",
       missedAt: status === "missed" ? ctx.at(booking.offset, "18:30") : null,
       slotKey: ["cancelled", "missed"].includes(status) ? undefined : `${doctor.user._id}|${isoDate}|${time}`,
-      createdBy: staff.lakshmi._id,
+      createdBy: staff[rnd.pick(["lakshmi", "gopal", "nandhini"])]._id,
       createdAt: ctx.at(booking.offset - bookedDaysBefore, "11:20"),
       updatedAt: status === "completed" ? new Date(startAt.getTime() + 12 * 60000) : ctx.at(Math.min(booking.offset, 0), "08:00"),
     });
@@ -243,7 +262,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
       patientId: patient.patientId,
       patientRef: patient._id,
       organizationRef: patient.organizationRef,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       doctorRef: doctor.user._id,
       doctorName: doctor.user.fullName,
       symptoms: [(template.complaint || appointment.reason).split(/ for | since |,/)[0]],
@@ -271,6 +290,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
     if (items.length) {
       const issuedAt = new Date(visitAt.getTime() + 10 * 60000);
       const dispensedToday = !isToday || rnd.chance(0.5);
+      const pharmacist = rnd.chance(0.6) ? staff.kannan : staff.deepa;
       const partly = dispensedToday && rnd.chance(0.06);
       const prescription = await Prescription.create({
         prescriptionNumber: await generatePrescriptionNumber(startAt),
@@ -287,7 +307,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
         status: !dispensedToday ? "pending_pharmacy" : partly ? "partially_dispensed" : "fully_dispensed",
         issuedAt,
         dispensedAt: dispensedToday ? new Date(issuedAt.getTime() + 25 * 60000) : null,
-        dispensedBy: dispensedToday ? staff.kannan._id : null,
+        dispensedBy: dispensedToday ? pharmacist._id : null,
         partialDispensingReason: partly ? "Short supply; balance to be collected next week" : "",
         createdAt: issuedAt,
         updatedAt: issuedAt,
@@ -299,7 +319,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
           patientId: patient.patientId,
           patientRef: patient._id,
           visitRef: visit._id,
-          pharmacistRef: staff.kannan._id,
+          pharmacistRef: pharmacist._id,
           items: prescription.items.map((item) => ({
             prescribedMedicineName: `${item.name} ${item.strength}`.trim(),
             prescribedQuantity: item.quantity,
@@ -348,7 +368,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
           specimenType: test.specimenType,
           collectionDate: request.sampleCollectedAt,
           collectedBy: staff.meena._id,
-          collectionLocation: "PHC Kallur laboratory",
+          collectionLocation: "Laboratory, PHC Kalguddapatti",
           status: finished ? "completed" : "processing",
         });
       }
@@ -409,7 +429,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
     await NextVisit.create({
       patientRef: patient._id,
       patientId: patient.patientId,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       doctorRef: last.booking.doctor.user._id,
       doctorName: last.booking.doctor.user.fullName,
       scheduledAt,
@@ -432,7 +452,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
     await NextVisit.create({
       patientRef: patient._id,
       patientId: patient.patientId,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       doctorRef: second.doctor,
       doctorName: second.doctorName,
       scheduledAt: second.at,
@@ -448,13 +468,13 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
   // Selvi: sugar review tomorrow at 10:30. Kannan: a review yesterday that he did not attend
   // (the reminder engine marks it missed and alerts the doctor on its next run).
   const priya = byKey.priya.user;
-  await NextVisit.create({ patientRef: patients.selvi._id, patientId: patients.selvi.patientId, facilityRef: facilities.kallur._id, doctorRef: priya._id, doctorName: priya.fullName, scheduledAt: ctx.at(1, "10:30"), reason: "Sugar and BP review", notes: "Come fasting. Bring your sugar readings.", createdBy: priya._id, createdAt: ctx.at(-7, "10:00"), updatedAt: ctx.at(-7, "10:00") });
-  await NextVisit.create({ patientRef: patients.kannan._id, patientId: patients.kannan.patientId, facilityRef: facilities.kallur._id, doctorRef: priya._id, doctorName: priya.fullName, scheduledAt: ctx.at(-1, "11:00"), reason: "BP review", createdBy: priya._id, createdAt: ctx.at(-30, "10:00"), updatedAt: ctx.at(-30, "10:00") });
+  await NextVisit.create({ patientRef: patients.selvi._id, patientId: patients.selvi.patientId, facilityRef: facilities.main._id, doctorRef: priya._id, doctorName: priya.fullName, scheduledAt: ctx.at(1, "10:30"), reason: "Sugar and BP review", notes: "Come fasting. Bring your sugar readings.", createdBy: priya._id, createdAt: ctx.at(-7, "10:00"), updatedAt: ctx.at(-7, "10:00") });
+  await NextVisit.create({ patientRef: patients.kannan._id, patientId: patients.kannan.patientId, facilityRef: facilities.main._id, doctorRef: priya._id, doctorName: priya.fullName, scheduledAt: ctx.at(-1, "11:00"), reason: "BP review", createdBy: priya._id, createdAt: ctx.at(-30, "10:00"), updatedAt: ctx.at(-30, "10:00") });
   nextVisits += 2;
 
   // ---- 4. Medicine courses with dose history (patients using the app) -----
   const careTargets = ["selvi", "amma", "appa", "murugan", "kannan"].map((key) => patients[key]);
-  for (const extra of chronic.filter((item) => !careTargets.includes(item)).slice(0, 6)) careTargets.push(extra);
+  for (const extra of chronic.filter((item) => !careTargets.includes(item)).slice(0, 10)) careTargets.push(extra);
   let plans = 0;
   for (const patient of careTargets) {
     const last = lastVisit.get(String(patient._id));
@@ -470,7 +490,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
       const plan = await MedicationPlan.create({
         patientRef: patient._id,
         patientId: patient.patientId,
-        facilityRef: facilities.kallur._id,
+        facilityRef: facilities.main._id,
         doctorRef: doctor._id,
         doctorName: doctor.fullName,
         visitRef: last && last.booking.offset === startOffset ? last.visit._id : null,
@@ -516,8 +536,8 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
       administeredDate: ctx.at(offset, "10:30"),
       route: vaccine.route,
       site: vaccine.route === "Oral" ? "Mouth" : code === "BCG" ? "Left upper arm" : "Left thigh",
-      administeredBy: staff.anitha._id,
-      facility: "Primary Health Centre, Kallur",
+      administeredBy: staff[rnd.pick(["amutha", "geetha", "saraswathi"])]._id,
+      facility: facilities.main.name,
       adverseEventObserved: false,
       nextDoseDate: nextDoseOffset === null ? null : ctx.at(nextDoseOffset, "10:00"),
       certificateNumber: await generateCertificateNumber(ctx.at(offset, "10:30")),
@@ -542,7 +562,7 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
         await give(child, "ROTA", dose, offset);
       }
       if (birth + 270 < 0) await give(child, "MR", 1, birth + 270, birth + 480);
-    } else if (ageDays < 3 * 365) {
+    } else {
       await give(child, "MR", 1, birth + 270, birth + 480);
       if (birth + 480 < 0) await give(child, "MR", 2, birth + 480);
     }
@@ -579,26 +599,39 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
     readings.push(doc);
   };
   const selviLogin = logins.selvi;
-  for (let offset = -27; offset <= 0; offset += 1) {
+  for (let offset = -83; offset <= 0; offset += 1) {
     // Selvi: BP morning and night, fasting sugar daily, after-lunch sugar every other day.
-    const spike = offset === -12 || offset === -4;
+    const spike = [-71, -52, -33, -12, -4].includes(offset);
     reading(patients.selvi, selviLogin, "bp", [spike ? rnd.int(142, 150) : rnd.int(122, 136), spike ? rnd.int(90, 94) : rnd.int(76, 86)], offset, "08:05");
     reading(patients.selvi, selviLogin, "bp", [rnd.int(124, 138), rnd.int(78, 88)], offset, "20:10");
-    reading(patients.selvi, selviLogin, "sugar", Math.round(rnd.around(offset > -10 ? 108 : 122, 10)), offset, "07:35", { context: "fasting" });
+    reading(patients.selvi, selviLogin, "sugar", Math.round(rnd.around(offset > -10 ? 108 : offset > -40 ? 120 : 134, 10)), offset, "07:35", { context: "fasting" });
     if (offset % 2 === 0) reading(patients.selvi, selviLogin, "sugar", offset === -8 ? 214 : Math.round(rnd.around(168, 18)), offset, "14:30", { context: "after_meal", note: offset === -8 ? "Festival lunch" : "" });
     if (offset % 7 === 0) reading(patients.selvi, selviLogin, "weight", Number((65.2 + offset * 0.04).toFixed(1)), offset, "07:40");
-    if (offset >= -14) {
+    if (offset >= -28) {
       reading(patients.amma, selviLogin, "bp", [rnd.int(136, 152), rnd.int(84, 94)], offset, "08:30");
       reading(patients.appa, selviLogin, "sugar", Math.round(rnd.around(132, 14)), offset, "07:30", { context: "fasting" });
     }
     if (offset % 7 === 0) {
-      reading(patients.divya, logins.divya, "weight", Number((58.0 + (offset + 28) * 0.06).toFixed(1)), offset, "07:15");
+      reading(patients.divya, logins.divya, "weight", Number((54.5 + (offset + 84) * 0.06).toFixed(1)), offset, "07:15");
       reading(patients.divya, logins.divya, "bp", [rnd.int(104, 118), rnd.int(66, 76)], offset, "07:20");
     }
   }
   reading(patients.selvi, selviLogin, "temperature", 98.4, -3, "09:00");
   reading(patients.selvi, selviLogin, "pulse", 78, -1, "08:06");
   reading(patients.kavya, selviLogin, "temperature", 100.6, -9, "21:00", { note: "Mild fever, gave syrup" });
+  // Readings the nurses took at the clinic, for people with a long-term condition or expecting a baby.
+  const nurses = Object.values(staff).filter((user) => user.role === "nurse");
+  const seen = await Visit.find({ patientRef: { $in: [...chronic, ...pregnant].map((item) => item._id) }, visitStatus: "completed" }, "patientRef vitals visitDate").lean();
+  for (const visit of seen) {
+    const patient = all.find((item) => String(item._id) === String(visit.patientRef));
+    const nurse = rnd.pick(nurses);
+    const at = DateTime.fromJSDate(visit.visitDate).setZone(ctx.timezone);
+    const offset = Math.round(at.startOf("day").diff(DateTime.fromISO(ctx.today, { zone: ctx.timezone }), "days").days);
+    const time = at.minus({ minutes: 6 }).toFormat("HH:mm");
+    if (visit.vitals.bloodPressure) reading(patient, nurse, "bp", visit.vitals.bloodPressure.split("/").map(Number), offset, time);
+    if (visit.vitals.bloodGlucose) reading(patient, nurse, "sugar", visit.vitals.bloodGlucose, offset, time, { context: "random" });
+    reading(patient, nurse, "weight", visit.vitals.weightKg, offset, time);
+  }
   await HealthReading.insertMany(readings);
 
   const plansFor = [
@@ -617,8 +650,8 @@ export async function buildCare(ctx, { facilities, staff, patients, logins, medi
       version: 1,
       setBy: patient.pregnant ? byKey.meenakshi.user._id : priya._id,
       setByName: patient.pregnant ? byKey.meenakshi.user.fullName : priya.fullName,
-      createdAt: ctx.at(-28, "10:30"),
-      updatedAt: ctx.at(-28, "10:30"),
+      createdAt: ctx.at(-84, "10:30"),
+      updatedAt: ctx.at(-84, "10:30"),
     });
   }
 

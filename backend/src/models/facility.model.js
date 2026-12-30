@@ -14,11 +14,14 @@ const facilitySchema = new mongoose.Schema(
     shortName: { type: String, default: "" },
     address: {
       line1: { type: String, default: "" },
+      /** Street or door number. */
+      line2: { type: String, default: "" },
       district: { type: String, default: "" },
       block: { type: String, default: "" },
       village: { type: String, default: "" },
       state: { type: String, default: "" },
       pinCode: { type: String, default: "" },
+      country: { type: String, default: "India" },
     },
     latitude: { type: Number, default: null },
     longitude: { type: Number, default: null },

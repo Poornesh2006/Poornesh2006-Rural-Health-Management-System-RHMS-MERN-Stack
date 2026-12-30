@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { FiClock, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
+import { InstallButton } from "../components/install/InstallButton";
 import { LanguageSwitcher } from "../components/nav/LanguageSwitcher";
 import { Button } from "../components/ui/Button";
 import { LogoMark } from "../components/ui/Logo";
@@ -54,6 +55,7 @@ export function PublicLayout({ title, clinic, children }) {
             <span className="hidden sm:block">
               <ThemeToggle />
             </span>
+            {location.pathname === "/download" ? null : <InstallButton wordsFrom="sm" />}
             <Link to={isAuthenticated ? "/" : "/login"}>
               <Button asChild size="lg">
                 {isAuthenticated ? t("site.openApp") : t("login.submit")}
@@ -80,6 +82,7 @@ export function PublicLayout({ title, clinic, children }) {
             <Link className={footerLink} to="/signup">{t("login.createAccount")}</Link>
             {/* A page of its own, outside the app, so a plain link. */}
             <a className={footerLink} href="/guide/">{t("site.guide")}</a>
+            <Link className={footerLink} to="/download">{t("install.footerLink")}</Link>
             <Link className={footerLink} to="/privacy">{t("site.privacy")}</Link>
             <Link className={footerLink} to="/login">{t("login.submit")}</Link>
             <Link className={footerLink} to="/terms">{t("site.terms")}</Link>

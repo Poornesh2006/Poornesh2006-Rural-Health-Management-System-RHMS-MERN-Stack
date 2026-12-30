@@ -40,7 +40,7 @@ Use `npm.cmd` in PowerShell environments where `npm.ps1` is blocked.
 - `JWT_SECRET`
 - `JWT_EXPIRES_IN`
 - `JWT_REFRESH_SECRET`
-- `JWT_REFRESH_EXPIRES_IN`
+- `JWT_REFRESH_EXPIRES_IN` (staff, 7d) and `JWT_PATIENT_REFRESH_EXPIRES_IN` (patients, 30d)
 - `CORS_ORIGIN`
 - `APP_BASE_URL`
 - `FRONTEND_URL`

@@ -19,7 +19,7 @@ export const appointmentRouter = Router();
 appointmentRouter.use(requireAuth, requireStaff);
 appointmentRouter.get("/", listAppointments);
 appointmentRouter.get("/calendar", getAppointmentCalendar);
-const canBook = requireRoles(ROLES.ADMIN, ROLES.DOCTOR, ROLES.RECEPTIONIST, ROLES.HEALTH_WORKER);
+const canBook = requireRoles(ROLES.ADMIN, ROLES.DOCTOR, ROLES.RECEPTIONIST, ROLES.NURSE, ROLES.HEALTH_WORKER);
 appointmentRouter.post("/", createAppointment);
 appointmentRouter.get("/:appointmentId", getAppointmentById);
 appointmentRouter.post("/:appointmentId/confirm", canBook, confirmAppointment);

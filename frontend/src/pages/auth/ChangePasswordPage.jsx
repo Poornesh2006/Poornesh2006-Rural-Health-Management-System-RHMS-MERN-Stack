@@ -6,6 +6,7 @@ import { Input } from "../../components/ui/Input";
 import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
+import { n } from "../../utils/names";
 
 const STRONG_PASSWORD = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
 
@@ -64,7 +65,7 @@ export function ChangePasswordPage() {
           </span>
           <h1 className="mt-4 text-2xl font-bold text-fg">{t("account.changeTitle")}</h1>
           <p className="mt-1 text-sm text-fg-secondary">{t("account.changeIntro")}</p>
-          {user?.fullName ? <p className="mt-2 text-sm font-medium text-fg">{user.fullName}</p> : null}
+          {user?.fullName ? <p className="mt-2 text-sm font-medium text-fg">{n(user.fullName)}</p> : null}
         </div>
 
         <form className="space-y-4 rounded-xl border border-line bg-surface p-6 shadow-soft" noValidate onSubmit={handleSubmit}>

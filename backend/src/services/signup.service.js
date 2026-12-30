@@ -7,6 +7,7 @@ import { Patient } from "../models/patient.model.js";
 import { User } from "../models/user.model.js";
 import { calculateAge } from "../utils/health-metrics.js";
 import { generatePatientId } from "../utils/id-generator.js";
+import { copyName } from "../utils/person-name.js";
 import { escapeRegex } from "../utils/security.js";
 import { signupSchema } from "../validators/auth.validator.js";
 import { auditService } from "./audit.service.js";
@@ -56,7 +57,6 @@ export const signupService = {
         qrCodeValue: `rhms-card:${randomUUID()}`,
         firstName: input.firstName,
         lastName: input.lastName,
-        fullName: `${input.firstName} ${input.lastName}`.trim(),
         gender: input.gender,
         dateOfBirth,
         age,
@@ -78,7 +78,7 @@ export const signupService = {
 
     const user = await User.create({
       ...(claimed ? {} : { _id: patient.createdBy }),
-      fullName: patient.fullName,
+      ...copyName({}, patient),
       email: input.email || `${patient.patientId.toLowerCase()}@patient.rhms.local`,
       phone,
       passwordHash: await bcrypt.hash(input.password, 12),

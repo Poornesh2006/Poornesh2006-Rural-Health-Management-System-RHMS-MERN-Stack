@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from "../constants/languages.js";
+import { personNamePlugin } from "./plugins/person-name.js";
 import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const patientSchema = new mongoose.Schema(
@@ -93,6 +94,8 @@ const patientSchema = new mongoose.Schema(
 
 // Archiving a patient = soft delete: hidden everywhere, nothing erased.
 patientSchema.plugin(softDeletePlugin);
+// firstName + lastName (initial or family name) -> fullName "R. Selvi"; the same in Tamil when known.
+patientSchema.plugin(personNamePlugin);
 patientSchema.index({ phone: 1, deletedAt: 1 });
 patientSchema.index({ createdAt: -1, deletedAt: 1 });
 patientSchema.index({ facilityRef: 1, createdAt: -1, deletedAt: 1 });
