@@ -1,4 +1,7 @@
+import { z } from "zod";
 import { Device } from "../models/device.model.js";
+
+const deviceSchema = z.object({ deviceId: z.string().trim().min(2, "Enter the device ID"), name: z.string().trim().min(2, "Enter a name") });
 
 export const deviceService = {
   async listDevices(tenant) {
@@ -6,15 +9,16 @@ export const deviceService = {
   },
 
   async registerDevice(payload, actor, tenant) {
+    const { deviceId, name } = deviceSchema.parse(payload || {});
     return Device.findOneAndUpdate(
-      { deviceId: payload.deviceId },
+      { deviceId },
       {
-        deviceId: payload.deviceId,
+        deviceId,
         organization: tenant.organizationId,
         facility: tenant.facilityId,
         deviceType: payload.deviceType || "workstation",
         assignedUser: actor.sub,
-        name: payload.name,
+        name,
         platform: payload.platform || "",
         appVersion: payload.appVersion || "",
         lastSeen: new Date(),

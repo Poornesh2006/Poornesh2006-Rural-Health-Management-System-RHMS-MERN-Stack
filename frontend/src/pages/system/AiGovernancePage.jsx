@@ -4,7 +4,6 @@ import { Badge } from "../../components/ui/Badge";
 import { PatientIdField } from "../../components/patients/PatientPicker";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
-import { Input } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { tr } from "../../i18n";
@@ -71,7 +70,7 @@ export function AiGovernancePage() {
               {duplicates.matches.map((item, index) => (
                 <div key={`${item.left.patientId}-${item.right.patientId}-${index}`} className="rounded-2xl border border-[var(--color-border)] p-4">
                   <p className="font-semibold text-[var(--color-foreground)]">{n(item.left.fullName)} / {n(item.right.fullName)}</p>
-                  <p className="text-sm text-[var(--color-foreground-muted)]">{tr("systemPages.score")}: {item.score} • Matched: {item.matchedFields.join(", ")}</p>
+                  <p className="text-sm text-[var(--color-foreground-muted)]">{tr("systemPages.score")}: {item.score} • {tr("systemPages.matched", { fields: item.matchedFields.map((field) => tr(`systemPages.matchedField.${field}`)).join(", ") })}</p>
                 </div>
               ))}
             </div>

@@ -46,8 +46,6 @@ function rate(number, range) {
   return "normal";
 }
 
-const SEVERITY = { normal: 0, low: 1, high: 1, urgent: 2 };
-
 /** Worst status of a reading (for BP: the worse of the two numbers). */
 export function classifyReading(reading) {
   if (reading.metric === "bp") {

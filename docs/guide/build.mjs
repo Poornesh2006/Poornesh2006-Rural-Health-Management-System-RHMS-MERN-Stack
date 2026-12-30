@@ -4,7 +4,7 @@
  *   docs/Project-Guide.pdf   the A4 guide
  * Reports any page whose content does not fit.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
@@ -19,7 +19,6 @@ const OUT = join(ROOT, "frontend/public/guide");
 const PDF = join(ROOT, "docs/Project-Guide.pdf");
 rmSync(OUT, { recursive: true, force: true, maxRetries: 3 }); // made again below, so no old picture stays
 for (const folder of ["img", "films", "fonts"]) mkdirSync(join(OUT, folder), { recursive: true });
-const COLOR = Object.fromEntries(CHAPTERS.map(([id, , , , color]) => [id, color]));
 const FIRST = 3; // cover, contents, then the first chapter
 
 const anchor = (index) => pages[index].id || (firstOf(pages[index].chapter) === index ? pages[index].chapter : `page-${index + FIRST}`);
@@ -113,7 +112,7 @@ const report = await page.evaluate(() => {
     }
   };
   for (const sheet of document.querySelectorAll(".page")) {
-    const body = sheet.querySelector(".body"), box = body.getBoundingClientRect();
+    const body = sheet.querySelector(".body");
     if (!sheet.classList.contains("start")) body.style.setProperty("--top", `${[...sheet.querySelectorAll(":scope > h2, :scope > .sublead")].at(-1).getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + 8}px`);
     grow(body, "--fit", 1, 1.6, 0.02, "");
     grow(body, "--size", 10.6, body.querySelector(".shot") ? 11.6 : 12.4, 0.1, "pt");

@@ -14,7 +14,7 @@ export async function exportReport(request, response, next) {
   try {
     const result = await reportService.exportReport(request.query, request.user);
     response.setHeader("Content-Type", result.contentType);
-    response.setHeader("Content-Disposition", `attachment; filename=\"${result.filename}\"`);
+    response.setHeader("Content-Disposition", `attachment; filename="${result.filename}"`);
     response.send(result.buffer);
   } catch (error) {
     next(error);

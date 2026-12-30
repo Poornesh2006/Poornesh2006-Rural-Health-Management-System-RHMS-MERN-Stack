@@ -1,3 +1,4 @@
+import { parseChanges } from "../utils/parse-changes.js";
 import { ROLES } from "../constants/roles.js";
 import { beginWork } from "../db/transaction.js";
 import { Patient } from "../models/patient.model.js";
@@ -14,7 +15,6 @@ import {
   vaccinePayloadSchema,
   vaccinationScheduleSchema,
 } from "../validators/vaccination.validator.js";
-import { calculateAge } from "../utils/health-metrics.js";
 import { generateCertificateNumber, generateVaccineCode } from "../utils/id-generator.js";
 import { auditService } from "./audit.service.js";
 import { notificationService } from "./notification.service.js";
@@ -57,7 +57,7 @@ export const vaccinationService = {
 
   async updateVaccine(id, payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.NURSE, ROLES.HEALTH_WORKER]);
-    const parsed = vaccinePayloadSchema.partial().parse(payload);
+    const parsed = parseChanges(vaccinePayloadSchema, payload);
     const vaccine = await vaccinationRepository.findVaccineById(id);
     if (!vaccine) {
       const error = new Error("Vaccine not found");

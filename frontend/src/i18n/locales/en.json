@@ -1996,7 +1996,9 @@
     "usage": "Usage",
     "rejected": "Rejected",
     "approvalRate": "Approval rate",
-    "score": "Score"
+    "score": "Score",
+    "matched": "Matched: {{fields}}",
+    "matchedField": { "phone": "Phone", "dateOfBirth": "Date of birth", "fullName": "Name", "village": "Village" }
   },
   "vaccinationPage": {
     "catalogue": "Catalogue",

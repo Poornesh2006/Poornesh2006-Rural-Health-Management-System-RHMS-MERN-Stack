@@ -30,7 +30,7 @@ mongoose.set("autoIndex", false);
 
 const KEEP = new Set(["changelog", "changelog_lock"]);
 /** Filled by a migration in a new database, and written again by the builders. */
-const FROM_MIGRATIONS = "notificationtemplates";
+const FROM_MIGRATIONS = ["notificationtemplates", "systemsettings", "app_releases"];
 const args = new Set(process.argv.slice(2));
 
 /** Date helpers shared by every builder ("day -3" = three days ago, clinic time). */
@@ -71,7 +71,7 @@ async function run() {
   const db = mongoose.connection.db;
   const collections = (await db.listCollections({}, { nameOnly: true }).toArray()).map((item) => item.name).filter((name) => !KEEP.has(name) && !name.startsWith("system."));
   let hasData = false;
-  for (const name of collections) if (name !== FROM_MIGRATIONS && (await db.collection(name).estimatedDocumentCount())) hasData = true;
+  for (const name of collections) if (!FROM_MIGRATIONS.includes(name) && (await db.collection(name).estimatedDocumentCount())) hasData = true;
   if (hasData && !args.has("--reset")) {
     throw new Error('The database already has data. Use "npm run db:seed -- --reset" to clear it and start again.');
   }
@@ -83,7 +83,8 @@ async function run() {
     if (signUps) await restoreCounters(db, signUps);
   }
 
-  await db.collection(FROM_MIGRATIONS).deleteMany({});
+  // Versions added under Settings are kept with --keep-sign-ups.
+  for (const name of FROM_MIGRATIONS) if (!(signUps && name === "app_releases")) await db.collection(name).deleteMany({});
 
   await loadAllModels();
   const ctx = createContext();

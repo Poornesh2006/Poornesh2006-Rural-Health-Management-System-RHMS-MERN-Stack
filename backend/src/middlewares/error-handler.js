@@ -14,6 +14,22 @@ export function errorHandler(error, request, response, _next) {
     });
   }
 
+  // The database's own checks (a required value is missing, a value has the wrong form).
+  if (error?.name === "ValidationError" && error.errors) {
+    logger.warn({ requestId: request.id, message: error.message }, "Validation failed");
+    return response.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: Object.values(error.errors).map((issue) => ({ field: issue.path, message: issue.kind === "required" ? `${issue.path} is required` : issue.message })),
+    });
+  }
+
+  // A made-up or mistyped ID in the address.
+  if (error?.name === "CastError") {
+    logger.warn({ requestId: request.id, message: error.message }, "Unknown ID");
+    return response.status(404).json({ success: false, message: "Not found" });
+  }
+
   if (error?.code === 11000) {
     logger.warn({ requestId: request.id, keyPattern: error.keyPattern }, "Duplicate key error");
     return response.status(409).json({

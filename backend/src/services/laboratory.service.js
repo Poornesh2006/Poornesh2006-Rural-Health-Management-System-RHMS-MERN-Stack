@@ -1,12 +1,11 @@
+import { parseChanges } from "../utils/parse-changes.js";
 import { escapeRegex } from "../utils/security.js";
-import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
 import { LabRequest } from "../models/lab-request.model.js";
 import { LabResult } from "../models/lab-result.model.js";
 import { LabSample } from "../models/lab-sample.model.js";
 import { LabTestCatalogue } from "../models/lab-test-catalogue.model.js";
 import { Patient } from "../models/patient.model.js";
-import { Visit } from "../models/visit.model.js";
 import { laboratoryRepository } from "../repositories/laboratory.repository.js";
 import {
   doctorLabReviewSchema,
@@ -44,7 +43,7 @@ export const laboratoryService = {
 
   async updateTest(id, payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.LAB_TECHNICIAN]);
-    const parsed = labTestPayloadSchema.partial().parse(payload);
+    const parsed = parseChanges(labTestPayloadSchema, payload);
     const test = await laboratoryRepository.findTestById(id);
     if (!test) {
       const error = new Error("Lab test not found");
@@ -117,10 +116,12 @@ export const laboratoryService = {
     request.sampleCollectedAt = parsed.collectionDate ? new Date(parsed.collectionDate) : new Date();
     await request.save();
 
+    const tests = await LabTestCatalogue.find({ _id: { $in: request.tests.map((test) => test.testRef).filter(Boolean) } }, { specimenType: 1 }).lean();
+    const specimens = [...new Set(tests.map((test) => test.specimenType).filter(Boolean))].join(", ");
     const sample = await LabSample.create({
       labRequestRef: request._id,
       sampleId: await generateSampleId(),
-      specimenType: parsed.specimenType,
+      specimenType: parsed.specimenType || specimens,
       collectionDate: request.sampleCollectedAt,
       collectedBy: actor?.sub || null,
       collectionLocation: parsed.collectionLocation,

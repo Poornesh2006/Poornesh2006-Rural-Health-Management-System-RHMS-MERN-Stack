@@ -1,5 +1,5 @@
 /* The words and pictures of the guide, page by page. */
-import { DIALOG, PAGE, bullets, cards, cols, film, h3, icon, important, note, opener, p, page, phone, role, row, scene, shot, steps, tablet, tip } from "./parts.mjs";
+import { DIALOG, PAGE, bullets, cards, cols, film, h3, icon, important, note, opener, page, phone, role, row, scene, shot, steps, tablet, tip } from "./parts.mjs";
 import { architecture, databaseMap, flow, gantt, messageTimeline, scoreRings, sameDay } from "./charts.mjs";
 import { readFileSync } from "node:fs";
 import { CLINIC } from "./settings.mjs";

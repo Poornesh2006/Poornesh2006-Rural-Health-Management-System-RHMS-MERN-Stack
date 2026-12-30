@@ -11,10 +11,11 @@ function redactPatient(patient) {
     gender: patient.gender,
     age: patient.age,
     village: patient.address?.village || "",
+    medicalFlags: { allergies: patient.medicalFlags?.allergies || [], chronicDiseases: patient.medicalFlags?.chronicDiseases || [] },
   };
 }
 
-function buildMockSummary(patient, visits) {
+function buildSummary(patient, visits) {
   const recent = visits.slice(0, 3);
   return [
     DISCLAIMER,
@@ -36,7 +37,7 @@ export const aiService = {
 
     const visits = await Visit.find({ patientId }).sort({ visitDate: -1 }).limit(10).lean();
     const redactedPatient = redactPatient(patient);
-    const draft = buildMockSummary(redactedPatient, visits);
+    const draft = buildSummary(redactedPatient, visits);
     const audit = await AiAudit.create({
       feature: "visit-history-summary",
       provider: "mock",

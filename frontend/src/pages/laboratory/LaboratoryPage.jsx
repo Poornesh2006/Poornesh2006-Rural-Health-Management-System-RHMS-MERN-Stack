@@ -78,7 +78,7 @@ function LabRequestWorkspace({ request, onUpdated }) {
             <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/acknowledge`); await onUpdated(); }} size="sm" type="button">{tr("labPage.acknowledge")}</Button>
           ) : null}
           {["acknowledged", "sample_pending", "recollection_required"].includes(request.status) ? (
-            <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/collect-sample`, { specimenType: "Blood", collectionLocation: "Main Lab" }); await onUpdated(); }} size="sm" type="button">{tr("labPage.collectSample")}</Button>
+            <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/collect-sample`, {}); await onUpdated(); }} size="sm" type="button">{tr("labPage.collectSample")}</Button>
           ) : null}
           {["sample_collected"].includes(request.status) ? (
             <Button onClick={async () => { await saving.post(`/laboratory/requests/${request._id}/start-processing`); await onUpdated(); }} size="sm" type="button">{tr("labPage.startProcessing")}</Button>

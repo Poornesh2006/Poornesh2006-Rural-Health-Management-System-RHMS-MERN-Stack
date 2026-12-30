@@ -6,7 +6,6 @@ import { QueueEntry } from "../models/queue-entry.model.js";
 import { DoctorSchedule } from "../models/doctor-schedule.model.js";
 import { Prescription } from "../models/prescription.model.js";
 import { MedicineBatch } from "../models/medicine-batch.model.js";
-import { LabRequest } from "../models/lab-request.model.js";
 import { LabResult } from "../models/lab-result.model.js";
 import { Notification } from "../models/notification.model.js";
 import { receptionService } from "./reception.service.js";

@@ -86,7 +86,7 @@ export function Header({ onOpenMobileNav }) {
         <FamilySwitcher />
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2" ref={menusRef}>
-          <div className="hidden xl:block">
+          <div className="hidden 2xl:block">
             <ConnectivityStatus />
           </div>
           <div className="hidden xl:block">
@@ -133,7 +133,7 @@ export function Header({ onOpenMobileNav }) {
               <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
                 {initialsOf(user?.fullName)}
               </span>
-              <span className="hidden min-w-0 text-left xl:block">
+              <span className="hidden min-w-0 text-left 2xl:block">
                 <span className="block max-w-[10rem] truncate text-sm font-semibold text-fg">{n(user?.fullName)}</span>
                 <span className="block text-xs text-fg-muted">{roleLabel}</span>
               </span>

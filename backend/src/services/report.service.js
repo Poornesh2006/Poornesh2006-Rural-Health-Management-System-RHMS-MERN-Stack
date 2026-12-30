@@ -1,3 +1,4 @@
+import { parseChanges } from "../utils/parse-changes.js";
 import { Appointment } from "../models/appointment.model.js";
 import { AuditLog } from "../models/audit-log.model.js";
 import { LabRequest } from "../models/lab-request.model.js";
@@ -215,7 +216,7 @@ export const reportService = {
 
   async updateSavedReport(id, payload, actor) {
     analyticsPermissionService.assertAccess(actor, "reports");
-    const parsed = savedReportSchema.partial().parse(payload);
+    const parsed = parseChanges(savedReportSchema, payload);
     const saved = await SavedReport.findById(id);
     if (!saved) {
       const error = new Error("Saved report not found");

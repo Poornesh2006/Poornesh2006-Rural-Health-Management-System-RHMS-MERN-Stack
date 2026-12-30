@@ -1,3 +1,4 @@
+import { parseChanges } from "../utils/parse-changes.js";
 import { escapeRegex } from "../utils/security.js";
 import { ROLES } from "../constants/roles.js";
 import { beginWork } from "../db/transaction.js";
@@ -8,7 +9,6 @@ import { Prescription } from "../models/prescription.model.js";
 import { StockMovement } from "../models/stock-movement.model.js";
 import { Supplier } from "../models/supplier.model.js";
 import { Patient } from "../models/patient.model.js";
-import { Visit } from "../models/visit.model.js";
 import { pharmacyRepository } from "../repositories/pharmacy.repository.js";
 import {
   medicinePayloadSchema,
@@ -73,7 +73,7 @@ export const pharmacyService = {
 
   async updateMedicine(id, payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.PHARMACIST]);
-    const parsed = medicinePayloadSchema.partial().parse(payload);
+    const parsed = parseChanges(medicinePayloadSchema, payload);
     const medicine = await pharmacyRepository.findMedicineById(id);
     if (!medicine) {
       const error = new Error("Medicine not found");
@@ -107,7 +107,7 @@ export const pharmacyService = {
 
   async updateSupplier(id, payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.PHARMACIST]);
-    const parsed = supplierPayloadSchema.partial().parse(payload);
+    const parsed = parseChanges(supplierPayloadSchema, payload);
     const supplier = await pharmacyRepository.findSupplierById(id);
     if (!supplier) {
       const error = new Error("Supplier not found");

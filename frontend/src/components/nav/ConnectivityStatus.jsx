@@ -4,7 +4,7 @@ import { useConnectivity } from "../../context/ConnectivityContext";
 import { currentLocale } from "../../i18n";
 
 export function ConnectivityStatus() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { isOnline, syncState, pendingCount } = useConnectivity();
 
   const tone = !isOnline ? "danger" : syncState === "syncing" ? "warning" : "success";
