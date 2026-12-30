@@ -138,7 +138,7 @@ async function film(name, { title, role, desktop = false, start = "/", note = ""
 
   const mp4 = join(OUT, `${name}.mp4`);
   const run = (...args) => execFileSync(FFMPEG, ["-y", "-loglevel", "error", ...args], { cwd: folder });
-  run("-f", "concat", "-safe", "0", "-i", "list.txt", "-vf", "fps=25,scale=1600:900:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-movflags", "+faststart", mp4);
+  run("-f", "concat", "-safe", "0", "-i", "list.txt", "-vf", "fps=25,scale=1600:900:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-t", "29.5", "-movflags", "+faststart", mp4);
   run("-i", mp4, "-vf", "fps=8,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", join(OUT, `${name}.gif`));
   run("-sseof", "-1.2", "-i", mp4, "-frames:v", "1", "-q:v", "3", join(folder, "poster.jpg"));
   const seconds = end - frames[0].at;
