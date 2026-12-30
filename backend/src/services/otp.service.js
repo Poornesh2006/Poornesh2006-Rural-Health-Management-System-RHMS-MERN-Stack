@@ -96,7 +96,10 @@ export const otpService = {
     });
     const channel = await sendCode({ phone, email, code, language, user });
     if (channel) await OtpCode.updateOne({ _id: row._id }, { $set: { channel } });
-    else if (input.purpose === "signup") throw httpError(502, "We couldn't send the code. Check the number and email, then try again.");
+    else if (input.purpose === "signup") {
+      // Written for the person signing up, so it is shown in production too.
+      throw Object.assign(httpError(502, "We couldn't send the code. Check the number and email, then try again."), { expose: true });
+    }
     // For existing accounts stay silent about failures: the answer must not reveal that the account exists.
     return { sent: true, minutes: CODE_MINUTES, ...(input.purpose === "signup" ? { channel } : {}) };
   },
