@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -199,18 +200,35 @@ export function LandingPage() {
               ) : null}
             </Card>
             {hasMap ? (
-              <iframe
-                className="h-72 w-full rounded-xl border border-line lg:h-full lg:min-h-80"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${clinic.longitude - 0.012}%2C${clinic.latitude - 0.008}%2C${clinic.longitude + 0.012}%2C${clinic.latitude + 0.008}&layer=mapnik&marker=${clinic.latitude}%2C${clinic.longitude}`}
-                title={t("site.map", { name: clinic.name })}
-              />
+              <ClinicMap clinic={clinic} />
             ) : null}
           </div>
         </Section>
       ) : null}
     </PublicLayout>
+  );
+}
+
+/** The map comes from another website and is heavy, so it loads only when asked for. */
+function ClinicMap({ clinic }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const frame = "h-72 w-full rounded-xl border border-line lg:h-full lg:min-h-80";
+  if (!open) {
+    return (
+      <button className={`${frame} flex flex-col items-center justify-center gap-3 bg-surface text-fg-secondary transition-colors hover:border-primary hover:text-primary`} onClick={() => setOpen(true)} type="button">
+        <FiMapPin aria-hidden="true" size={32} />
+        <span className="font-semibold">{t("site.showMap")}</span>
+      </button>
+    );
+  }
+  return (
+    <iframe
+      className={frame}
+      referrerPolicy="no-referrer"
+      src={`https://www.openstreetmap.org/export/embed.html?bbox=${clinic.longitude - 0.012}%2C${clinic.latitude - 0.008}%2C${clinic.longitude + 0.012}%2C${clinic.latitude + 0.008}&layer=mapnik&marker=${clinic.latitude}%2C${clinic.longitude}`}
+      title={t("site.map", { name: clinic.name })}
+    />
   );
 }
 

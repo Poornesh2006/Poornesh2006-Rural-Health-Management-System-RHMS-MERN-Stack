@@ -6,7 +6,6 @@ import { CodeInput } from "../../components/auth/CodeInput";
 import { Button } from "../../components/ui/Button";
 import { Input, Select } from "../../components/ui/Input";
 import { PasswordInput } from "../../components/ui/PasswordInput";
-import { LoadingBlock } from "../../components/ui/Spinner";
 import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { useAuth } from "../../context/AuthContext";
 import { useApi } from "../../hooks/useApi";
@@ -24,7 +23,7 @@ export function SignUpPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { signUp } = useAuth();
-  const { data, loading } = useApi("/public/clinic");
+  const { data } = useApi("/public/clinic");
   const [form, setForm] = useState(EMPTY);
   const [step, setStep] = useState("details");
   const [errors, setErrors] = useState({});
@@ -32,7 +31,7 @@ export function SignUpPage() {
   const [busy, setBusy] = useState(false);
 
   const codes = data?.codes || {};
-  const emailNeeded = !codes.sms;
+  const emailNeeded = Boolean(data) && !codes.sms;
   const phone = form.phone.replace(/\D/g, "").slice(-10);
   const email = form.email.trim();
 
@@ -109,10 +108,10 @@ export function SignUpPage() {
     </>
   );
 
-  if (loading || (data && !codes.sms && !codes.email)) {
+  if (data && !codes.sms && !codes.email) {
     return (
       <AuthLayout footer={footer} title={t("signup.title")}>
-        {loading ? <div className="flex min-h-[46rem] items-center justify-center"><LoadingBlock label={t("common.loading")} /></div> : <p className="text-fg-secondary">{t("signup.closed", { phone: data.clinic.contactPhone })}</p>}
+        <p className="text-fg-secondary">{t("signup.closed", { phone: data.clinic.contactPhone })}</p>
       </AuthLayout>
     );
   }
