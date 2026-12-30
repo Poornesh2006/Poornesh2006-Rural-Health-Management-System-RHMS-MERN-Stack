@@ -71,7 +71,7 @@ const env = {
   SMTP_PORT: "2526",
   SMTP_USER: "",
   SMTP_PASS: "",
-  EMAIL_FROM: "clinic@kallurphc.example",
+  EMAIL_FROM: "clinic@rhms.example",
   // Same as the live site today: email is connected, SMS is not.
   SMS_PROVIDER: "twilio",
   TWILIO_ACCOUNT_SID: "",

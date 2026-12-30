@@ -17,6 +17,7 @@ import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { addDays, formatDateTime, todayIso } from "../../utils/care-plan";
 import { DeliveryChannelsCard } from "../../components/reminders/DeliveryChannelsCard";
 import { tr, codeLabel } from "../../i18n";
+import { n } from "../../utils/names";
 
 // Reminder types; labels are getters so they follow the app language.
 const TYPE_LABELS = Object.defineProperties(
@@ -146,7 +147,7 @@ export function RemindersPage() {
         get label() { return tr("remindersStaff.patient"); },
         render: (value, row) => (
           <div>
-            <p className="text-fg">{value || "—"}</p>
+            <p className="text-fg">{n(value) || "—"}</p>
             <p className="text-xs text-fg-muted">
               {row.patientId}
               {row.audience === "staff" ? " · to doctor" : ""}

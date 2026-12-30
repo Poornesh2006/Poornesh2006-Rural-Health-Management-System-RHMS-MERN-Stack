@@ -192,11 +192,9 @@ export const familyService = {
       throw httpError(409, "This person seems to be registered at the clinic already. Use “Link an existing patient” with their patient ID.");
     }
 
-    const fullName = `${input.firstName} ${input.lastName}`.trim();
     const patient = await createPatientRecord({
       firstName: input.firstName,
       lastName: input.lastName,
-      fullName,
       gender: input.gender,
       dateOfBirth,
       age: calculateAge(dateOfBirth),

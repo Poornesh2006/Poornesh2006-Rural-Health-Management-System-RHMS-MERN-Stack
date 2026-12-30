@@ -10,6 +10,8 @@ import { DEFAULT_REMINDER_PREFERENCE, ReminderPreference } from "../models/remin
 import { User } from "../models/user.model.js";
 import { localeOf, normaliseLanguage } from "../utils/i18n.js";
 import { toE164India } from "./channels/outbox.js";
+import { bothScripts } from "../utils/person-name.js";
+import { namesService } from "./names.service.js";
 import { getClinicInfo } from "./clinic-info.service.js";
 import { familyService } from "./family.service.js";
 import { messageQueueService } from "./message-queue.service.js";
@@ -126,7 +128,10 @@ export const patientMessageService = {
       }
       const { language } = person;
       const name = person.familyName || patient.fullName;
-      const values = { patient_name: name, patient_id: patient.patientId, clinic_name: clinic.shortName, recipient_name: person.patient.firstName || person.patient.fullName, ...variables(language) };
+      const names = Object.fromEntries(await Promise.all(Object.entries(variables(language)).map(async ([key, value]) => [key, key === "doctor_name" ? await namesService.inLanguage(language, value) : value])));
+      const recipient = person.patient.firstName || person.patient.fullName;
+      const greetingName = language === "ta" ? bothScripts(recipient, person.patient.firstNameTa) : recipient;
+      const values = { patient_name: await namesService.inLanguage(language, name), patient_id: patient.patientId, clinic_name: clinic.shortName, recipient_name: greetingName, ...names };
       const link = actionUrl || MESSAGE_LINKS[code] || "";
 
       // 1) The app itself: bell, plus push on devices that turned it on.
@@ -166,7 +171,7 @@ export const patientMessageService = {
           variables: values,
           language,
           address,
-          recipientName: person.patient.firstName || person.patient.fullName,
+          recipientName: greetingName,
           patientRef: patient._id,
           userRef: person.user?._id || null,
           category,

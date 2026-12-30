@@ -1,10 +1,14 @@
 /* The words and pictures of the guide, page by page. */
 import { DIALOG, PAGE, bullets, cards, cols, film, h3, icon, important, note, opener, p, page, phone, role, row, scene, shot, steps, tablet, tip } from "./parts.mjs";
 import { architecture, databaseMap, flow, gantt, messageTimeline, scoreRings, sameDay } from "./charts.mjs";
+import { readFileSync } from "node:fs";
+import { CLINIC } from "./settings.mjs";
+
+const { clinic, project } = JSON.parse(readFileSync(CLINIC, "utf8"));
 
 /* 1. Introduction */
 page("intro", "Introduction", `${opener("intro")}
-  <p class="lead">RHMS (Rural Health Management System) is a website and phone app that runs a village clinic. Patients book visits and get reminders. Doctors, reception and the administrator do their daily work in the same place.</p>
+  <p class="lead">RHMS – Rural Primary Health and Visit History Management System is a website and phone app that runs a village clinic. Patients book visits and get reminders. Doctors, reception and the administrator do their daily work in the same place.</p>
   ${h3("The problem")}
   ${cards([
     ["file", "Paper gets lost", "Old prescriptions and reports are hard to find when the doctor needs them.", "rose"],
@@ -207,10 +211,10 @@ page("messages", "Automatic messages", `${opener("messages")}
 
 page("messages", "When each message is sent", `${messageTimeline()}`, { lead: "Follow one patient, from the first day to the next year.", id: "message-times" });
 
-page("messages", "Real emails from the app", `<div class="mails">${shot("mail-your-code-is", { kind: "mail", cap: "The sign-up code" })}${shot("mail-welcome-to-phc-kallur", { kind: "mail", cap: "Welcome" })}${shot("mail-appointment-confirmed", { kind: "mail", cap: "Appointment confirmed" })}${shot("mail-clinic-visit-tomorrow", { kind: "mail", cap: "The reminder, the evening before" })}</div>
+page("messages", "Real emails from the app", `<div class="mails">${shot("mail-your-code-is", { kind: "mail", cap: "The sign-up code" })}${shot("mail-welcome-to-phc-kalguddapatti", { kind: "mail", cap: "Welcome" })}${shot("mail-appointment-confirmed", { kind: "mail", cap: "Appointment confirmed" })}${shot("mail-clinic-visit-tomorrow", { kind: "mail", cap: "The reminder, the evening before" })}</div>
   <p>The app wrote these emails while this guide was being made. The patient is invented.</p>`, { lead: "Short, clear, and with one button." });
 
-page("messages", "Notifications and the reminder log", `${cols(phone("notifications-phone", { cap: "What the patient sees" }), `${await film("reminder", "A reminder arrives", 18)}${note("For the film, the clock was moved to 6 PM on the day before the visit. The reminder itself is real.")}`, "phone-left")}
+page("messages", "Notifications and the reminder log", `${cols(phone("notifications-phone", { cap: "What the patient sees" }), `${await film("reminder", "A reminder arrives", 20)}${note("For the film, the clock was moved to 6 PM on the day before the visit. The reminder itself is real.")}`, "phone-left")}
   ${shot("reminder-log", { cap: "What the clinic sees: every reminder, and whether it was sent. “Simulated” marks reminders sent early for this guide, by moving the clock forward." })}`, { id: "reminder-film" });
 
 /* 6. Devices */
@@ -336,13 +340,15 @@ page("faq", "If something goes wrong", `<table><thead><tr><th>What you see</th><
 
 /* 13. Credits */
 page("credits", "Contact and credits", `${opener("credits")}
-  <div class="by"><p>Designed and built by</p><h3>Poornesh</h3><p>A student mini project, semester 8, 2026</p></div>
+  <div class="by"><p>${project.name}</p><h3>Project team</h3>${project.team.map((person) => `<p class="member"><b>${person.registerNumber}</b> – ${person.name}</p>`).join("")}<p>${project.department}</p></div>
   ${cards([
     ["cloud", "The live site", `<a href="https://rhms-village-clinic.onrender.com">rhms-village-clinic.onrender.com</a>`, "teal"],
     ["play", "This guide, with films", `<a href="https://rhms-village-clinic.onrender.com/guide/">rhms-village-clinic.onrender.com/guide</a>`, "amber"],
     ["file", "The code", `<a href="https://github.com/Poornesh2006/Poornesh2006-Rural-Health-Management-System-RHMS-MERN-Stack">The project on GitHub</a>`, "blue"],
     ["chat", "Contact", `Open an <a href="https://github.com/Poornesh2006/Poornesh2006-Rural-Health-Management-System-RHMS-MERN-Stack/issues">issue on GitHub</a> with a question or an idea`, "rose"],
   ], "two")}
+  ${h3("The health centre in this guide")}
+  <p><b data-clinic="name">${clinic.name}</b><br><span data-clinic="address">${clinic.address}</span></p>
   ${h3("With thanks to")}
   <p>React, Vite, Tailwind CSS, Node.js, Express, MongoDB, Playwright, and the Inter and Noto Sans Tamil typefaces. Hosting by Render and MongoDB Atlas, email by Brevo. Built with help from Claude Code.</p>
   <p class="small">The clinic, staff and patients in this guide are invented. Illustrations and icons were drawn for it. RHMS supports a clinic's work. It does not give medical advice.</p>`, { lead: "Who built it, and where to find it." });

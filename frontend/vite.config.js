@@ -42,7 +42,7 @@ export default defineConfig({
       includeAssets: ["icon.svg", "icons/*.png"],
       manifest: {
         id: "/",
-        name: "RHMS — Rural Health",
+        name: "RHMS – Rural Primary Health and Visit History Management System",
         short_name: "RHMS",
         description: "Visits, medicine reminders and health records for your family.",
         lang: "en",

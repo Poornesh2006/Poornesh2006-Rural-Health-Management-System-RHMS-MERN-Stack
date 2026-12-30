@@ -14,12 +14,15 @@ import { codeLabel, currentLocale, tr } from "../../i18n";
 import { api } from "../../services/api";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { downloadFile } from "../../utils/download";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 const EMPTY = { patientId: "", destinationFacility: "", reason: "", clinicalSummary: "", urgency: "routine", patientAgreed: false };
 const URGENCY = { routine: "routine", priority: "priority", urgent: "urgent", "emergency-transfer": "emergencyTransfer" };
 
 /** Send a patient to another hospital, with their consent, and follow what happens. */
 export function ReferralsPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const toast = useToast();
   const { data: referrals, loading, error, reload } = useApi("/platform/referrals");
   const { data: context } = useApi("/platform/context");
@@ -120,7 +123,7 @@ export function ReferralsPage() {
             {(referrals || []).map((item) => (
               <li key={item._id} className="flex flex-wrap items-start justify-between gap-3 py-4">
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="font-semibold text-fg">{item.patient?.fullName || item.referralNumber}</p>
+                  <p className="font-semibold text-fg">{n(item.patient?.fullName) || item.referralNumber}</p>
                   <p className="text-sm text-fg-secondary">{item.reason}</p>
                   <p className="text-sm text-fg-muted">
                     {item.destinationFacility?.name} · {new Date(item.sentAt || item.createdAt).toLocaleDateString(currentLocale(), { day: "numeric", month: "short", year: "numeric" })}

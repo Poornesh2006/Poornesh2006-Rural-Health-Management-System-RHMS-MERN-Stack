@@ -14,4 +14,7 @@ for (const folder of [MAIL, SHOTS, VIDEO]) mkdirSync(folder, { recursive: true }
 export const SITE = "http://localhost:4173";
 export const API = "http://localhost:5055/api/v1";
 export const LIVE = "https://rhms-village-clinic.onrender.com";
+/** The clinic's name, address and the project team, as the app gave them when the pictures were taken. */
+export const CLINIC = join(WORK, "clinic.json");
+export const LIVE_API = "https://rhms-village-clinic-api.onrender.com/api/v1";
 export const DATABASE = "mongodb://localhost:27017/rhms_guide";

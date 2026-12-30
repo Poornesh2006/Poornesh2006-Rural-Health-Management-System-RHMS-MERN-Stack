@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FiClock, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import { api } from "../../services/api";
+import { ProjectCredits } from "../../components/ProjectCredits";
 import { Badge } from "../../components/ui/Badge";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -8,6 +9,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { LoadingBlock } from "../../components/ui/Spinner";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { tr } from "../../i18n";
+import { departmentName } from "../../utils/doctors";
 
 const SERVICE_KEYS = ["records", "appointments", "care", "reminders", "family", "languages"];
 
@@ -52,7 +54,7 @@ export function AboutProjectPage() {
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {facility.departments.map((department) => (
                     <Badge key={department} tone="neutral">
-                      {department}
+                      {departmentName(department)}
                     </Badge>
                   ))}
                 </div>
@@ -73,6 +75,15 @@ export function AboutProjectPage() {
           ))}
         </CardContent>
       </Card>
+
+      {clinic?.project ? (
+        <Card>
+          <CardHeader title={tr("project.title")} />
+          <CardContent className="text-sm">
+            <ProjectCredits project={clinic.project} />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <p className="text-xs text-fg-muted">{tr("about.notice")}</p>
     </div>

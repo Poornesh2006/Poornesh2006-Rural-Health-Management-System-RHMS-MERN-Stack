@@ -1,99 +1,63 @@
 /*
- * Reference data for the seed: a fictional clinic in Vellore district.
- * All people, phone numbers and addresses are made up.
+ * Reference data for the seed: a fictional health centre in Krishnagiri
+ * district. The people are in people.js. Phone numbers and PIN codes of the
+ * centre are left empty until an administrator adds them under Settings.
  */
 
-export const ORGANIZATION = {
-  organizationCode: "ORG-VLR-01",
-  name: "Vellore District Health Society",
-  type: "government",
-  address: { line1: "Collectorate Campus", district: "Vellore", state: "Tamil Nadu", pinCode: "632009" },
-  contactDetails: { phone: "0416 225 2110", email: "dhs.vellore@kallurphc.example" },
-};
+const DISTRICT = { district: "Krishnagiri", state: "Tamil Nadu", pinCode: "", country: "India" };
 
-export const CLINIC_HOURS = "Mon–Sat 9:00 AM – 1:00 PM and 4:00 PM – 6:00 PM";
+export const ORGANIZATION = {
+  organizationCode: "ORG-KGI-01",
+  name: "Krishnagiri District Health Society",
+  type: "government",
+  address: { line1: "", district: "Krishnagiri", state: "Tamil Nadu", pinCode: "" },
+  contactDetails: { phone: "", email: "" },
+};
 
 export const FACILITIES = [
   {
-    key: "kallur",
-    facilityCode: "PHC-KLR",
+    key: "main",
+    facilityCode: "PHC-KGP",
     facilityType: "PHC",
-    name: "Primary Health Centre, Kallur",
-    shortName: "PHC Kallur",
-    address: { line1: "Main Road", village: "Kallur", block: "Kaniyambadi", district: "Vellore", state: "Tamil Nadu", pinCode: "632102" },
-    phone: "0416 227 4310",
-    latitude: 12.8493,
-    longitude: 79.1174,
-    email: "phc.kallur@kallurphc.example",
-    workingHours: CLINIC_HOURS,
-    departments: ["General Medicine", "Paediatrics", "Obstetrics & Gynaecology", "Dental", "Pharmacy", "Laboratory", "Vaccination"],
+    name: "Primary Health Centre, Kalguddapatti",
+    shortName: "PHC Kalguddapatti",
+    address: { line1: "Sri Vinayaga Vidyalaya Matric School", line2: "", village: "Kalguddapatti", ...DISTRICT },
+    phone: "",
+    email: "",
+    // Kalguddapatti on the map
+    latitude: 12.3734904,
+    longitude: 78.1569467,
+    workingHours: "Mon–Sat 9:00 AM – 1:00 PM and 4:00 PM – 7:00 PM",
+    departments: ["General Medicine", "Paediatrics", "Obstetrics & Gynaecology", "Orthopaedics", "Dermatology", "ENT", "Ophthalmology", "Dental", "Pharmacy", "Laboratory", "Vaccination"],
     services: ["Outpatient care", "Antenatal care", "Immunisation", "Laboratory", "Pharmacy", "Dental care"],
   },
   {
-    key: "melaur",
-    facilityCode: "HSC-MLR",
+    key: "mathur",
+    facilityCode: "HSC-MTR",
     facilityType: "sub_centre",
-    name: "Health Sub Centre, Melaur",
-    shortName: "HSC Melaur",
-    address: { line1: "Near Panchayat Office", village: "Melaur", block: "Kaniyambadi", district: "Vellore", state: "Tamil Nadu", pinCode: "632105" },
-    phone: "0416 227 4388",
-    email: "hsc.melaur@kallurphc.example",
+    name: "Health Sub Centre, Mathur",
+    shortName: "HSC Mathur",
+    address: { line1: "", village: "Mathur", ...DISTRICT },
+    phone: "",
+    email: "",
     workingHours: "Mon–Sat 9:00 AM – 4:00 PM",
     departments: ["General Medicine", "Vaccination"],
     services: ["Outpatient care", "Immunisation", "Home visits"],
   },
   {
     key: "district",
-    facilityCode: "DHQH-VLR",
+    facilityCode: "DHQH-KGI",
     facilityType: "district_hospital",
-    name: "District Headquarters Hospital, Vellore",
-    shortName: "DHQH Vellore",
-    address: { line1: "Hospital Road", district: "Vellore", state: "Tamil Nadu", pinCode: "632004" },
-    phone: "0416 222 1100",
-    email: "dhqh.vellore@kallurphc.example",
+    name: "District Headquarters Hospital, Krishnagiri",
+    shortName: "DHQH Krishnagiri",
+    address: { line1: "", village: "Krishnagiri", ...DISTRICT },
+    phone: "",
+    email: "",
     workingHours: "Open 24 hours",
     departments: ["General Medicine", "General Surgery", "Obstetrics & Gynaecology", "Paediatrics", "Cardiology", "Orthopaedics"],
     services: ["Emergency", "Inpatient care", "Surgery", "Specialist referral"],
   },
 ];
-
-/* Staff. `email` is the sign-in; every staff account uses SEED_STAFF_PASSWORD. */
-export const STAFF = [
-  { key: "admin", role: "admin", fullName: "R. Senthil Kumar", email: "admin@kallurphc.example", phone: "9443100001" },
-  {
-    key: "priya", role: "doctor", fullName: "Dr. Priya Natarajan", email: "doctor@kallurphc.example", phone: "9443100011",
-    profile: { registrationNumber: "TNMC 84213", qualification: "MBBS, MD (General Medicine)", specialization: "General Medicine", languages: ["Tamil", "English"], experienceYears: 12, bio: "Looks after diabetes, blood pressure and other long-term conditions at the PHC." },
-    schedule: { department: "General Medicine", workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], shiftStart: "09:00", shiftEnd: "18:00", breakPeriods: [{ start: "13:00", end: "16:00" }], slotDuration: 15, maximumAppointments: 24, consultationRoom: "Room 1" },
-  },
-  {
-    key: "karthik", role: "doctor", fullName: "Dr. Karthik Subramanian", email: "karthik.s@kallurphc.example", phone: "9443100012",
-    profile: { registrationNumber: "TNMC 91877", qualification: "MBBS, DCH", specialization: "Paediatrics", languages: ["Tamil", "English", "Telugu"], experienceYears: 8, bio: "Child health, growth checks and immunisation." },
-    schedule: { department: "Paediatrics", workingDays: ["Monday", "Wednesday", "Friday"], shiftStart: "09:00", shiftEnd: "13:00", breakPeriods: [], slotDuration: 20, maximumAppointments: 12, consultationRoom: "Room 2" },
-  },
-  {
-    key: "meenakshi", role: "doctor", fullName: "Dr. Meenakshi Sundaram", email: "meenakshi.s@kallurphc.example", phone: "9443100013",
-    profile: { registrationNumber: "TNMC 77540", qualification: "MBBS, DGO", specialization: "Obstetrics & Gynaecology", languages: ["Tamil", "English"], experienceYears: 15, bio: "Antenatal and postnatal care, family planning." },
-    schedule: { department: "Obstetrics & Gynaecology", workingDays: ["Tuesday", "Thursday", "Saturday"], shiftStart: "09:00", shiftEnd: "13:00", breakPeriods: [], slotDuration: 20, maximumAppointments: 12, consultationRoom: "Room 3" },
-  },
-  {
-    key: "arun", role: "doctor", fullName: "Dr. Arun Prakash", email: "arun.p@kallurphc.example", phone: "9443100014",
-    profile: { registrationNumber: "TNDC 30982", qualification: "BDS", specialization: "Dental", languages: ["Tamil", "English"], experienceYears: 6, bio: "Tooth pain, fillings, extractions and gum care." },
-    schedule: { department: "Dental", workingDays: ["Monday", "Tuesday", "Thursday", "Friday"], shiftStart: "10:00", shiftEnd: "13:00", breakPeriods: [], slotDuration: 30, maximumAppointments: 6, consultationRoom: "Dental room" },
-  },
-  { key: "lakshmi", role: "receptionist", fullName: "Lakshmi Devi", email: "reception@kallurphc.example", phone: "9443100021" },
-  { key: "gopal", role: "receptionist", fullName: "Gopal Krishnan", email: "gopal.k@kallurphc.example", phone: "9443100022" },
-  { key: "kannan", role: "pharmacist", fullName: "Kannan Velu", email: "pharmacy@kallurphc.example", phone: "9443100031" },
-  { key: "meena", role: "lab_technician", fullName: "Meena Rajendran", email: "lab@kallurphc.example", phone: "9443100041" },
-  { key: "anitha", role: "health_worker", fullName: "Anitha Murugan", email: "healthworker@kallurphc.example", phone: "9443100051", facility: "melaur" },
-  { key: "saravanan", role: "health_worker", fullName: "Saravanan Palani", email: "saravanan.p@kallurphc.example", phone: "9443100052" },
-];
-
-export const VILLAGES = ["Kallur", "Melaur", "Pallikonda", "Odugathur", "Kaniyambadi", "Ammundi"];
-
-export const FEMALE_NAMES = ["Lakshmi", "Meena", "Kavitha", "Revathi", "Saranya", "Deepa", "Vasanthi", "Malathi", "Jayanthi", "Anjali", "Priya", "Sumathi", "Chitra", "Gowri", "Pavithra", "Nandhini", "Bhuvana", "Kalaivani", "Thenmozhi", "Valli", "Indira", "Shanthi", "Rani", "Muthulakshmi"];
-export const MALE_NAMES = ["Murugan", "Senthil", "Ravi", "Suresh", "Karthik", "Prakash", "Ramesh", "Velu", "Mani", "Arjun", "Ganesan", "Balaji", "Siva", "Dinesh", "Mohan", "Elango", "Palani", "Kumaran", "Ilango", "Selvam", "Rajendran", "Vijay"];
-export const FAMILY_NAMES = ["Kumar", "Raman", "Subramani", "Natarajan", "Shanmugam", "Velmurugan", "Pandian", "Krishnan", "Arumugam", "Govindan", "Sekar", "Annamalai", "Chinnasamy", "Perumal", "Ramasamy", "Duraisamy"];
-export const OCCUPATIONS = ["Farmer", "Daily wage worker", "Homemaker", "Weaver", "Teacher", "Shop owner", "Driver", "Tailor", "Construction worker", "Retired", "Student", "Dairy farmer"];
 
 /* Long-term conditions and what a visit for each looks like. */
 export const CONDITIONS = {
@@ -137,8 +101,6 @@ export const ACUTE_VISITS = [
   { complaint: "Cough and cold for 4 days", diagnosis: "Upper respiratory tract infection", advice: "Steam inhalation twice a day. Warm water to drink.", medicines: ["amoxicillin500", "cetirizine10", "paracetamol650"], labs: [] },
   { complaint: "Loose stools since yesterday", diagnosis: "Acute gastroenteritis", advice: "ORS after every loose stool. Eat light food like rice gruel.", medicines: ["ors", "zinc20", "metronidazole400"], labs: [] },
   { complaint: "Burning sensation in the stomach", diagnosis: "Acid peptic disease", advice: "Eat small meals on time. Avoid spicy food and tea on an empty stomach.", medicines: ["pantoprazole40", "domperidone10"], labs: [] },
-  { complaint: "Knee pain while walking", diagnosis: "Osteoarthritis of both knees", advice: "Gentle knee exercises daily. Reduce weight if possible.", medicines: ["diclofenacGel", "calciumD3"], labs: [] },
-  { complaint: "Itching and rash on the arms", diagnosis: "Allergic dermatitis", advice: "Avoid the soap or plant that caused the rash. Keep the skin dry.", medicines: ["cetirizine10", "calamine"], labs: [] },
   { complaint: "Burning while passing urine", diagnosis: "Urinary tract infection", advice: "Drink at least 3 litres of water a day. Finish the full course of tablets.", medicines: ["nitrofurantoin100", "paracetamol650"], labs: ["URINE"] },
   { complaint: "High fever with chills", diagnosis: "Fever — malaria ruled out", advice: "Use a mosquito net at night. Come back at once if vomiting or drowsy.", medicines: ["paracetamol650"], labs: ["MP", "CBC"] },
   { complaint: "Tiredness and giddiness", diagnosis: "Iron deficiency anaemia", advice: "Eat greens, dates and jaggery. Take the iron tablet after food.", medicines: ["ifa", "vitaminB"], labs: ["HB", "CBC"] },
@@ -164,6 +126,28 @@ export const DENTAL_VISITS = [
   { complaint: "Bleeding gums while brushing", diagnosis: "Gingivitis", advice: "Use a soft brush. Gargle with warm salt water twice a day.", medicines: ["chlorhexidineMouthwash"], labs: [] },
   { complaint: "Scaling and cleaning", diagnosis: "Oral prophylaxis done", advice: "Brush twice a day and come for cleaning every 6 months.", medicines: [], labs: [] },
 ];
+
+/* What the visiting specialists see, by department. */
+export const SPECIALIST_VISITS = {
+  Orthopaedics: [
+    { complaint: "Knee pain while walking", diagnosis: "Osteoarthritis of both knees", advice: "Gentle knee exercises daily. Reduce weight if possible.", medicines: ["diclofenacGel", "calciumD3"], labs: [] },
+    { complaint: "Low back pain after lifting a load", diagnosis: "Mechanical low back pain", advice: "Rest for 2 days, then gentle walking. Bend your knees when lifting.", medicines: ["ibuprofen400", "diclofenacGel"], labs: [] },
+    { complaint: "Shoulder pain and stiffness", diagnosis: "Periarthritis of the shoulder", advice: "Do the shoulder exercises shown, 10 minutes twice a day.", medicines: ["paracetamol650", "diclofenacGel"], labs: [] },
+  ],
+  Dermatology: [
+    { complaint: "Itching and rash on the arms", diagnosis: "Allergic dermatitis", advice: "Avoid the soap or plant that caused the rash. Keep the skin dry.", medicines: ["cetirizine10", "calamine"], labs: [] },
+    { complaint: "Round itchy patches on the skin", diagnosis: "Tinea corporis (fungal infection)", advice: "Keep the skin dry. Do not share towels. Use the cream for the full 3 weeks.", medicines: ["clotrimazole", "cetirizine10"], labs: [] },
+  ],
+  ENT: [
+    { complaint: "Ear pain and blocked feeling", diagnosis: "Ear wax with mild otitis externa", advice: "Do not put sticks or oil in the ear. Keep it dry while bathing.", medicines: ["ciprofloxacinDrops", "paracetamol650"], labs: [] },
+    { complaint: "Sore throat, pain on swallowing", diagnosis: "Acute tonsillitis", advice: "Gargle with warm salt water 3 times a day. Finish all the capsules.", medicines: ["amoxicillin500", "paracetamol650"], labs: [] },
+    { complaint: "Blocked nose and sneezing in the mornings", diagnosis: "Allergic rhinitis", advice: "Avoid dust. Cover your nose while sweeping.", medicines: ["cetirizine10", "montelukast10"], labs: [] },
+  ],
+  Ophthalmology: [
+    { complaint: "Redness and watering of the eyes", diagnosis: "Conjunctivitis", advice: "Wash your hands often. Do not share towels. Do not rub your eyes.", medicines: ["ciprofloxacinDrops"], labs: [] },
+    { complaint: "Difficulty reading small letters", diagnosis: "Presbyopia, reading glasses advised", advice: "Use the reading glasses in good light. Yearly eye check.", medicines: [], labs: [] },
+  ],
+};
 
 /* Medicines: key -> catalogue row + how it is usually prescribed. */
 export const MEDICINES = {
@@ -191,6 +175,8 @@ export const MEDICINES = {
   vitaminB: { genericName: "Vitamin B complex", brandName: "Becosules", strength: "", dosageForm: "capsule", category: "Supplement", manufacturer: "Pfizer", rx: { dose: "1 capsule", slots: ["morning"], food: "after_food", days: 15 } },
   albendazole400: { genericName: "Albendazole", brandName: "Zentel", strength: "400 mg", dosageForm: "tablet", category: "Anthelmintic", manufacturer: "GSK", rx: { dose: "1 tablet", slots: ["night"], food: "after_food", days: 1 } },
   diclofenacGel: { genericName: "Diclofenac", brandName: "Volini", strength: "1% w/w", dosageForm: "cream", category: "Analgesic (topical)", manufacturer: "Sun Pharma", rx: { dose: "Apply thinly", slots: ["morning", "night"], food: "any_time", days: 10 } },
+  clotrimazole: { genericName: "Clotrimazole", brandName: "Candid", strength: "1% w/w", dosageForm: "cream", category: "Antifungal", manufacturer: "Glenmark", rx: { dose: "Apply thinly", slots: ["morning", "night"], food: "any_time", days: 21 } },
+  ciprofloxacinDrops: { genericName: "Ciprofloxacin", brandName: "Ciplox", strength: "0.3%", dosageForm: "drops", category: "Antibiotic (eye and ear)", manufacturer: "Cipla", rx: { dose: "2 drops", slots: ["morning", "afternoon", "night"], food: "any_time", days: 5 } },
   calamine: { genericName: "Calamine lotion", brandName: "Lacto Calamine", strength: "", dosageForm: "suspension", category: "Skin", manufacturer: "Piramal", rx: { dose: "Apply on the rash", slots: ["morning", "night"], food: "any_time", days: 7 } },
   chlorhexidineMouthwash: { genericName: "Chlorhexidine mouthwash", brandName: "Hexidine", strength: "0.2%", dosageForm: "suspension", category: "Oral care", manufacturer: "ICPA", rx: { dose: "10 ml rinse", slots: ["morning", "night"], food: "after_food", days: 7 } },
 };
@@ -222,6 +208,6 @@ export const VACCINES = [
 ];
 
 export const SUPPLIERS = [
-  { supplierCode: "SUP-TNMSC", name: "Tamil Nadu Medical Services Corporation", contactPerson: "District Warehouse Officer", phone: "0416 225 3300", email: "warehouse.vellore@kallurphc.example", address: { line1: "Sathuvachari", city: "Vellore", state: "Tamil Nadu", pinCode: "632009" } },
-  { supplierCode: "SUP-SRIRAM", name: "Sri Ram Pharma Distributors", contactPerson: "K. Ramesh", phone: "9443155210", email: "orders@sriram-pharma.example", address: { line1: "Long Bazaar", city: "Vellore", state: "Tamil Nadu", pinCode: "632004" }, gstNumber: "33ABCDE1234F1Z5", licenseNumber: "TN/VLR/20B/1187" },
+  { supplierCode: "SUP-TNMSC", name: "Tamil Nadu Medical Services Corporation", contactPerson: "District Warehouse Officer", phone: "", email: "warehouse@rhms.example", address: { line1: "", city: "Krishnagiri", state: "Tamil Nadu", pinCode: "" } },
+  { supplierCode: "SUP-ANNAI", name: "Annai Pharma Distributors", contactPerson: "K. Ramesh", phone: "9443155210", email: "orders@annai-pharma.example", address: { line1: "", city: "Krishnagiri", state: "Tamil Nadu", pinCode: "" } },
 ];

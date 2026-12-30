@@ -15,6 +15,7 @@ const { reminderService } = await import("../src/services/reminder.service.js");
 const { messageQueueService, quietUntil } = await import("../src/services/message-queue.service.js");
 const { messageCenterService } = await import("../src/services/message-center.service.js");
 const { renderEmail } = await import("../src/services/email-layout.js");
+const { cleanNamePart, formatName, formatTamilName, splitName } = await import("../src/utils/person-name.js");
 const { emailProviderService } = await import("../src/services/email-provider.service.js");
 
 const ZONE = "Asia/Kolkata";
@@ -38,7 +39,7 @@ describe("accounts", () => {
   test("a new patient signs up with a code", async () => {
     const asked = await api("POST", "/auth/code", { body: { purpose: "signup", identifier: PHONE, language: "en" } });
     assert.equal(asked.status, 200, JSON.stringify(asked.body));
-    const form = { firstName: "Mala", lastName: "Kannan", gender: "female", dateOfBirth: "1990-05-10", phone: PHONE, email: "mala@example.com", village: "Kallur", password: PASSWORD, acceptTerms: true };
+    const form = { firstName: "Mala", lastName: "Kannan", gender: "female", dateOfBirth: "1990-05-10", phone: PHONE, email: "mala@example.com", village: "Kalguddapatti", password: PASSWORD, acceptTerms: true };
     const wrong = await api("POST", "/auth/signup", { body: { ...form, code: "000000" === (await latestCode()) ? "111111" : "000000" } });
     assert.equal(wrong.status, 400);
     const done = await api("POST", "/auth/signup", { body: { ...form, code: await latestCode() } });
@@ -278,7 +279,7 @@ describe("messages and reminders", () => {
     await messageCenterService.runDueCampaigns();
     assert.equal(await MessageLog.countDocuments({ templateCode: "announcement" }), 1);
     assert.equal(await Notification.countDocuments({ "metadata.campaignId": made.body.data.id }), 1);
-    assert.match((await MessageLog.findOne({ templateCode: "announcement" }).lean()).body, /Dear Mala Kannan/);
+    assert.match((await MessageLog.findOne({ templateCode: "announcement" }).lean()).body, /Dear K\. Mala/);
   });
 
   test("email text is escaped", () => {
@@ -304,5 +305,44 @@ describe("archiving", () => {
     assert.equal((await api("GET", "/patients/archived", { token: people.admin.token })).body.data[0].patientId, patient.id);
     assert.equal((await api("POST", `/patients/${patient.id}/restore`, { token: people.admin.token })).status, 200);
     assert.equal((await api("GET", `/patients/${patient.id}`, { token: people.receptionist.token })).status, 200);
+  });
+});
+
+describe("names, address and project details", () => {
+  test("names are written one way, whatever was typed", () => {
+    const written = (title, firstName, lastName) => formatName({ title, firstName: cleanNamePart(firstName), lastName: cleanNamePart(lastName) });
+    assert.equal(written("Dr.", "senthil kumar", "k"), "Dr. K. Senthil Kumar");
+    assert.equal(written("", "SELVI", "R."), "R. Selvi");
+    assert.equal(written("", "Mala", "Kannan"), "K. Mala");
+    assert.equal(written("", "Nithya", "K C"), "K. C. Nithya");
+    assert.equal(written("", "Divya", ""), "Divya");
+    assert.equal(formatTamilName({ title: "Dr.", firstNameTa: "செந்தில் குமார்", lastNameTa: "க" }), "டாக்டர் க. செந்தில் குமார்");
+    assert.deepEqual(splitName("Dr. Priya Natarajan"), { title: "Dr.", firstName: "Priya", lastName: "Natarajan" });
+    assert.deepEqual(splitName("R. Senthil Kumar"), { title: "", firstName: "Senthil Kumar", lastName: "R" });
+    assert.deepEqual(splitName("Mythili K C"), { title: "", firstName: "Mythili", lastName: "K C" });
+  });
+
+  test("an admin adds a doctor, and Tamil readers get the Tamil name", async () => {
+    const body = { firstName: "senthil kumar", lastName: "K", firstNameTa: "செந்தில் குமார்", lastNameTa: "க", email: "senthil@clinic.example", role: "doctor", password: PASSWORD };
+    const made = await api("POST", "/users", { token: people.admin.token, body });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    assert.equal(made.body.data.fullName, "Dr. K. Senthil Kumar");
+    const { accessToken: token } = (await api("POST", "/auth/login", { body: { identifier: PHONE, email: PHONE, password: PASSWORD } })).body.data || {};
+    for (const reader of [people.admin.token, token].filter(Boolean)) {
+      const names = await api("POST", "/names", { token: reader, body: { names: ["Dr. K. Senthil Kumar", "Nobody"] } });
+      assert.deepEqual(names.body.data, { "Dr. K. Senthil Kumar": "டாக்டர் க. செந்தில் குமார்" });
+    }
+    assert.equal((await api("POST", "/names", { body: { names: ["Dr. K. Senthil Kumar"] } })).status, 401);
+  });
+
+  test("the address an admin saves is used on the website", async () => {
+    const address = { line1: "Sri Vinayaga Vidyalaya Matric School", village: "Kalguddapatti", district: "Krishnagiri", state: "Tamil Nadu", country: "India" };
+    const saved = await api("PUT", "/system/clinic", { token: people.admin.token, body: { address } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const { clinic, project } = (await api("GET", "/public/clinic")).body.data;
+    assert.equal(clinic.address, "Sri Vinayaga Vidyalaya Matric School, Kalguddapatti, Krishnagiri District, Tamil Nadu, India");
+    assert.deepEqual(project.team.map((person) => `${person.registerNumber} ${person.name}`), ["7376232AD209 POORNESH S", "7376232AD204 NITHISH KUMAR K C", "7376232AD199 MYTHISH"]);
+    assert.equal((await api("PUT", "/system/clinic", { token: people.receptionist.token, body: { address } })).status, 403);
+    assert.equal((await api("PUT", "/system/clinic", { token: people.admin.token, body: { address: { pinCode: "63" } } })).status, 400);
   });
 });

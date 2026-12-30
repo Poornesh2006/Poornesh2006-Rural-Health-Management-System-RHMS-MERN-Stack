@@ -14,6 +14,7 @@ import { getErrorMessage } from "../../components/ui/Toast";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { addDays, todayIso } from "../../utils/care-plan";
 import { clock, shortDay } from "../../utils/time-slots";
+import { n } from "../../utils/names";
 
 const statusTone = (status) =>
   status === "completed" ? "success" : ["cancelled", "missed"].includes(status) ? "danger" : status === "scheduled" ? "neutral" : "info";
@@ -102,7 +103,7 @@ export function CalendarPage() {
               <option value="">{t("calendar.allDoctors")}</option>
               {doctors.map((doctor) => (
                 <option key={doctor.id} value={doctor.id}>
-                  {doctor.name}
+                  {n(doctor.name)}
                 </option>
               ))}
             </Select>
@@ -133,9 +134,9 @@ export function CalendarPage() {
                       <li className="rounded-lg bg-[var(--color-surface-elevated)] p-2 text-xs" key={item.id}>
                         <p className="font-semibold text-fg">{clock(item.startTime)}</p>
                         <Link className="tap flex items-center truncate text-primary hover:underline" title={item.reason} to={`/patients/${item.patientId}`}>
-                          {item.patientName || item.patientId}
+                          {n(item.patientName) || item.patientId}
                         </Link>
-                        {!doctorId ? <p className="truncate text-fg-muted">{item.doctorName}</p> : null}
+                        {!doctorId ? <p className="truncate text-fg-muted">{n(item.doctorName)}</p> : null}
                         <Badge className="mt-1" tone={statusTone(item.status)}>
                           {statusLabel(item.status)}
                         </Badge>

@@ -43,6 +43,7 @@ import { auditService } from "../../services/audit.service.js";
 import { patientService } from "../../services/patient.service.js";
 import { prescriptionPdf } from "../../services/prescription-document.service.js";
 import { handle, handlePdf } from "../../utils/handle.js";
+import { requestLanguage } from "../../utils/i18n.js";
 import { CARE_PLAN_EDITORS } from "../../constants/care-plan.js";
 
 export const patientRouter = Router();
@@ -66,7 +67,7 @@ patientRouter.get(
   "/:patientId/prescriptions/:number/pdf",
   handlePdf(async (request) => {
     await patientService.getPatientById(request.params.patientId, request.tenant); // checks facility access
-    return prescriptionPdf(request.params.patientId, request.params.number);
+    return prescriptionPdf(request.params.patientId, request.params.number, requestLanguage(request));
   }),
 );
 patientRouter.patch("/:patientId", updatePatient);

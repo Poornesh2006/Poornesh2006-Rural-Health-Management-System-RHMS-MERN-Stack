@@ -4,21 +4,24 @@ import { Link } from "react-router-dom";
 import {
   FiActivity,
   FiArrowRight,
+  FiAward,
   FiBell,
   FiCalendar,
   FiCheck,
+  FiClock,
   FiDroplet,
   FiFileText,
   FiHeart,
   FiMapPin,
+  FiMessageCircle,
   FiPackage,
   FiPhoneCall,
   FiPlusCircle,
   FiShield,
   FiSmile,
-  FiUser,
   FiUsers,
 } from "react-icons/fi";
+import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { ErrorState } from "../../components/ui/EmptyState";
@@ -27,6 +30,8 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { useAuth } from "../../context/AuthContext";
 import { useApi } from "../../hooks/useApi";
 import { ContactList, PublicLayout } from "../../layouts/PublicLayout";
+import { departmentName, openHours } from "../../utils/doctors";
+import { n, rememberNames } from "../../utils/names";
 
 const SERVICE_ICONS = [
   [/antenatal|obstet|gyn/i, FiHeart],
@@ -38,8 +43,6 @@ const SERVICE_ICONS = [
   [/outpatient|general/i, FiActivity],
 ];
 const iconFor = (name) => SERVICE_ICONS.find(([pattern]) => pattern.test(name))?.[1] || FiPlusCircle;
-/** "Obstetrics & Gynaecology" → "obstetrics_gynaecology" (key of its translation). */
-const slug = (name) => name.toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, "");
 
 const BOOK_PATH = "/my-appointments?book=1";
 
@@ -49,9 +52,9 @@ export function LandingPage() {
   const { isAuthenticated } = useAuth();
   const { data, loading, error, reload } = useApi("/public/clinic");
   const clinic = data?.clinic;
-  const label = (name) => t(`departmentNames.${slug(name)}`, { defaultValue: name });
+  rememberNames(data?.doctors);
   // Services and departments overlap ("Laboratory"); show each name once.
-  const services = [...new Map([...(clinic?.services || []), ...(clinic?.departments || [])].map((name) => [label(name), name])).entries()];
+  const services = [...new Map([...(clinic?.services || []), ...(clinic?.departments || [])].map((name) => [departmentName(name), name])).entries()];
   const bookTo = isAuthenticated ? BOOK_PATH : "/signup";
   const bookState = isAuthenticated ? undefined : { from: BOOK_PATH };
   const hasMap = Number.isFinite(clinic?.latitude) && Number.isFinite(clinic?.longitude);
@@ -131,7 +134,7 @@ export function LandingPage() {
             return (
               <li key={original} className="rounded-xl border border-line bg-surface p-4 shadow-soft sm:p-5">
                 <Icon aria-hidden="true" className="text-primary" size={24} />
-                <p className="mt-3 break-words font-semibold text-fg">{name}</p>
+                <p className="mt-3 break-words font-semibold text-fg max-sm:[html[lang=ta]_&]:text-sm">{name}</p>
               </li>
             );
           })}
@@ -140,27 +143,15 @@ export function LandingPage() {
 
       {loading || data?.doctors?.length ? (
         <Section id="doctors" subtitle={t("site.doctorsHint")} title={t("site.doctors")} tinted>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {loading && !clinic ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-56" />) : null}
-            {(data?.doctors || []).map((doctor) => (
-              <li key={doctor.name} className="flex flex-col rounded-xl border border-line bg-surface p-5 shadow-soft">
-                <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-                  <FiUser size={22} />
-                </span>
-                <h3 className="mt-3 font-semibold text-fg">{doctor.name}</h3>
-                <p className="text-sm font-medium text-primary">{label(doctor.department)}</p>
-                {doctor.qualification ? <p className="mt-1 text-sm text-fg-secondary">{doctor.qualification}</p> : null}
-                {doctor.experienceYears ? <p className="text-sm text-fg-secondary">{t("site.years", { count: doctor.experienceYears })}</p> : null}
-                {doctor.workingDays?.length ? (
-                  <p className="mt-auto pt-3 text-sm text-fg-muted">
-                    {doctor.workingDays.map((day) => t(`weekdays.${day}`)).join(", ")}
-                    <br />
-                    {doctor.hours}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          {loading && !clinic ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }, (_, index) => (
+                <Skeleton key={index} className="h-64" />
+              ))}
+            </div>
+          ) : (
+            <DoctorList doctors={data?.doctors || []} order={clinic?.departments || []} />
+          )}
         </Section>
       ) : null}
 
@@ -191,8 +182,8 @@ export function LandingPage() {
               <p className="mt-4 flex items-start gap-2 text-sm text-fg-secondary">
                 <FiCheck aria-hidden="true" className="mt-0.5 shrink-0 text-success" /> {t("site.contactNote")}
               </p>
-              {hasMap ? (
-                <a className="mt-4 inline-block w-full sm:w-auto" href={`https://www.google.com/maps/dir/?api=1&destination=${clinic.latitude},${clinic.longitude}`} rel="noreferrer" target="_blank">
+              {hasMap || clinic.mapQuery ? (
+                <a className="mt-4 inline-block w-full sm:w-auto" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(hasMap ? `${clinic.latitude},${clinic.longitude}` : clinic.mapQuery)}`} rel="noreferrer" target="_blank">
                   <Button asChild className="w-full" size="lg" variant="secondary">
                     <FiMapPin aria-hidden="true" /> {t("site.directions")}
                   </Button>
@@ -206,6 +197,70 @@ export function LandingPage() {
         </Section>
       ) : null}
     </PublicLayout>
+  );
+}
+
+/** Every doctor with a department filter. */
+function DoctorList({ doctors, order }) {
+  const { t } = useTranslation();
+  const [department, setDepartment] = useState("");
+  // Departments in the order the clinic lists them; doctors follow the same order.
+  const place = (name) => (order.includes(name) ? order.indexOf(name) : order.length);
+  const sorted = [...doctors].sort((a, b) => place(a.department) - place(b.department));
+  const departments = [...new Set(sorted.map((doctor) => doctor.department))];
+  const shown = sorted.filter((doctor) => !department || doctor.department === department);
+  return (
+    <>
+      <div aria-label={t("site.filterDepartment")} className="flex flex-wrap gap-2" role="group">
+        {["", ...departments].map((name) => (
+          <button
+            key={name || "all"}
+            aria-pressed={name === department}
+            className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${name === department ? "border-primary bg-primary text-fg-inverse" : "border-line-strong bg-surface text-fg-secondary hover:border-primary hover:text-primary"}`}
+            onClick={() => setDepartment(name)}
+            type="button"
+          >
+            {name ? departmentName(name) : t("site.allDepartments")}
+          </button>
+        ))}
+      </div>
+      <p className="mt-4 text-sm text-fg-muted" role="status">
+        {t("site.doctorCount", { count: shown.length })}
+      </p>
+      <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((doctor) => (
+          <li key={doctor.id} className="flex flex-col rounded-xl border border-line bg-surface p-5 shadow-soft">
+            <div className="flex items-center gap-4">
+              <Avatar name={doctor.name} size={64} url={doctor.avatarUrl} />
+              <div className="min-w-0">
+                <h3 className="font-semibold text-fg">{n(doctor.name)}</h3>
+                <p className="text-sm font-medium text-primary">{departmentName(doctor.department)}</p>
+                {doctor.qualification ? <p className="text-sm text-fg-secondary">{doctor.qualification}</p> : null}
+              </div>
+            </div>
+            {doctor.bio ? <p className="mt-3 text-sm text-fg-secondary">{doctor.bio}</p> : null}
+            <dl className="mt-auto space-y-1.5 pt-4 text-sm text-fg-secondary">
+              {[
+                [FiAward, t("site.experience"), doctor.experienceYears ? t("site.years", { count: doctor.experienceYears }) : ""],
+                [FiMessageCircle, t("site.languages"), (doctor.languages || []).map((name) => t(`languageNames.${name}`, { defaultValue: name })).join(", ")],
+                [FiClock, t("site.timings"), doctor.workingDays?.length ? `${doctor.workingDays.map((day) => t(`weekdays.${day}`)).join(", ")} · ${openHours(doctor)}` : ""],
+                [FiMapPin, t("site.room"), doctor.room],
+              ]
+                .filter(([, , text]) => text)
+                .map(([Icon, term, text]) => (
+                  <div key={term} className="flex items-start gap-2">
+                    <dt>
+                      <Icon aria-hidden="true" className="mt-0.5 text-primary" size={16} />
+                      <span className="sr-only">{term}</span>
+                    </dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

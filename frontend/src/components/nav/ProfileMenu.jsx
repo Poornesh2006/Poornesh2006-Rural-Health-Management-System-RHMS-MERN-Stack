@@ -6,6 +6,7 @@ import { ROLE_LABELS } from "../../config/navigation";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ConnectivityStatus } from "./ConnectivityStatus";
 import { FacilitySwitcher } from "./FacilitySwitcher";
+import { n } from "../../utils/names";
 
 const itemClass = "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-fg hover:bg-surface-hover";
 
@@ -18,7 +19,7 @@ export function ProfileMenu({ onNavigate }) {
   return (
     <div className="w-72 rounded-xl border border-line bg-surface p-2 shadow-float" role="menu">
       <div className="border-b border-line px-3 pb-3 pt-2">
-        <p className="truncate font-semibold text-fg">{user?.fullName}</p>
+        <p className="truncate font-semibold text-fg">{n(user?.fullName)}</p>
         <p className="truncate text-sm text-fg-muted">{user?.email}</p>
         <p className="mt-1 text-xs font-medium text-primary">{roleLabel}</p>
       </div>

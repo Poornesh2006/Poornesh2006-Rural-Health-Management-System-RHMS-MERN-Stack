@@ -112,7 +112,7 @@ export const appointmentService = {
 
   /** `allowPatient` is only passed by the patient-app booking service (own appointment). */
   async createAppointment(payload, actor, { allowPatient = false, messageCode = "appointment_booked" } = {}) {
-    ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "health_worker", ...(allowPatient ? ["patient"] : [])]);
+    ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "nurse", "health_worker", ...(allowPatient ? ["patient"] : [])]);
     const parsedPayload = createAppointmentSchema.parse(payload);
 
     const [patient, doctor] = await Promise.all([
@@ -200,7 +200,7 @@ export const appointmentService = {
 
   /** Front desk: a patient without a booking gets a visit now and a token at once. */
   async createWalkIn({ patient, doctor, department, reason, priority }, actor) {
-    ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "health_worker"]);
+    ensureRoleAllowed(actor, ["admin", "receptionist", "doctor", "nurse", "health_worker"]);
     const now = DateTime.now().setZone(CLINIC_TIMEZONE);
     const appointment = await appointmentRepository.create({
       appointmentNumber: await generateAppointmentNumber(),

@@ -13,6 +13,7 @@ import { getErrorMessage, useToast } from "../ui/Toast";
 import { api } from "../../services/api";
 import i18n from "../../i18n";
 import { formatDate, serverFieldErrors, todayIso } from "../../utils/care-plan";
+import { n } from "../../utils/names";
 
 export const REPORT_CATEGORIES = ["lab_result", "scan", "xray", "ecg", "discharge_summary", "referral_letter", "other"];
 /** "lab_result" -> "Lab result" in the current language. */
@@ -312,7 +313,7 @@ export function ReportsPanel({ basePath, canUpload = false, title }) {
                     <span className="block font-medium text-fg hover:text-primary hover:underline">{report.title}</span>
                     <span className="block text-xs text-fg-muted">
                       {formatDate(report.reportDate)} · {formatSize(report.size)}
-                      {report.uploadedByName ? ` · ${t("reports.addedBy", { name: report.uploadedByName })}` : ""}
+                      {report.uploadedByName ? ` · ${t("reports.addedBy", { name: n(report.uploadedByName) })}` : ""}
                     </span>
                   </button>
                   <Badge tone="info">{reportCategoryLabel(report.category)}</Badge>

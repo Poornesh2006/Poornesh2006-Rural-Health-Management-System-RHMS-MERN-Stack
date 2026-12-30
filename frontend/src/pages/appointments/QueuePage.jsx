@@ -16,6 +16,7 @@ import { codeLabel } from "../../i18n";
 import { api } from "../../services/api";
 import { offlineDb } from "../../services/offline-db";
 import { getSocket } from "../../services/socket";
+import { n } from "../../utils/names";
 
 const EVENTS = ["queue:updated", "queue:token-created", "queue:called", "queue:completed"];
 const SECTIONS = [
@@ -179,8 +180,8 @@ export function QueuePage() {
                           <div className="flex items-start gap-4">
                             <p className="ui-stat w-20 shrink-0 text-xl font-bold text-primary">{item.displayToken}</p>
                             <div className="min-w-0 flex-1">
-                              <p className="font-semibold text-fg">{item.patientName}</p>
-                              <p className="text-sm text-fg-muted">{[item.doctorName || t("queueStaff.doctorPending"), item.department].join(" · ")}</p>
+                              <p className="font-semibold text-fg">{n(item.patientName)}</p>
+                              <p className="text-sm text-fg-muted">{[n(item.doctorName) || t("queueStaff.doctorPending"), item.department].join(" · ")}</p>
                               {item.emergencyReason ? <p className="text-sm text-danger">{item.emergencyReason}</p> : null}
                             </div>
                             {item.priority !== "normal" ? <Badge tone={item.priority === "emergency" ? "danger" : "warning"}>{codeLabel(item.priority)}</Badge> : null}
@@ -199,7 +200,7 @@ export function QueuePage() {
         </div>
       ) : null}
       <Dialog
-        description={urgent ? t("queueStaff.urgentHint", { name: urgent.patientName }) : ""}
+        description={urgent ? t("queueStaff.urgentHint", { name: n(urgent.patientName) }) : ""}
         footer={
           <>
             <Button onClick={() => setUrgent(null)} variant="secondary">

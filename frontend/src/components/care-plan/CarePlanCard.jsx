@@ -16,6 +16,8 @@ import { MedicationDialog } from "./MedicationDialog";
 import { MedicineItem } from "./MedicineItem";
 import { NextVisitDialog } from "./NextVisitDialog";
 import { tr } from "../../i18n";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 const EDITOR_ROLES = ["admin", "doctor"];
 
@@ -24,6 +26,7 @@ const EDITOR_ROLES = ["admin", "doctor"];
  * courses that drive the patient's reminders. Other staff see it read-only.
  */
 export function CarePlanCard({ patientId, patientName }) {
+  useTranslation(); // draws again when Tamil names arrive
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
@@ -138,7 +141,7 @@ export function CarePlanCard({ patientId, patientName }) {
                     {nextVisit.reason ? <p className="text-sm text-fg">{nextVisit.reason}</p> : null}
                     {nextVisit.notes ? <p className="text-sm text-fg-secondary">{nextVisit.notes}</p> : null}
                     <p className="text-xs text-fg-muted">
-                      {tr("carePlan.setBy", { name: nextVisit.doctorName || tr("carePlan.clinic") })}
+                      {tr("carePlan.setBy", { name: n(nextVisit.doctorName) || tr("carePlan.clinic") })}
                       {nextVisit.rescheduleCount ? ` · moved ${nextVisit.rescheduleCount}×` : ""}
                     </p>
                   </div>

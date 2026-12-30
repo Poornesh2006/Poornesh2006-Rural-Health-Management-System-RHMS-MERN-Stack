@@ -4,6 +4,7 @@
  *   node scripts/go-live.mjs keys       makes backend/.env.live with fresh secrets; you add the account keys
  *   node scripts/go-live.mjs add mongo  asks for a key and saves it (mongo, render, brevo, twilio or contact)
  *   node scripts/go-live.mjs database   runs the migrations, and fills the database if it is empty
+ *   node scripts/go-live.mjs refill     saves a copy of the live data, then builds the clinic data again (own sign-ups are kept)
  *   node scripts/go-live.mjs deploy     creates or updates the two Render services and deploys them
  *   node scripts/go-live.mjs status     shows both services and their last deploy
  *
@@ -11,11 +12,12 @@
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const backend = path.join(root, "backend");
@@ -151,15 +153,42 @@ async function addKeys() {
   saveKeys(await wanted());
 }
 
-function prepareDatabase() {
+function liveDatabase() {
   const keys = readKeys("MONGODB_URI", "SEED_STAFF_PASSWORD", "SEED_PATIENT_PASSWORD");
   if (!/\.net\/[\w-]+/.test(keys.MONGODB_URI)) throw new Error("MONGODB_URI needs a database name: ...mongodb.net/rhms?...");
   const env = { ...process.env, ...keys, NODE_ENV: "production", TZ: "Asia/Kolkata" };
   const npm = (args) => spawnSync("npm", args, { cwd: root, env, stdio: "inherit", shell: true }).status;
   if (npm(["run", "db:migrate"]) !== 0) throw new Error("The migrations did not finish.");
   if (npm(["run", "db:check"]) !== 0) throw new Error("The database check failed.");
+  return { keys, npm };
+}
+
+function prepareDatabase() {
   // Refuses by itself when the database already has data.
-  npm(["run", "db:seed", "--", "--force"]);
+  liveDatabase().npm(["run", "db:seed", "--", "--force"]);
+}
+
+/** Copies every collection to backend/backups/ (private: ignored by Git). */
+async function saveCopy() {
+  const { MONGODB_URI } = readKeys("MONGODB_URI");
+  const mongoose = require("mongoose");
+  const { EJSON } = mongoose.mongo.BSON;
+  const connection = await mongoose.createConnection(MONGODB_URI).asPromise();
+  const copy = {};
+  for (const { name } of await connection.db.listCollections({}, { nameOnly: true }).toArray()) if (!name.startsWith("system.")) copy[name] = await connection.db.collection(name).find().toArray();
+  await connection.close();
+  const target = path.join(backend, "backups", `live-${new Date().toISOString().replace(/[:.]/g, "-")}.json.gz`);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, gzipSync(EJSON.stringify(copy, { relaxed: false })));
+  const back = EJSON.parse(gunzipSync(readFileSync(target)).toString(), { relaxed: false });
+  for (const [name, rows] of Object.entries(copy)) if (back[name]?.length !== rows.length) throw new Error(`The copy of ${name} is not complete.`);
+  console.log(`Saved ${Object.values(copy).reduce((sum, rows) => sum + rows.length, 0)} rows from ${Object.keys(copy).length} collections to ${path.relative(root, target)}`);
+}
+
+async function refill() {
+  await saveCopy();
+  const { npm } = liveDatabase();
+  if (npm(["run", "db:seed", "--", "--force", "--reset", "--keep-sign-ups"]) !== 0) throw new Error("The data was not rebuilt. Use the saved copy.");
 }
 
 async function render(method, url, body) {
@@ -298,9 +327,9 @@ async function status() {
   }
 }
 
-const steps = { keys: makeKeys, add: addKeys, database: prepareDatabase, deploy, status };
+const steps = { keys: makeKeys, add: addKeys, database: prepareDatabase, refill, deploy, status };
 const step = steps[process.argv[2]];
-if (!step) console.log("Use one of: keys, add, database, deploy, status");
+if (!step) console.log("Use one of: keys, add, database, refill, deploy, status");
 else {
   try {
     await step();

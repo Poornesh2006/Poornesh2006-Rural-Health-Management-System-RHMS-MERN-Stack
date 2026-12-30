@@ -8,11 +8,15 @@ import { api } from "../../services/api";
 import { currentLocale } from "../../i18n";
 import { addDays, todayIso } from "../../utils/care-plan";
 
+import { MAX_BOOKING_DAYS_AHEAD, clock, shortDay } from "../../utils/time-slots";
+import { departmentName, openHours } from "../../utils/doctors";
+import { n } from "../../utils/names";
+import { Avatar } from "../ui/Avatar";
+
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 /** "Monday" (as stored) -> "Mon" / "திங்." in the reader's language. 2023-01-01 was a Sunday. */
 const shortWeekday = (name) =>
   new Date(Date.UTC(2023, 0, 1 + WEEKDAYS.indexOf(name))).toLocaleDateString(currentLocale(), { timeZone: "UTC", weekday: "short" });
-import { MAX_BOOKING_DAYS_AHEAD, clock, shortDay } from "../../utils/time-slots";
 
 /**
  * Doctor → date → free time. Used by staff and patient booking.
@@ -73,18 +77,31 @@ export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
     <div className="space-y-4">
       <Select error={errors.doctorId} label={t("slots.doctor")} onChange={(event) => set({ doctorId: event.target.value, startTime: "", endTime: "" })} required value={value.doctorId}>
         <option value="">{t("slots.chooseDoctor")}</option>
-        {doctors.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.name} — {item.department}
-          </option>
+        {[...new Set(doctors.map((item) => item.department))].map((department) => (
+          <optgroup key={department} label={departmentName(department)}>
+            {doctors
+              .filter((item) => item.department === department)
+              .map((item) => (
+                <option key={item.id} value={item.id}>
+                  {n(item.name)}
+                </option>
+              ))}
+          </optgroup>
         ))}
       </Select>
       {doctor ? (
-        <p className="-mt-2 text-xs text-fg-muted">
-          {doctor.workingDays.map(shortWeekday).join(", ")} · {doctor.hours}
-          {doctor.room ? ` · ${doctor.room}` : ""}
-          {doctorDetails(doctor, t) ? <span className="block">{doctorDetails(doctor, t)}</span> : null}
-        </p>
+        <div className="flex items-start gap-3 rounded-lg bg-surface-muted p-3">
+          <Avatar name={doctor.name} size={48} url={doctor.avatarUrl} />
+          <div className="min-w-0 text-sm text-fg-secondary">
+            <p className="font-semibold text-fg">{n(doctor.name)}</p>
+            <p className="font-medium text-primary">{departmentName(doctor.department)}</p>
+            {doctorDetails(doctor, t) ? <p>{doctorDetails(doctor, t)}</p> : null}
+            <p>
+              {doctor.workingDays.map(shortWeekday).join(", ")} · {openHours(doctor)}
+              {doctor.room ? ` · ${doctor.room}` : ""}
+            </p>
+          </div>
+        </div>
       ) : null}
 
       {value.doctorId ? (

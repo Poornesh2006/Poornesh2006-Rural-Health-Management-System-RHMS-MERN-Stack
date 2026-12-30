@@ -29,6 +29,8 @@ import { canAccess, screens } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale, tr } from "../../i18n";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 const TABS = [
   { value: "overview", get label() { return tr("patientsStaff.overview"); } },
@@ -42,7 +44,7 @@ const TABS = [
 ];
 
 /** Same list as the server's REPORT_UPLOADERS. */
-const REPORT_UPLOADERS = ["admin", "doctor", "lab_technician", "receptionist", "health_worker"];
+const REPORT_UPLOADERS = ["admin", "doctor", "lab_technician", "receptionist", "nurse", "health_worker"];
 // Who may set a patient's home tracking plan (same as the care plan).
 const CARE_PLAN_EDITORS = ["admin", "doctor"];
 
@@ -51,6 +53,7 @@ const CARE_PLAN_EDITORS = ["admin", "doctor"];
  * The open tab is kept in the URL (?tab=reports) so it can be linked.
  */
 export function PatientDetailsPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const location = useLocation();
   const { patientId } = useParams();
   const { user } = useAuth();
@@ -89,7 +92,7 @@ export function PatientDetailsPage() {
   async function archivePatient() {
     const confirmed = await confirm({
       title: tr("patientsStaff.archiveTitle"),
-      message: tr("patientsStaff.archiveMessage", { name: patient.fullName }),
+      message: tr("patientsStaff.archiveMessage", { name: n(patient.fullName) }),
       confirmLabel: tr("patientsStaff.archivePatient"),
     });
     if (!confirmed) return;
@@ -163,14 +166,14 @@ export function PatientDetailsPage() {
                 {patient.guardianName ? (
                   <p>
                     <span className="text-fg-muted">{tr("patientsStaff.guardian")} </span>
-                    <span className="font-medium text-fg">{patient.guardianName}</span>
+                    <span className="font-medium text-fg">{n(patient.guardianName)}</span>
                   </p>
                 ) : null}
                 <p>
                   <span className="text-fg-muted">{tr("patientsStaff.recordUpdated")} </span>
                   <span className="font-medium text-fg">{new Date(patient.updatedAt).toLocaleDateString(currentLocale())}</span>
                 </p>
-                <PatientQrCode className="h-28 w-28" label={tr("patientsStaff.qrFor", { name: patient.fullName })} value={patient.qrCodeValue} />
+                <PatientQrCode className="h-28 w-28" label={tr("patientsStaff.qrFor", { name: n(patient.fullName) })} value={patient.qrCodeValue} />
               </CardContent>
             </Card>
           }
@@ -197,9 +200,9 @@ export function PatientDetailsPage() {
 
       {activeTab === "reminders" ? (
         <div className="space-y-6">
-          <CarePlanCard patientId={patient.patientId} patientName={patient.fullName} />
-          <PatientAppAccessCard patientId={patient.patientId} patientName={patient.fullName} />
-          <FamilyAccessCard patientId={patient.patientId} patientName={patient.fullName} />
+          <CarePlanCard patientId={patient.patientId} patientName={n(patient.fullName)} />
+          <PatientAppAccessCard patientId={patient.patientId} patientName={n(patient.fullName)} />
+          <FamilyAccessCard patientId={patient.patientId} patientName={n(patient.fullName)} />
         </div>
       ) : null}
     </div>

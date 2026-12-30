@@ -12,6 +12,7 @@ import { Pagination } from "../../components/ui/Pagination";
 import { getErrorMessage } from "../../components/ui/Toast";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { codeLabel, currentLocale, tr } from "../../i18n";
+import { n } from "../../utils/names";
 
 const PAGE_SIZE = 20;
 const EMPTY_FILTERS = { search: "", doctorId: "", from: "", to: "" };
@@ -76,7 +77,7 @@ export function VisitHistoryPage() {
         label: tr("visitHistory.patient"),
         render: (value, row) => (
           <Link className="font-medium text-primary hover:underline" to={`/patients/${row.patientId}`}>
-            {value || row.patientId}
+            {n(value) || row.patientId}
             <span className="block text-xs font-normal text-fg-muted">
               {[row.patientId, row.village].filter(Boolean).join(" · ")}
             </span>
@@ -128,7 +129,7 @@ export function VisitHistoryPage() {
               <option value="">{tr("visitHistory.anyDoctor")}</option>
               {doctors.map((doctor) => (
                 <option key={doctor.id} value={doctor.id}>
-                  {doctor.name}
+                  {n(doctor.name)}
                 </option>
               ))}
             </Select>

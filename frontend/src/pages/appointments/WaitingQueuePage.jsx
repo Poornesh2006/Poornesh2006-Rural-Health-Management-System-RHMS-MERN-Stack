@@ -8,6 +8,7 @@ import { useApi } from "../../hooks/useApi";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { currentLocale } from "../../i18n";
 import { createPublicDisplaySocket } from "../../services/socket";
+import { n } from "../../utils/names";
 
 const EVENTS = ["queue:updated", "queue:token-created", "queue:called", "queue:completed"];
 
@@ -56,7 +57,7 @@ export function WaitingQueuePage({ publicMode = false }) {
                 <p className="ui-stat font-bold leading-none" style={{ fontSize: "clamp(2.75rem, 6vw, 7rem)" }}>
                   {item.displayToken}
                 </p>
-                <p className="mt-3 text-lg font-semibold sm:text-2xl">{item.doctorName || item.department}</p>
+                <p className="mt-3 text-lg font-semibold sm:text-2xl">{n(item.doctorName) || item.department}</p>
                 <p className="text-base sm:text-lg">{item.status === "called" ? t("queueStaff.pleaseGoIn") : t("queueStaff.withDoctor")}</p>
               </li>
             ))}
@@ -72,7 +73,7 @@ export function WaitingQueuePage({ publicMode = false }) {
             {waiting.slice(0, 8).map((item) => (
               <li key={item._id} className="flex items-baseline justify-between gap-3 py-3">
                 <span className="ui-stat text-2xl font-bold text-fg sm:text-4xl">{item.displayToken}</span>
-                <span className="text-right text-sm text-fg-muted sm:text-lg">{item.doctorName || item.department}</span>
+                <span className="text-right text-sm text-fg-muted sm:text-lg">{n(item.doctorName) || item.department}</span>
               </li>
             ))}
           </ol>

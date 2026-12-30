@@ -44,6 +44,7 @@ export const userService = {
     const passwordHash = await bcrypt.hash(parsedPayload.password, 12);
     const user = await userRepository.create({
       ...parsedPayload,
+      title: parsedPayload.title ?? (parsedPayload.role === "doctor" ? "Dr." : ""),
       passwordHash,
       organizationRef: tenant?.organizationId || null,
       primaryFacilityRef: payload.primaryFacilityRef || tenant?.facilityId || null,

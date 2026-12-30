@@ -13,6 +13,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale, tr, codeLabel } from "../../i18n";
+import { n } from "../../utils/names";
 
 function toneForSeverity(value) {
   if (value === "critical" || value === "high") {
@@ -412,7 +413,7 @@ export function FollowUpBoardPage() {
               <div className="rounded-xl border border-[var(--color-border)] p-4" key={task.taskNumber}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-[var(--color-foreground)]">{task.patientName || task.patientId || tr("operationsPage.unlinkedPatient")}</p>
+                    <p className="text-sm font-semibold text-[var(--color-foreground)]">{n(task.patientName) || task.patientId || tr("operationsPage.unlinkedPatient")}</p>
                     <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{task.reason}</p>
                     <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--color-foreground-muted)]">{task.village || tr("operationsPage.villagePending")} | {tr("operationsPage.due")} {formatDate(task.dueDate)}</p>
                   </div>
@@ -525,7 +526,7 @@ export function ShiftHandoverPage() {
                   <div>
                     <p className="text-sm font-semibold text-[var(--color-foreground)]">{handover.title}</p>
                     <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{handover.handoverNote || tr("operationsPage.noNoteProvided")}</p>
-                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--color-foreground-muted)]">{tr("operationsPage.due")} {formatDate(handover.dueTime)} | {handover.assignedPerson || tr("operationsPage.unassigned")}</p>
+                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--color-foreground-muted)]">{tr("operationsPage.due")} {formatDate(handover.dueTime)} | {n(handover.assignedPerson) || tr("operationsPage.unassigned")}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge tone={toneForSeverity(handover.priority)}>{codeLabel(handover.priority)}</Badge>

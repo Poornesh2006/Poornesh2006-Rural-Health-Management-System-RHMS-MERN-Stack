@@ -11,6 +11,8 @@ import { StatCard } from "../../components/ui/StatCard";
 import { Tabs } from "../../components/ui/Tabs";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale, tr, codeLabel } from "../../i18n";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 function MedicineForm({ onCreated }) {
   const [form, setForm] = useState({
@@ -183,7 +185,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
   return (
     <Card>
       <CardHeader
-        description={`${prescription.patientName || ""} ${prescription.patientId} • ${prescription.doctorName || tr("pharmacyPage.doctorAssigned")}`}
+        description={`${n(prescription.patientName) || ""} ${prescription.patientId} • ${n(prescription.doctorName) || tr("pharmacyPage.doctorAssigned")}`}
         eyebrow={prescription.prescriptionNumber}
         title={tr("pharmacyPage.dispensePrescription")}
       />
@@ -244,6 +246,7 @@ function DispenseWorkspace({ prescription, onDispensed }) {
 }
 
 export function PharmacyPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const location = useLocation();
   const [tab, setTab] = useState("dispensing");
   const [search, setSearch] = useState("");
@@ -360,8 +363,8 @@ export function PharmacyPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-[var(--color-foreground-muted)]">{prescription.prescriptionNumber}</p>
-                      <h3 className="mt-1 font-semibold text-[var(--color-foreground)]">{prescription.patientName || prescription.patientId}</h3>
-                      <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{prescription.doctorName || tr("pharmacyPage.doctorAssigned")}</p>
+                      <h3 className="mt-1 font-semibold text-[var(--color-foreground)]">{n(prescription.patientName) || prescription.patientId}</h3>
+                      <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{n(prescription.doctorName) || tr("pharmacyPage.doctorAssigned")}</p>
                     </div>
                     <Badge tone={prescription.status === "partially_dispensed" ? "warning" : "info"}>{codeLabel(prescription.status)}</Badge>
                   </div>

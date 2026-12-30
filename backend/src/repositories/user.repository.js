@@ -24,7 +24,7 @@ export const userRepository = {
 
     if (search) {
       const text = new RegExp(escapeRegex(search), "i");
-      query.$or = [{ fullName: text }, { email: text }, { phone: text }];
+      query.$or = [{ fullName: text }, { lastName: text }, { fullNameTa: text }, { email: text }, { phone: text }];
     }
 
     const skip = (page - 1) * limit;

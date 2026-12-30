@@ -434,7 +434,7 @@
   },
   "doctorDashboard": {
     "title": "Doctor dashboard",
-    "greeting": "Good day, Dr. {{name}}",
+    "greeting": "Good day, {{name}}",
     "description": "Today's appointments, follow-ups, missed visits and missed doses.",
     "showing": "Showing",
     "myPatients": "My patients",
@@ -569,8 +569,8 @@
     "withCode": "One-time code"
   },
   "intro": {
-    "title": "Rural Health Management System",
-    "welcome": "Welcome to the Rural Health Management System",
+    "title": "RHMS – Rural Primary Health and Visit History Management System",
+    "welcome": "Welcome to RHMS – Rural Primary Health and Visit History Management System",
     "subtitle": "Connecting patients, healthcare teams and rural communities.",
     "skip": "Skip",
     "status": "Status",
@@ -636,8 +636,8 @@
     "patientNameRequired": "Patient name is required."
   },
   "footer": {
-    "line1": "RHMS — Rural Health Management System",
-    "line2": "Rural Health Management System. Not an official Government of Tamil Nadu service."
+    "line1": "RHMS – Rural Primary Health and Visit History Management System",
+    "line2": "RHMS – Rural Primary Health and Visit History Management System. Not an official Government of Tamil Nadu service."
   },
   "languageSettings": {
     "title": "Language",
@@ -1218,7 +1218,7 @@
     "registration": "Registration",
     "registerPatient": "Register patient",
     "firstName": "First name",
-    "lastName": "Last name",
+    "lastName": "Last name or initial",
     "dateBirth": "Date of birth",
     "gender": "Gender",
     "female": "Female",
@@ -1607,7 +1607,7 @@
     "completed": "Completed",
     "waitingHall": "Waiting Hall",
     "noTokensDisplayRight": "No tokens to display right now.",
-    "ruralHealthManagementSystem": "Rural Health Management System",
+    "ruralHealthManagementSystem": "RHMS – Rural Primary Health and Visit History Management System",
     "liveTokenDisplay": "Live Token Display",
     "pleaseWaitTokenCalled": "Please wait for your token to be called and proceed to the assigned consultation room.",
     "autoRefreshEnabledThrough": "Auto-refresh enabled through live queue updates",
@@ -2412,7 +2412,7 @@
         "text": "Every screen and reminder in the language you choose."
       }
     },
-    "notice": "Rural Health Management System. Not an official Government of Tamil Nadu service.",
+    "notice": "RHMS – Rural Primary Health and Visit History Management System. Not an official Government of Tamil Nadu service.",
     "facilityTypes": {
       "PHC": "Primary health centre",
       "sub_centre": "Health sub centre",
@@ -2511,7 +2511,7 @@
     "loadFailed": "Couldn't load the clinic's details",
     "services": "Services",
     "servicesHint": "What we can help you with.",
-    "doctors": "Our doctors",
+    "doctors": "Our Doctors",
     "doctorsHint": "Pick a doctor and a time that suits you when you book.",
     "years_one": "{{count}} year of experience",
     "years_other": "{{count}} years of experience",
@@ -2537,7 +2537,15 @@
     "openApp": "Open app",
     "waitingScreen": "Waiting room screen",
     "footerLine": "Health care for our villages, with records and reminders you can rely on.",
-    "showMap": "Show map"
+    "showMap": "Show map",
+    "filterDepartment": "Choose a department",
+    "allDepartments": "All departments",
+    "doctorCount_one": "{{count}} doctor",
+    "doctorCount_other": "{{count}} doctors",
+    "experience": "Experience",
+    "languages": "Languages",
+    "timings": "OP timings",
+    "room": "Consultation room"
   },
   "weekdays": {
     "Monday": "Mon",
@@ -2559,7 +2567,13 @@
     "vaccination": "Vaccination",
     "immunisation": "Vaccination",
     "outpatient_care": "Outpatient care",
-    "antenatal_care": "Pregnancy care"
+    "antenatal_care": "Pregnancy care",
+    "orthopaedics": "Bones and joints",
+    "dermatology": "Skin care",
+    "ent": "Ear, nose and throat",
+    "ophthalmology": "Eye care",
+    "cardiology": "Heart care",
+    "general_surgery": "Surgery"
   },
   "aboutPage": {
     "title": "About us",
@@ -2808,7 +2822,7 @@
     "workingHours": "Working hours",
     "upiId": "UPI ID",
     "upiHint": "Patients pay bills to this ID, for example clinic@bank",
-    "line1": "Street",
+    "line1": "Building or landmark",
     "village": "Village or town",
     "block": "Block",
     "district": "District",
@@ -2816,7 +2830,9 @@
     "pinCode": "PIN code",
     "latitude": "Latitude",
     "longitude": "Longitude",
-    "mapHint": "For the map on the website"
+    "mapHint": "For the map on the website",
+    "line2": "Street or door number",
+    "country": "Country"
   },
   "feedback": {
     "title": "Your feedback",
@@ -2953,8 +2969,8 @@
     "length_one": "1 character",
     "length_other": "{{count}} characters",
     "examples": {
-      "patient_name": "Lakshmi",
-      "doctor_name": "Dr. Kumar",
+      "patient_name": "R. Selvi",
+      "doctor_name": "Dr. K. Senthil Kumar",
       "date": "12 March",
       "time": "10:00 am",
       "medicine": "Metformin",
@@ -3146,7 +3162,7 @@
     "add": "Add staff member",
     "added": "Account made. Give them the password in person.",
     "searchHint": "Name or email",
-    "name": "Full name",
+    "name": "Name",
     "email": "Email",
     "emailHint": "They sign in with this",
     "phone": "Phone",
@@ -3167,7 +3183,8 @@
       "receptionist": "Receptionist",
       "pharmacist": "Pharmacist",
       "lab_technician": "Lab technician",
-      "health_worker": "Health worker"
+      "health_worker": "Health worker",
+      "nurse": "Nurse"
     }
   },
   "roles": {
@@ -3177,7 +3194,8 @@
     "pharmacist": "Pharmacist",
     "lab_technician": "Lab technician",
     "health_worker": "Health worker",
-    "patient": "Patient"
+    "patient": "Patient",
+    "nurse": "Nurse"
   },
   "consult": {
     "title": "Consultation",
@@ -3268,5 +3286,34 @@
     "nextPatient": "Next patient",
     "setNextVisit": "Set next visit",
     "nextVisitSet": "Change next visit"
+  },
+  "project": {
+    "title": "About this project",
+    "team": "Project team"
+  },
+  "languageNames": {
+    "Tamil": "Tamil",
+    "English": "English",
+    "Telugu": "Telugu",
+    "Kannada": "Kannada",
+    "Hindi": "Hindi"
+  },
+  "personName": {
+    "firstNameTa": "Name in Tamil",
+    "lastNameTa": "Initial in Tamil",
+    "initial": "Initial",
+    "initialHint": "Shown before the name, for example K. Selvi",
+    "gender": "Gender",
+    "designation": "Job title"
+  },
+  "designations": {
+    "Administrator": "Administrator",
+    "Senior Staff Nurse": "Senior Staff Nurse",
+    "Staff Nurse": "Staff Nurse",
+    "Senior Receptionist": "Senior Receptionist",
+    "Receptionist": "Receptionist",
+    "Pharmacist": "Pharmacist",
+    "Lab Technician": "Lab Technician",
+    "Village Health Nurse": "Village Health Nurse"
   }
 }

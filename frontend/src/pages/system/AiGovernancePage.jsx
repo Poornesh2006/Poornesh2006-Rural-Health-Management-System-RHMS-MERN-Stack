@@ -8,8 +8,11 @@ import { Input } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { tr } from "../../i18n";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 export function AiGovernancePage() {
+  useTranslation(); // draws again when Tamil names arrive
   const [governance, setGovernance] = useState({ usage: 0, failures: 0, approvalRate: 0, items: [], disclaimer: "" });
   const [patientId, setPatientId] = useState("");
   const [summary, setSummary] = useState(null);
@@ -67,7 +70,7 @@ export function AiGovernancePage() {
             <div className="space-y-3">
               {duplicates.matches.map((item, index) => (
                 <div key={`${item.left.patientId}-${item.right.patientId}-${index}`} className="rounded-2xl border border-[var(--color-border)] p-4">
-                  <p className="font-semibold text-[var(--color-foreground)]">{item.left.fullName} / {item.right.fullName}</p>
+                  <p className="font-semibold text-[var(--color-foreground)]">{n(item.left.fullName)} / {n(item.right.fullName)}</p>
                   <p className="text-sm text-[var(--color-foreground-muted)]">{tr("systemPages.score")}: {item.score} • Matched: {item.matchedFields.join(", ")}</p>
                 </div>
               ))}

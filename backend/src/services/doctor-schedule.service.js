@@ -125,7 +125,7 @@ export const doctorScheduleService = {
   /** Doctors who can be booked (have an active schedule). Safe for patients to see. */
   async listBookableDoctors() {
     const schedules = await DoctorSchedule.find({ activeStatus: true })
-      .populate({ path: "doctorRef", select: "fullName isActive", match: { isActive: true } })
+      .populate({ path: "doctorRef", select: "fullName fullNameTa firstName gender avatarUrl isActive", match: { isActive: true } })
       .lean();
     const active = schedules.filter((schedule) => schedule.doctorRef);
     const profiles = await doctorProfileService.mapFor(active.map((schedule) => schedule.doctorRef._id));
@@ -134,13 +134,17 @@ export const doctorScheduleService = {
         profile: profiles.get(String(schedule.doctorRef._id)) || null,
         id: String(schedule.doctorRef._id),
         name: schedule.doctorRef.fullName,
+        nameTa: schedule.doctorRef.fullNameTa || "",
+        gender: schedule.doctorRef.gender || "",
+        avatarUrl: schedule.doctorRef.avatarUrl || "",
         department: schedule.department,
         room: schedule.consultationRoom,
         workingDays: schedule.workingDays,
         hours: `${schedule.shiftStart}–${schedule.shiftEnd}`,
+        breaks: (schedule.breakPeriods || []).map(({ start, end }) => ({ start, end })),
         slotMinutes: schedule.slotDuration,
       }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name));
   },
 
   /** Throws a clear error unless this exact slot can be booked now. */

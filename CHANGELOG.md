@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.1.0 - 2026-12-30
+
+- One clinic address, kept in the database and shown everywhere; the administrator edits it in Settings
+- 12 doctors in 8 departments, nurses, village health nurses and more patients, with an "Our Doctors" section and booking by department
+- First name, initial and title are separate; names show in Tamil script on Tamil screens, messages and papers
+- Project name and team credits on the About page and in the documents
+
 ## v2.0.1 - 2026-12-30
 
 - Project guide as a PDF and at /guide, with short films of the main tasks

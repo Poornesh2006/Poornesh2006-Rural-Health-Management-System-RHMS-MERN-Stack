@@ -16,6 +16,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useApi } from "../../hooks/useApi";
 import { formatDay, formatNumber } from "../../utils/format";
 import { NotificationsSummary } from "./NotificationsSummary";
+import { n } from "../../utils/names";
+import { departmentName } from "../../utils/doctors";
 
 /** Home for admins and the other staff roles: today in the clinic at a glance. */
 export function DashboardPage() {
@@ -38,7 +40,7 @@ export function DashboardPage() {
           ) : null
         }
         description={formatDay(new Date(), { weekday: "long", day: "numeric", month: "long" })}
-        title={t("dashboard.greeting", { name: user?.fullName || "" })}
+        title={t("dashboard.greeting", { name: n(user?.fullName) || "" })}
       />
       {error && !data ? <ErrorState description={error} onRetry={reload} /> : null}
       {loading && !data ? <SkeletonRows rows={6} /> : null}
@@ -77,7 +79,7 @@ export function DashboardPage() {
                       <li key={item.token} className="flex items-center gap-3 py-3">
                         <span className="ui-stat w-20 shrink-0 font-bold text-primary">{item.token}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block font-medium text-fg">{item.name}</span>
+                          <span className="block font-medium text-fg">{n(item.name)}</span>
                           <span className="block text-sm text-fg-muted">{item.reason}</span>
                         </span>
                         <Badge tone={item.status === "Emergency" ? "danger" : item.status === "Priority" ? "warning" : "info"}>{t(`dashboard.queueStatus.${item.status.toLowerCase().replaceAll(" ", "_")}`, { defaultValue: item.status })}</Badge>
@@ -97,8 +99,8 @@ export function DashboardPage() {
                     {data.doctors.map((doctor) => (
                       <li key={doctor.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                         <span>
-                          <span className="block font-medium text-fg">{doctor.name}</span>
-                          <span className="block text-fg-muted">{[doctor.department, doctor.room].filter(Boolean).join(" · ")}</span>
+                          <span className="block font-medium text-fg">{n(doctor.name)}</span>
+                          <span className="block text-fg-muted">{[departmentName(doctor.department), doctor.room].filter(Boolean).join(" · ")}</span>
                         </span>
                         <Badge tone={doctor.worksToday ? "success" : "neutral"}>{doctor.worksToday ? t("checkIn.waitingCount", { count: doctor.waiting }) : t("reception.offToday")}</Badge>
                       </li>

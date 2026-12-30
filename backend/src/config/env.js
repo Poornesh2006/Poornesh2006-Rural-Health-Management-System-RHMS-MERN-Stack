@@ -19,7 +19,7 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().default(""),
   SMTP_PASS: z.string().default(""),
-  SMTP_FROM: z.string().default("noreply@kallurphc.example"),
+  SMTP_FROM: z.string().default("noreply@rhms.example"),
   EMAIL_PREVIEW_MODE: z.enum(["true", "false"]).default("true"),
   // Email provider. "auto" keeps the older behaviour: SMTP when it is set up, else preview.
   EMAIL_PROVIDER: z.enum(["auto", "preview", "smtp", "resend", "brevo", "sendgrid"]).default("auto"),
@@ -58,7 +58,7 @@ const envSchema = z.object({
   WHATSAPP_TEMPLATE_LANGUAGE: z.string().default("en"),
   PUSH_PUBLIC_KEY: z.string().default(""),
   PUSH_PRIVATE_KEY: z.string().default(""),
-  PUSH_SUBJECT: z.string().default("mailto:admin@kallurphc.example"),
+  PUSH_SUBJECT: z.string().default("mailto:admin@rhms.example"),
   BACKUP_STORAGE_PATH: z.string().default("./backups"),
   BACKUP_ENCRYPTION_KEY: z.string().default("rhms-development-backup-key"),
   RETENTION_DAYS: z.coerce.number().int().positive().default(30),

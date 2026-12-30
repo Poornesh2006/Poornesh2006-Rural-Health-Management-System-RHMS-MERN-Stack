@@ -16,6 +16,7 @@ import { api } from "../../services/api";
 import { serverFieldErrors } from "../../utils/care-plan";
 import { formatNumber, formatWhen } from "../../utils/format";
 import { useMessageNames } from "./MessageLog";
+import { n } from "../../utils/names";
 
 const TONES = { scheduled: "info", sending: "info", sent: "success", cancelled: "neutral" };
 const EMPTY = { title: "", message: "", titleTa: "", messageTa: "", channels: ["in_app"], type: "everyone", value: "", patient: null, when: "now", scheduledFor: "" };
@@ -66,7 +67,7 @@ export function Announcements() {
             </div>
             <p className="mt-3 text-sm text-fg-muted">
               {audienceText(row.audience)} · {t("announce.people", { count: row.recipientCount })} · {row.channels.map((channel) => names.channel(channel)).join(", ")} · {formatWhen(row.scheduledFor)}
-              {row.createdByName ? ` · ${row.createdByName}` : ""}
+              {row.createdByName ? ` · ${n(row.createdByName)}` : ""}
             </p>
             {Object.keys(row.counts || {}).length ? (
               <p className="mt-1 text-sm text-fg-muted">

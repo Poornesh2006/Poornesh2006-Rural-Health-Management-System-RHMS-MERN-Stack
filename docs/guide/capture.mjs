@@ -11,10 +11,11 @@ import { join } from "node:path";
 import mongoose from "mongoose";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
-import { API, DATABASE, MAIL, SHOTS, SITE } from "./settings.mjs";
+import { API, CLINIC, DATABASE, MAIL, SHOTS, SITE } from "./settings.mjs";
 
 const { session, signInAs, useLanguage } = await import("../../frontend/e2e/helpers.js");
 const db = (await mongoose.createConnection(DATABASE).asPromise()).db;
+writeFileSync(CLINIC, JSON.stringify((await (await fetch(`${API}/public/clinic`)).json()).data));
 const browser = await chromium.launch();
 const SIZES = {
   desktop: { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1.5 },
@@ -103,14 +104,14 @@ await part("visitor", async () => {
   await go(page, "/signup");
   const phone = page;
   await phone.getByLabel("First name").fill("Kavitha");
-  await phone.getByLabel("Last name or initial").fill("Raman");
+  await phone.getByLabel("Last name or initial").fill("R");
   await phone.getByLabel("Gender").selectOption("female");
   await phone.getByLabel("Date of birth").fill("1992-04-11");
   await phone.getByLabel("Mobile number").fill("9840011223");
-  await phone.locator("input[type=email]").fill("kavitha.raman@example.com");
+  await phone.locator("input[type=email]").fill("kavitha.r@example.com");
   await phone.evaluate(() => window.scrollTo(0, 0));
   await shot(phone, "signup-1", [phone.getByLabel("First name"), phone.getByLabel("Mobile number"), phone.locator("input[type=email]")]);
-  await phone.getByLabel("Village or town").fill("Kallur");
+  await phone.getByLabel("Village or town").fill("Kalguddapatti");
   await phone.getByLabel("Choose a password").fill("Lotus-Garden-22");
   await phone.getByRole("checkbox").check();
   await button(phone, "Continue").scrollIntoViewIfNeeded();
@@ -163,7 +164,7 @@ await part("desk", async () => {
   await button(desk, "Next patient").waitFor();
   await shot(desk, "checkin-3", [button(desk, "Print"), button(desk, "Next patient")]);
   const karthik = doctorsToday.find((doctor) => /Karthik/.test(doctor.name || doctor.doctorName));
-  for (const [number, reason, doctor, priority] of [["000021", "Knee pain", "p"], ["000025", "BP check", "p", "senior_citizen"], ["000030", "Skin rash", "p"], ["000033", "Headache", "p"], ["000014", "Fever", "k", "child"], ["000008", "Stomach pain", "k", "child"]]) {
+  for (const [number, reason, doctor, priority] of [["000021", "Knee pain", "p"], ["000027", "BP check", "p", "senior_citizen"], ["000030", "Skin rash", "p"], ["000033", "Headache", "p"], ["000012", "Fever", "k", "child"], ["000016", "Stomach pain", "k", "child"]]) {
     const target = doctor === "k" ? karthik : doctorsToday.find((item) => /Priya/.test(item.name || item.doctorName));
     await call("receptionist", "POST", "/queue/walk-in", { patientId: `RPHC-PAT-2026-${number}`, doctorId: target.id || target.doctorId, reason, ...(priority ? { priority } : {}) }).catch((error) => console.log("  walk-in", number, error.message));
   }
@@ -303,7 +304,7 @@ await part("patient", async () => {
     await button(patient, "Add family member").click();
     dialog = patient.getByRole("dialog");
     await dialog.getByLabel("First name").fill("Meena");
-    await dialog.getByLabel("Last name or initial").fill("Rajan");
+    await dialog.getByLabel("Last name or initial").fill("S");
     await shot(patient, "family-2", [dialog.getByText("New person"), dialog.getByLabel("First name")]);
     await go(patient, "/family");
     await button(patient, /Whose record/).click();
@@ -364,7 +365,7 @@ await part("admin", async () => {
   await button(admin, "New announcement").click();
   dialog = admin.getByRole("dialog");
   await dialog.getByLabel(/^Title\W*$/).fill("Free eye camp");
-  await dialog.getByLabel(/^Message\W*$/).fill("Free eye check-up this Sunday, 9 am to 1 pm, at PHC Kallur.");
+  await dialog.getByLabel(/^Message\W*$/).fill("Free eye check-up this Sunday, 9 am to 1 pm, at PHC Kalguddapatti.");
   await shot(admin, "announcement", [dialog.getByLabel(/^Title\W*$/), dialog.getByLabel(/^Message\W*$/)]);
   await go(admin, "/insights");
   await shot(admin, "insights", [admin.getByText("30 days"), admin.getByText("Visits per day")]);

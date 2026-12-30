@@ -15,6 +15,7 @@ import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { useApi } from "../../hooks/useApi";
 import { api } from "../../services/api";
 import { formatDay, formatWhen } from "../../utils/format";
+import { n } from "../../utils/names";
 
 const STATUSES = ["queued", "sent", "delivered", "failed", "not_sent", "cancelled"];
 const TONES = { delivered: "success", sent: "success", failed: "danger", queued: "info", sending: "info", not_sent: "warning", cancelled: "neutral" };
@@ -195,7 +196,7 @@ export function MessageLog({ codes }) {
           <div className="space-y-4 text-sm">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               {[
-                [t("messageCenter.to"), `${open.recipientName || ""} ${open.address}`],
+                [t("messageCenter.to"), `${n(open.recipientName) || ""} ${open.address}`],
                 [t("messageCenter.channel"), names.channel(open.channel)],
                 [t("messageCenter.status"), names.status(open.status)],
                 [t("messageCenter.time"), formatWhen(open.createdAt)],

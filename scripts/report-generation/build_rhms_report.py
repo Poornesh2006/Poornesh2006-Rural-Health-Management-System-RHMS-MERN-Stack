@@ -6,7 +6,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
-OUT = Path(__file__).resolve().parents[2] / "submission" / "reports" / "RHMS_Rural_Health_Management_System_Report.docx"
+OUT = Path(__file__).resolve().parents[2] / "submission" / "reports" / "RHMS_Project_Report.docx"
 
 
 def shade(cell, fill):
@@ -110,16 +110,17 @@ p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.paragraph_format.space_after = Pt(10)
 p.paragraph_format.line_spacing = 1.0
-r = p.add_run("Rural Health Management System (RHMS): An Integrated Digital Healthcare Portal for Rural Communities")
+r = p.add_run("RHMS – Rural Primary Health and Visit History Management System")
 r.bold = True
 r.font.size = Pt(16)
 
-authors = ["POORNESH S", "NITHISHKUMAR K C", "MYTHISH S", "JAI AKASH A"]
-table = doc.add_table(rows=1, cols=4)
+authors = ["POORNESH S", "NITHISH KUMAR K C", "MYTHISH"]
+register_numbers = ["7376232AD209", "7376232AD204", "7376232AD199"]
+table = doc.add_table(rows=1, cols=3)
 table.alignment = WD_TABLE_ALIGNMENT.CENTER
 table.autofit = False
-for cell, author in zip(table.rows[0].cells, authors):
-    cell.width = Inches(1.78)
+for cell, author, number in zip(table.rows[0].cells, authors, register_numbers):
+    cell.width = Inches(2.3)
     cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
     set_cell_margins(cell, 30, 40, 30, 40)
     p = cell.paragraphs[0]
@@ -128,7 +129,7 @@ for cell, author in zip(table.rows[0].cells, authors):
     a = p.add_run(author)
     a.bold = True
     a.font.size = Pt(10)
-    for line in ["Department of Artificial Intelligence", "and Data Science"]:
+    for line in [number, "Department of Artificial Intelligence", "and Data Science"]:
         q = cell.add_paragraph()
         q.alignment = WD_ALIGN_PARAGRAPH.CENTER
         q.paragraph_format.space_after = Pt(0)
@@ -138,7 +139,7 @@ for cell, author in zip(table.rows[0].cells, authors):
 doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
 abs_text = (
-    "The Rural Health Management System (RHMS) is a centralized digital healthcare portal designed to "
+    "RHMS – Rural Primary Health and Visit History Management System is a centralized digital healthcare portal designed to "
     "improve service delivery in rural Primary Health Centres (PHCs). Rural healthcare operations often rely "
     "on paper records and disconnected processes, making patient-history retrieval, appointment handling, "
     "queue control, medicine availability, laboratory follow-up, and vaccination monitoring difficult. RHMS "
@@ -153,7 +154,7 @@ abs_text = (
     "rural environments."
 )
 add_labeled_para(doc, "ABSTRACT—", abs_text)
-add_labeled_para(doc, "Index Terms—", "Rural Health Management System, Primary Health Centre, Patient Registration, Appointment Scheduling, Token Queue, Electronic Health Records, Pharmacy Inventory, Laboratory Management, Vaccination, Role-Based Access Control, Offline-First Healthcare.")
+add_labeled_para(doc, "Index Terms—", "Rural Health, Visit History, Primary Health Centre, Patient Registration, Appointment Scheduling, Token Queue, Electronic Health Records, Pharmacy Inventory, Laboratory Management, Vaccination, Role-Based Access Control, Offline-First Healthcare.")
 
 heading(doc, "I", "INTRODUCTION")
 add_para(doc, "Rural Primary Health Centres are essential to accessible healthcare, yet many routine activities are still maintained through registers, handwritten prescriptions, and separate files. This makes it difficult to retrieve a patient's previous clinical information, identify duplicate registrations, manage waiting queues, track medicine stock, and coordinate follow-up care. Connectivity constraints can further interrupt normal digital workflows.")
@@ -167,7 +168,7 @@ heading(doc, "III", "PROBLEM STATEMENT AND OBJECTIVES")
 add_para(doc, "Fragmented and paper-based healthcare processes can lead to delayed access to patient history, repeated registration, inefficient queue management, limited medicine-stock visibility, delayed laboratory follow-up, and difficulty in tracking vaccinations. Staff members may need to coordinate the same patient information across multiple registers, which limits real-time visibility for healthcare providers and administrators.")
 add_para(doc, "The objectives of RHMS are to: (1) provide a centralized patient-registration and clinical-history system; (2) manage appointments, doctor schedules, and token queues; (3) support consultation, prescription, and laboratory-request workflows; (4) maintain pharmacy inventory and dispensing records; (5) track vaccinations and due lists; (6) provide dashboards, reports, and notifications; (7) support secure role-based access; and (8) enable offline drafts and queued synchronization for continuity in low-connectivity settings.")
 
-heading(doc, "IV", "PROPOSED RURAL HEALTH MANAGEMENT SYSTEM")
+heading(doc, "IV", "PROPOSED SYSTEM")
 add_para(doc, "RHMS is organized as a unified portal with interconnected modules operating over a centralized data store. Each module presents functions appropriate to the user's role while sharing the patient and facility context required for coordinated care.")
 add_labeled_para(doc, "Patient Management Module: ", "Creates patient profiles, maintains demographic details, supports QR-based lookup, and provides a longitudinal view of visits and clinical information.")
 add_labeled_para(doc, "Appointments and Queue Module: ", "Manages doctor schedules, appointment slots, check-in, and token-based queues so patients and staff can follow the service order clearly.")
@@ -201,7 +202,7 @@ heading(doc, "X", "FUTURE WORK")
 add_para(doc, "Future work can include stronger interoperability using FHIR-based exchange, configurable clinical templates, telemedicine integration, multilingual expansion, mobile device deployment, and predictive analytics for stock, vaccination due lists, and service demand. Facility-level tenancy, referral networks, outreach-camp management, and device integration can further extend the system for broader rural health coverage.")
 
 heading(doc, "XI", "CONCLUSION")
-add_para(doc, "This paper presented RHMS, the Rural Health Management System, as an integrated digital portal for rural Primary Health Centre operations. It connects patient management, appointments, queues, consultations, pharmacy, laboratory, vaccination, notifications, reporting, and offline continuity through role-based workflows. With a React frontend, Node.js and Express.js backend, and MongoDB data layer, RHMS provides a practical foundation for organized, secure, and patient-centred rural healthcare management.")
+add_para(doc, "This paper presented RHMS – Rural Primary Health and Visit History Management System as an integrated digital portal for rural Primary Health Centre operations. It connects patient management, appointments, queues, consultations, pharmacy, laboratory, vaccination, notifications, reporting, and offline continuity through role-based workflows. With a React frontend, Node.js and Express.js backend, and MongoDB data layer, RHMS provides a practical foundation for organized, secure, and patient-centred rural healthcare management.")
 
 heading(doc, "REFERENCES", "")
 refs = [
@@ -220,7 +221,7 @@ for ref in refs:
     p.paragraph_format.line_spacing = 1.0
     p.add_run(ref)
 
-doc.core_properties.title = "Rural Health Management System (RHMS)"
+doc.core_properties.title = "RHMS – Rural Primary Health and Visit History Management System"
 doc.core_properties.author = ", ".join(authors)
 doc.core_properties.subject = "Mini Project Report"
 OUT.parent.mkdir(parents=True, exist_ok=True)

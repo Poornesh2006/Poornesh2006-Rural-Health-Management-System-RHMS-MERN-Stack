@@ -20,12 +20,13 @@ import {
   updateShiftHandoverSchema,
 } from "../validators/operations.validator.js";
 import { generateAuditId, generatePublicToken } from "../utils/id-generator.js";
+import { cleanNamePart, formatName } from "../utils/person-name.js";
 
 function scoreMatch({ patient, query }) {
   let score = 0;
   const matchingFields = [];
   const conflictingFields = [];
-  const fullName = `${query.firstName} ${query.lastName}`.trim().toLowerCase();
+  const fullName = formatName({ firstName: cleanNamePart(query.firstName), lastName: cleanNamePart(query.lastName) }).toLowerCase();
 
   if (fullName && patient.fullName?.toLowerCase() === fullName) {
     score += 32;
@@ -330,7 +331,7 @@ export const operationsService = {
     const parsed = searchSchema.parse(query);
     const regex = new RegExp(escapeRegex(parsed.q), "i");
     const [patients, households, appointments, users] = await Promise.all([
-      Patient.find({ facilityRef: tenant.facilityId, $or: [{ fullName: regex }, { patientId: regex }, { phone: regex }, { "address.village": regex }] }).limit(5).lean(),
+      Patient.find({ facilityRef: tenant.facilityId, $or: [{ fullName: regex }, { lastName: regex }, { fullNameTa: regex }, { patientId: regex }, { phone: regex }, { "address.village": regex }] }).limit(5).lean(),
       Household.find({ facilityRef: tenant.facilityId, $or: [{ familyName: regex }, { village: regex }, { householdId: regex }] }).limit(5).lean(),
       Appointment.find({ facilityRef: tenant.facilityId, $or: [{ appointmentNumber: regex }, { patientId: regex }, { doctorName: regex }] }).limit(5).lean(),
       // Staff only: patients have their own section, and archived ones must not show up here.

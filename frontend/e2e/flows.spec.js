@@ -26,7 +26,7 @@ test("a new patient signs up, books a visit, cancels it and signs in with a code
   await page.getByLabel("Gender").selectOption("female");
   await page.getByLabel("Date of birth").fill("1992-04-11");
   await page.getByLabel("Mobile number").fill(phone);
-  await page.getByLabel("Village or town").fill("Kallur");
+  await page.getByLabel("Village or town").fill("Kalguddapatti");
   await page.getByLabel("Choose a password").fill("Lotus-Garden-22");
   await page.getByRole("checkbox").check();
   let since = new Date();

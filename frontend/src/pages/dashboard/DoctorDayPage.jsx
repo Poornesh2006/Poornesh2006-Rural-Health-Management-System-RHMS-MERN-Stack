@@ -17,6 +17,7 @@ import { api } from "../../services/api";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { formatDate, formatDateTime, formatTime, relativeDay } from "../../utils/care-plan";
 import { currentLocale } from "../../i18n";
+import { n } from "../../utils/names";
 
 const REFRESH_MS = 60 * 1000;
 
@@ -45,7 +46,7 @@ function PatientLine({ patient }) {
   return (
     <div className="min-w-0">
       <Link className="font-medium text-fg hover:text-primary hover:underline" to={`/patients/${patient.id}`}>
-        {patient.name}
+        {n(patient.name)}
       </Link>
       <p className="truncate text-xs text-fg-muted">
         {patient.id}
@@ -124,7 +125,6 @@ export function DoctorDayPage() {
 
   const stats = data?.stats;
   const showDoctor = data?.scope === "all";
-  const firstName = user?.fullName?.replace(/^Dr\.?\s*/i, "").split(" ")[0];
 
   return (
     <div className="space-y-6">
@@ -150,7 +150,7 @@ export function DoctorDayPage() {
                 <option value="">{t("doctorDashboard.chooseDoctor")}</option>
                 {(data?.doctors || []).map((doctor) => (
                   <option key={doctor.id} value={doctor.id}>
-                    {doctor.name}
+                    {n(doctor.name)}
                   </option>
                 ))}
               </Select>
@@ -163,10 +163,10 @@ export function DoctorDayPage() {
         breadcrumbs={getBreadcrumbs(location.pathname, t)}
         description={
           data
-            ? `${formatDate(data.today)} · ${data.doctor ? data.doctor.name : t("doctorDashboard.wholeClinic")}`
+            ? `${formatDate(data.today)} · ${data.doctor ? n(data.doctor.name) : t("doctorDashboard.wholeClinic")}`
             : t("doctorDashboard.description")
         }
-        title={!isAdmin && firstName ? t("doctorDashboard.greeting", { name: firstName }) : t("doctorDashboard.title")}
+        title={!isAdmin && user ? t("doctorDashboard.greeting", { name: n(user.fullName) }) : t("doctorDashboard.title")}
       />
 
       {state.error ? <ErrorState description={state.error} onRetry={() => load()} /> : null}
@@ -192,7 +192,7 @@ export function DoctorDayPage() {
                         <PatientLine patient={item.patient} />
                         <p className="text-sm text-fg-secondary">
                           {item.reason}
-                          {showDoctor && item.doctorName ? <span className="text-fg-muted"> · {item.doctorName}</span> : null}
+                          {showDoctor && item.doctorName ? <span className="text-fg-muted"> · {n(item.doctorName)}</span> : null}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-1">

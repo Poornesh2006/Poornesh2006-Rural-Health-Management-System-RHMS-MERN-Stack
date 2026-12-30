@@ -5,6 +5,8 @@ import { getErrorMessage, useToast } from "../ui/Toast";
 import { api } from "../../services/api";
 import { tr } from "../../i18n";
 import { formToPayload, PatientFormFields, patientToForm } from "./PatientFormFields";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 const ERROR_KEYS = { firstName: "firstNameInvalid", lastName: "lastNameInvalid", phone: "phoneInvalid" };
 
@@ -20,6 +22,7 @@ function errorsByField(error, form) {
 
 /** Change a registered patient's details. Calls onSaved(patient) with the saved record. */
 export function EditPatientDialog({ open, onClose, patient, onSaved }) {
+  useTranslation(); // draws again when Tamil names arrive
   const toast = useToast();
   const [form, setForm] = useState(() => patientToForm(patient));
   const [errors, setErrors] = useState({});
@@ -70,7 +73,7 @@ export function EditPatientDialog({ open, onClose, patient, onSaved }) {
       onClose={onClose}
       open={open}
       size="xl"
-      title={tr("patientsStaff.editDetailsOf", { name: patient.fullName })}
+      title={tr("patientsStaff.editDetailsOf", { name: n(patient.fullName) })}
     >
       <form className="space-y-6" id="edit-patient-form" onSubmit={handleSubmit}>
         <PatientFormFields errors={errors} form={form} onChange={update} />

@@ -4,7 +4,7 @@
 
 ### Highlights
 
-- End-to-end Rural Health Management System academic demonstration platform
+- End-to-end academic project: RHMS – Rural Primary Health and Visit History Management System
 - Role-aware patient, appointment, queue, consultation, pharmacy, laboratory, vaccination, and analytics workflows
 - Offline-first PWA support with queued synchronization
 - English and Tamil interface support

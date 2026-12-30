@@ -5,6 +5,9 @@ const stringList = z.array(z.string().trim().min(1)).optional().default([]);
 export const createPatientSchema = z.object({
   firstName: z.string().min(2).max(60),
   lastName: z.string().min(1).max(60),
+  // The same name in Tamil script, shown to people using the app in Tamil.
+  firstNameTa: z.string().trim().max(60).optional(),
+  lastNameTa: z.string().trim().max(60).optional(),
   dateOfBirth: z.string().optional(),
   gender: z.enum(["male", "female", "other"]),
   phone: z.string().min(10).max(15),

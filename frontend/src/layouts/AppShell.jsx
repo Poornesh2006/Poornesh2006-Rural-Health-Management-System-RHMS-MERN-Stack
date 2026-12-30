@@ -13,6 +13,7 @@ import { useAccountLanguageSync } from "../hooks/useLanguage";
 import { DisplaySettingsProvider, SIDEBAR_CACHE_KEY, useAccountDisplaySync } from "../hooks/useDisplaySettings";
 import { FamilyProvider, useFamily } from "../context/FamilyContext";
 import { ViewingBanner } from "../components/family/FamilySwitcher";
+import { firstNameOf } from "../utils/names";
 
 // The welcome animation (and its animation library) is only downloaded when it plays.
 const PostLoginIntro = lazy(() => import("../components/intro/PostLoginIntro").then((module) => ({ default: module.PostLoginIntro })));
@@ -128,8 +129,8 @@ export function AppShell() {
   }, []);
 
   const greeting = useMemo(() => {
-    return t("intro.greeting", { name: user?.fullName?.replace(/^(Dr|[A-Z])\.\s*/, "").split(" ")[0] || "" });
-  }, [t, user?.fullName]);
+    return t("intro.greeting", { name: firstNameOf(user) });
+  }, [t, user]);
 
   const facilityName = user?.tenant?.facilityName || user?.primaryFacility?.name || "";
 

@@ -1,4 +1,4 @@
-# RHMS: Rural Health Management System
+# RHMS – Rural Primary Health and Visit History Management System
 
 A complete clinic system for rural primary health centres: patients book visits and get medicine reminders on their phone, and the clinic runs its front desk, consultations, pharmacy, laboratory, vaccination and billing in one place. English and Tamil.
 

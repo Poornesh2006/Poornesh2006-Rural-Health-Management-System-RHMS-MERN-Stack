@@ -21,6 +21,7 @@ import { systemRouter } from "./v1/system.routes.js";
 import { billingRouter } from "./v1/billing.routes.js";
 import { feedbackRouter } from "./v1/feedback.routes.js";
 import { messageRouter } from "./v1/message.routes.js";
+import { nameRouter } from "./v1/name.routes.js";
 import { jobsRouter, publicRouter, webhookRouter } from "./v1/public.routes.js";
 import { userRouter } from "./v1/user.routes.js";
 import { vaccinationRouter } from "./v1/vaccination.routes.js";
@@ -31,6 +32,7 @@ import { visitRouter } from "./v1/visit.routes.js";
  *  - /auth          public login/refresh + signed-in account endpoints
  *  - /me            patient app (signed-in patient, own records only)
  *  - /notifications any signed-in user, own notifications only
+ *  - /names         any signed-in user: Tamil spellings of names they can see
  *  - /public        clinic details, doctors, message choices by private link
  *  - /webhooks, /jobs  called by other services, protected by a secret
  *  - everything else: clinic staff only (requireStaff), plus per-route role checks
@@ -46,6 +48,7 @@ apiRouter.use("/jobs", jobsRouter);
 apiRouter.use("/billing", billingRouter);
 apiRouter.use("/feedback", feedbackRouter);
 apiRouter.use("/messages", messageRouter);
+apiRouter.use("/names", nameRouter);
 apiRouter.use("/appointments", appointmentRouter);
 apiRouter.use("/analytics", analyticsRouter);
 apiRouter.use("/auth", authRouter);

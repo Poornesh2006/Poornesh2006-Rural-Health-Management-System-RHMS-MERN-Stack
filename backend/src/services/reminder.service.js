@@ -30,6 +30,7 @@ import { notificationService } from "./notification.service.js";
 import { buildFamilyReminderMessage, buildReminderMessage, buildTemplateVariables, reminderCategory, TEMPLATE_CODE } from "./reminder-messages.js";
 import { Appointment } from "../models/appointment.model.js";
 import { VisitFeedback } from "../models/visit-feedback.model.js";
+import { namesService } from "./names.service.js";
 import { patientMessageService } from "./patient-message.service.js";
 import { patientReminderService } from "./patient-reminder.service.js";
 
@@ -509,12 +510,18 @@ function expiryOf(reminder) {
   return null;
 }
 
+/** The reminder with the people's names as readers of this language see them. */
+async function withNames(reminder, language) {
+  const [patientName, doctorName] = await Promise.all([namesService.inLanguage(language, reminder.patientName), namesService.inLanguage(language, reminder.payload?.doctorName)]);
+  return { ...(reminder.toObject?.() || reminder), patientName, payload: { ...reminder.payload, doctorName } };
+}
+
 /** Staff alerts (missed visits): the bell, plus push if they turned it on. */
 async function deliverToStaff(reminder) {
   const recipient = await User.findOne({ _id: reminder.recipientUser, isActive: true }, "_id").lean();
   if (!recipient) return { skipped: "Staff account not found or disabled" };
   const preference = await notificationPreferenceService.getForUser(recipient._id);
-  const { title, message } = buildReminderMessage(reminder, preference.preferredLanguage);
+  const { title, message } = buildReminderMessage(await withNames(reminder, preference.preferredLanguage), preference.preferredLanguage);
   const channels = ["in_app", "push"];
   const notification = await notificationService.create({
     category: reminderCategory(reminder.type),
@@ -534,12 +541,14 @@ async function deliverToStaff(reminder) {
 }
 
 /** The patient and their family managers: app, push, email, SMS and WhatsApp as each one chose. */
-function deliverToPatient(reminder) {
+async function deliverToPatient(reminder) {
+  const tamil = await withNames(reminder, "ta");
+  const worded = (language) => (language === "ta" ? tamil : reminder);
   return patientMessageService.send({
     patientRef: reminder.patientRef,
     code: TEMPLATE_CODE[reminder.type],
     variables: (language) => buildTemplateVariables(reminder, language),
-    inApp: (language, familyName) => (familyName ? buildFamilyReminderMessage(reminder, language, familyName) : buildReminderMessage(reminder, language)),
+    inApp: (language, familyName) => (familyName ? buildFamilyReminderMessage(worded(language), language, familyName) : buildReminderMessage(worded(language), language)),
     category: reminderCategory(reminder.type),
     priority: PRIORITY[reminder.type] || "normal",
     relatedEntityType: "reminder",

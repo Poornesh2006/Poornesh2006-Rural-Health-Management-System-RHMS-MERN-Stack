@@ -5,6 +5,7 @@ import { pharmacyRepository } from "../repositories/pharmacy.repository.js";
 import { vaccinationRepository } from "../repositories/vaccination.repository.js";
 import { Visit } from "../models/visit.model.js";
 import { createPatientSchema, updatePatientSchema } from "../validators/patient.validator.js";
+import { copyName } from "../utils/person-name.js";
 import { calculateAge, calculateBmi } from "../utils/health-metrics.js";
 import { generatePatientId } from "../utils/id-generator.js";
 import { randomUUID } from "crypto";
@@ -30,7 +31,7 @@ async function syncLogin(before, patient) {
     }
     user.phone = phone;
   }
-  user.fullName = patient.fullName;
+  copyName(user, patient);
   await user.save();
 }
 
@@ -76,7 +77,6 @@ export const patientService = {
   async createPatient(payload, actor, tenant) {
     const parsedPayload = createPatientSchema.parse(payload);
     const patientId = await generatePatientId();
-    const fullName = `${parsedPayload.firstName} ${parsedPayload.lastName}`.trim();
     const heightCm = parsedPayload.vitals?.heightCm;
     const weightKg = parsedPayload.vitals?.weightKg;
 
@@ -85,7 +85,6 @@ export const patientService = {
       patientId,
       // This value is intentionally opaque: it has no patient identifier or clinical data.
       qrCodeValue: `rhms-card:${randomUUID()}`,
-      fullName,
       age: calculateAge(parsedPayload.dateOfBirth),
       vitals: {
         ...parsedPayload.vitals,
@@ -127,10 +126,6 @@ export const patientService = {
     const vitals = { ...patient.toObject().vitals, ...parsedPayload.vitals };
     Object.assign(patient, parsedPayload);
 
-    if (parsedPayload.firstName || parsedPayload.lastName) {
-      patient.fullName = `${parsedPayload.firstName || patient.firstName} ${parsedPayload.lastName || patient.lastName}`.trim();
-    }
-
     if (parsedPayload.dateOfBirth) {
       patient.age = calculateAge(parsedPayload.dateOfBirth);
     } else if (parsedPayload.dateOfBirth === "" && hadDateOfBirth) {
@@ -139,6 +134,7 @@ export const patientService = {
 
     patient.vitals = { ...vitals, bmi: calculateBmi(vitals.heightCm, vitals.weightKg) };
     patient.updatedBy = actor?.sub || null;
+    await patient.validate(); // writes the full name the login copies
     await syncLogin(before, patient);
     await patient.save();
     return patient.toObject();

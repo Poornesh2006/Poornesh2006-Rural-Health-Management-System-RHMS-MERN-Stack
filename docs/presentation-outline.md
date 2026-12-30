@@ -2,7 +2,7 @@
 
 ## 1. Title
 
-- Main message: Introduce RHMS as a Rural Health Management System
+- Main message: Introduce RHMS – Rural Primary Health and Visit History Management System
 - Key bullets: project title, domain, academic scope
 - Suggested visual: presentation dashboard hero screen
 - Speaker notes: start with healthcare operations challenge
@@ -10,9 +10,9 @@
 
 ## 2. Team
 
-- Main message: Identify contributors and institution
-- Key bullets: team placeholders, guide, academic context
-- Suggested visual: team slide placeholder
+- Main message: Introduce the team
+- Key bullets: 7376232AD209 – POORNESH S; 7376232AD204 – NITHISH KUMAR K C; 7376232AD199 – MYTHISH; Department of Artificial Intelligence and Data Science
+- Suggested visual: team slide
 - Speaker notes: keep short and formal
 - Time: 20 seconds
 

@@ -8,6 +8,7 @@ import { Dialog } from "../ui/Dialog";
 import { EmptyState, ErrorState } from "../ui/EmptyState";
 import { SkeletonRows } from "../ui/Skeleton";
 import { getErrorMessage, useToast } from "../ui/Toast";
+import { n } from "../../utils/names";
 
 /** Admin: archived patient records, with a button to bring one back. */
 export function ArchivedPatientsDialog({ onClose, onRestored }) {
@@ -20,7 +21,7 @@ export function ArchivedPatientsDialog({ onClose, onRestored }) {
     setBusy(row.patientId);
     try {
       await api.post(`/patients/${row.patientId}/restore`);
-      toast.success(t("archived.restored", { name: row.fullName }));
+      toast.success(t("archived.restored", { name: n(row.fullName) }));
       await reload({ quiet: true });
       onRestored();
     } catch (failure) {
@@ -39,7 +40,7 @@ export function ArchivedPatientsDialog({ onClose, onRestored }) {
         {(data || []).map((row) => (
           <li key={row.patientId} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
             <span>
-              <span className="font-medium text-fg">{row.fullName}</span>
+              <span className="font-medium text-fg">{n(row.fullName)}</span>
               <span className="block text-fg-muted">
                 {row.patientId} · {t("archived.on", { date: formatDay(row.archivedAt) })}
               </span>

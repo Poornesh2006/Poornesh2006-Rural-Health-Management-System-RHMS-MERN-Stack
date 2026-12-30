@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { ProjectCredits } from "../../components/ProjectCredits";
 import { Button } from "../../components/ui/Button";
 import { useApi } from "../../hooks/useApi";
 import { ContactList, PublicLayout } from "../../layouts/PublicLayout";
 
 /** About, Privacy and Terms share one readable layout; the text lives in the language files. */
-function InfoPage({ page, action = false }) {
+function InfoPage({ page, action = false, credits = false }) {
   const { t } = useTranslation();
   const { data } = useApi("/public/clinic");
   const clinic = data?.clinic;
@@ -37,6 +38,14 @@ function InfoPage({ page, action = false }) {
             </div>
           </section>
         ) : null}
+        {credits && data?.project ? (
+          <section className="mt-8">
+            <h2 className="text-xl font-semibold text-fg">{t("project.title")}</h2>
+            <div className="mt-2">
+              <ProjectCredits project={data.project} />
+            </div>
+          </section>
+        ) : null}
         {action ? (
           <Link className="mt-8 inline-block w-full sm:w-auto" to="/signup">
             <Button asChild className="w-full" size="lg">
@@ -49,6 +58,6 @@ function InfoPage({ page, action = false }) {
   );
 }
 
-export const AboutPage = () => <InfoPage action page="aboutPage" />;
+export const AboutPage = () => <InfoPage action credits page="aboutPage" />;
 export const PrivacyPage = () => <InfoPage page="privacyPage" />;
 export const TermsPage = () => <InfoPage page="termsPage" />;

@@ -17,6 +17,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useFamily } from "../../context/FamilyContext";
 import { api } from "../../services/api";
 import { formatDateTime, relativeDay } from "../../utils/care-plan";
+import { firstNameOf, n } from "../../utils/names";
 
 const SHORTCUTS = [
   { to: "/my-health", icon: FiHeart, labelKey: "patientHome.myHealthLink" },
@@ -70,7 +71,7 @@ export function PatientHomePage() {
   }, []);
 
   const { profile, plan } = state;
-  const firstName = (profile?.fullName || user?.fullName || "").split(" ")[0];
+  const firstName = firstNameOf(profile || user);
   const allergies = profile?.medicalFlags?.allergies?.filter(Boolean) || [];
   const nextVisit = earliestVisit(plan?.nextVisit, state.booked);
 
@@ -88,7 +89,7 @@ export function PatientHomePage() {
     <div className="space-y-6">
       <header>
         <h1 className="ui-heading">
-          {viewingMember ? t("family.homeTitle", { name: viewingMember.displayName }) : t("patientHome.greeting", { name: firstName })}
+          {viewingMember ? t("family.homeTitle", { name: n(viewingMember.displayName) }) : t("patientHome.greeting", { name: firstName })}
         </h1>
         <p className="mt-1 text-sm text-fg-secondary">{t("patientHome.intro")}</p>
       </header>
@@ -118,7 +119,7 @@ export function PatientHomePage() {
                       {nextVisit.reason ? <p className="text-sm text-fg">{nextVisit.reason}</p> : null}
                       {nextVisit.notes ? <p className="text-sm text-fg-secondary">{nextVisit.notes}</p> : null}
                       {nextVisit.doctorName ? (
-                        <p className="text-sm text-fg-muted">{t("patientHome.withDoctor", { name: nextVisit.doctorName })}</p>
+                        <p className="text-sm text-fg-muted">{t("patientHome.withDoctor", { name: n(nextVisit.doctorName) })}</p>
                       ) : null}
                       {nextVisit.isOverdue ? (
                         <p className="flex items-center gap-1.5 text-sm text-danger">

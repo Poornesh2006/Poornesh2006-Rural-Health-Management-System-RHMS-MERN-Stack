@@ -9,6 +9,7 @@ import { Visit } from "../models/visit.model.js";
 import { generateInvoiceNumber, generateReceiptNumber } from "../utils/id-generator.js";
 import { escapeRegex } from "../utils/security.js";
 import { auditService } from "./audit.service.js";
+import { namesService } from "./names.service.js";
 import { getClinicInfo } from "./clinic-info.service.js";
 import { pdfService } from "./pdf.service.js";
 import { messageAboutPayment } from "./record-message.service.js";
@@ -243,9 +244,10 @@ export const billingService = {
     return toView(invoice, await getClinicInfo());
   },
 
-  async pdf(id, patientRef = null) {
+  async pdf(id, patientRef = null, language = "en") {
     const invoice = await findInvoice(id, patientRef ? { patientRef } : {});
-    return { buffer: await pdfService.receipt(invoice.toObject()), fileName: `${invoice.invoiceNumber}.pdf` };
+    const patientName = await namesService.inLanguage(language, invoice.patientName);
+    return { buffer: await pdfService.receipt({ ...invoice.toObject(), patientName }), fileName: `${invoice.invoiceNumber}.pdf` };
   },
 
   /** The patient app: their own bills, newest first. */

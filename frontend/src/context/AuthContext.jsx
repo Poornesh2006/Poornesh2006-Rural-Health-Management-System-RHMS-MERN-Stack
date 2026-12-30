@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, SESSION_EXPIRED_EVENT, api } from "../services/api";
 import { offlineDb } from "../services/offline-db";
+import { forgetNames } from "../utils/names";
 
 const AuthContext = createContext(null);
 const USER_KEY = "rhms-user";
@@ -16,6 +17,7 @@ function getStoredUser() {
 }
 
 function clearStoredSession() {
+  forgetNames();
   window.localStorage.removeItem(ACCESS_TOKEN_KEY);
   window.localStorage.removeItem(REFRESH_TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);

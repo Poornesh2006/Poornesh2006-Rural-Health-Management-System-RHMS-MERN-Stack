@@ -14,6 +14,8 @@ import { codeLabel } from "../../i18n";
 import { api } from "../../services/api";
 import { clock } from "../../utils/time-slots";
 import { NewBillDialog } from "../billing/NewBillDialog";
+import { n } from "../../utils/names";
+import { departmentName } from "../../utils/doctors";
 
 // The code reader is a large download, fetched only when the camera is opened.
 const QrScanner = lazy(() => import("../../components/reception/QrScanner").then((module) => ({ default: module.QrScanner })));
@@ -68,7 +70,7 @@ export function CheckInPage() {
     try {
       const response = await action();
       const entry = response.data.data.queueEntry || response.data.data;
-      setToken({ number: entry.displayToken, doctor: entry.doctorName, department: entry.department, person: person.fullName });
+      setToken({ number: entry.displayToken, doctor: n(entry.doctorName), department: entry.department, person: n(person.fullName) });
       setFound(null);
       setCode("");
       doctors.reload({ quiet: true });
@@ -129,7 +131,7 @@ export function CheckInPage() {
           <p className="mt-2 text-fg-secondary">{token.person}</p>
           <p className="ui-stat my-2 text-6xl font-bold text-primary">{token.number}</p>
           <p className="font-medium text-fg">
-            {token.doctor} · {token.department}
+            {token.doctor} · {departmentName(token.department)}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2 print:hidden">
             <Button onClick={() => window.print()} size="lg" variant="secondary">
@@ -179,20 +181,20 @@ function Match({ match, doctors, busy, onToken, onBill }) {
           </>
         }
         description={[patient.patientId, patient.age != null ? t("profile.years", { count: patient.age }) : "", patient.phone, patient.village].filter(Boolean).join(" · ")}
-        title={patient.fullName}
+        title={n(patient.fullName)}
       />
       <CardContent className="space-y-5">
         {patient.allergies.length ? <Badge tone="danger">{t("profile.allergiesList", { list: patient.allergies.join(", ") })}</Badge> : null}
         {tokens.map((item) => (
           <p key={item.token} className="rounded-lg bg-info-soft p-3 text-sm text-info">
-            {t("checkIn.hasToken", { token: item.token, doctor: item.doctorName || item.department })} ({codeLabel(item.status)})
+            {t("checkIn.hasToken", { token: item.token, doctor: n(item.doctorName) || item.department })} ({codeLabel(item.status)})
           </p>
         ))}
         {appointments.map((item) => (
           <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-primary bg-primary-soft p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-semibold text-fg">
-                {clock(item.startTime)} · {item.doctorName}
+                {clock(item.startTime)} · {n(item.doctorName)}
               </p>
               <p className="text-sm text-fg-secondary">{[item.department, item.reason].filter(Boolean).join(" · ")}</p>
             </div>
@@ -215,7 +217,7 @@ function Match({ match, doctors, busy, onToken, onBill }) {
                 <option value="">{today.length ? t("announce.choose") : t("checkIn.noDoctors")}</option>
                 {today.map((doctor) => (
                   <option key={doctor.id} value={doctor.id}>
-                    {doctor.name} · {t("checkIn.waitingCount", { count: doctor.waiting })}
+                    {n(doctor.name)} · {t("checkIn.waitingCount", { count: doctor.waiting })}
                   </option>
                 ))}
               </Select>

@@ -4,6 +4,7 @@
  *
  *   npm run db:seed              only runs on an empty database
  *   npm run db:seed -- --reset   clears every collection first (keeps the migration log)
+ *   --keep-sign-ups              with --reset: people who signed up themselves keep their account
  *   --force                      also needed to run when NODE_ENV=production
  *
  * Passwords come from .env (SEED_STAFF_PASSWORD, SEED_PATIENT_PASSWORD) and
@@ -22,6 +23,7 @@ import { buildCare } from "../seed/build-care.js";
 import { buildEngagement } from "../seed/build-engagement.js";
 import { buildOperations } from "../seed/build-operations.js";
 import { buildCatalogues, buildOrganisationAndStaff, buildPatients } from "../seed/build-people.js";
+import { readSignUps, restoreBlocks, restoreCounters, restoreSignUps } from "../seed/keep-sign-ups.js";
 import { createRandom } from "../seed/random.js";
 
 mongoose.set("autoIndex", false);
@@ -73,10 +75,12 @@ async function run() {
   if (hasData && !args.has("--reset")) {
     throw new Error('The database already has data. Use "npm run db:seed -- --reset" to clear it and start again.');
   }
+  const signUps = args.has("--reset") && args.has("--keep-sign-ups") ? await readSignUps(db) : null;
   if (args.has("--reset")) {
     // deleteMany keeps the collections and their indexes (made by migrations).
     for (const name of collections) await db.collection(name).deleteMany({});
     console.log(`Cleared ${collections.length} collections.`);
+    if (signUps) await restoreCounters(db, signUps);
   }
 
   await db.collection(FROM_MIGRATIONS).deleteMany({});
@@ -88,9 +92,15 @@ async function run() {
   const org = await buildOrganisationAndStaff(ctx, { staffPassword });
   const catalogues = await buildCatalogues(ctx, org);
   const people = await buildPatients(ctx, { ...org, patientPassword });
+  if (signUps) {
+    await restoreSignUps(db, signUps, org);
+    console.log(`Kept ${signUps.people} account(s) made by patients themselves.`);
+  }
   const care = await buildCare(ctx, { ...org, ...catalogues, ...people });
   const operations = await buildOperations(ctx, { ...org, ...people });
   const engagement = await buildEngagement(ctx, { ...org, ...people });
+
+  if (signUps) await restoreBlocks(db, signUps);
 
   const { lastVisit, ...careCounts } = care;
   const counts = {
@@ -104,7 +114,7 @@ async function run() {
   };
   console.log("Done:");
   for (const [name, value] of Object.entries(counts)) console.log(`  ${name.padEnd(16)} ${value}`);
-  console.log("\nSign in with the staff emails in src/seed/catalogue.js or a patient phone number; passwords are the SEED_* values in .env.");
+  console.log("\nSign in with the staff emails in src/seed/people.js or a patient phone number; passwords are the SEED_* values in .env.");
 }
 
 run()

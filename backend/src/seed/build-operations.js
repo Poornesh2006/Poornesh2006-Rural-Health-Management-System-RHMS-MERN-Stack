@@ -21,25 +21,28 @@ import { Reminder } from "../models/reminder.model.js";
 import { ShiftHandover } from "../models/shift-handover.model.js";
 import { patientReportService } from "../services/patient-report.service.js";
 import { buildReminderMessage, reminderCategory } from "../services/reminder-messages.js";
+import { formatAddress } from "../services/clinic-info.service.js";
+import { VILLAGE_NURSE } from "./people.js";
 import { translate } from "../utils/i18n.js";
 import { generateAuditId } from "../utils/id-generator.js";
 
 /* ---------- uploaded reports (a lab PDF and a scan image) --------------- */
 
-function labReportPdf(patient, facilityName, isoDate, rows) {
+function labReportPdf(patient, facility, technician, isoDate, rows) {
   return new Promise((resolve) => {
     const doc = new PDFDocument({ size: "A4", margin: 50 });
     const chunks = [];
     doc.on("data", (chunk) => chunks.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.fontSize(18).text(`${facilityName} — Laboratory`, { align: "center" });
+    doc.fontSize(18).text(`${facility.name}`, { align: "center" });
+    doc.fontSize(10).fillColor("#555").text(formatAddress(facility.address), { align: "center" }).fillColor("#000");
     doc.moveDown(0.3).fontSize(10).fillColor("#555").text("Blood sugar profile", { align: "center" }).fillColor("#000");
     doc.moveDown(1.5).fontSize(12).text(`Patient: ${patient.fullName}    ID: ${patient.patientId}    Age/Sex: ${patient.age}/${patient.gender === "female" ? "F" : "M"}`);
     doc.text(`Collected: ${isoDate}    Reported: ${isoDate}`);
     doc.moveDown();
     rows.forEach(([name, value, range, flag]) => doc.font("Courier").text(`${name.padEnd(26)} ${value.padEnd(12)} ${range.padEnd(14)} ${flag}`));
     doc.moveDown().font("Helvetica").text("Comment: Sugar levels above target. Please review with the doctor.");
-    doc.moveDown(2).fontSize(10).text("Meena Rajendran, Lab Technician");
+    doc.moveDown(2).fontSize(10).text(`${technician.fullName}, Lab Technician`);
     doc.end();
   });
 }
@@ -94,7 +97,7 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
     patients.selvi.patientId,
     labActor,
     { title: "Blood sugar profile", category: "lab_result", reportDate: ctx.day(-7), notes: "Fasting and post-meal sugar with HbA1c." },
-    { buffer: await labReportPdf(patients.selvi, facilities.kallur.name, ctx.day(-7), [["Fasting blood sugar", "142 mg/dL", "70 – 100", "HIGH"], ["Post-meal blood sugar", "198 mg/dL", "Below 140", "HIGH"], ["HbA1c", "7.4 %", "Below 5.7", "HIGH"]]), originalname: "blood-sugar-profile.pdf" },
+    { buffer: await labReportPdf(patients.selvi, facilities.main.toObject(), staff.meena, ctx.day(-7), [["Fasting blood sugar", "142 mg/dL", "70 – 100", "HIGH"], ["Post-meal blood sugar", "198 mg/dL", "Below 140", "HIGH"], ["HbA1c", "7.4 %", "Below 5.7", "HIGH"]]), originalname: "blood-sugar-profile.pdf" },
     { silent: true },
   );
   await patientReportService.upload(
@@ -200,38 +203,37 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
   // ---- Households (families living together) ------------------------------
   const families = new Map();
   for (const patient of all) {
-    const key = `${patient.lastName}|${patient.address.village}`;
-    if (!families.has(key)) families.set(key, []);
-    families.get(key).push(patient);
+    if (!families.has(patient.spec.home)) families.set(patient.spec.home, []);
+    families.get(patient.spec.home).push(patient);
   }
-  families.set("Rajan|Kallur", [patients.selvi, patients.amma, patients.kavya, patients.appa]);
+  const nurseOf = (village) => staff[VILLAGE_NURSE[village]];
   const households = [];
-  for (const [key, members] of families) {
-    if (members.length < 2 && rnd.chance(0.6)) continue;
-    const [familyName, village] = key.split("|");
-    const head = [...members].sort((a, b) => b.age - a.age)[0];
+  for (const members of families.values()) {
+    const head = members.find((member) => member.spec.key === "appa") || members[0];
+    const { village } = head.address;
+    const nurse = nurseOf(village);
     households.push({
       householdId: await generateAuditId("HH", ctx.now.toJSDate()),
-      familyName: `${familyName} family`,
+      familyName: `${head.fullName} family`,
       village,
-      address: `${rnd.int(2, 140)}, ${rnd.pick(["Pillaiyar Koil Street", "Main Road", "Mettu Street", "Kamarajar Street", "Bajanai Koil Street"])}, ${village}`,
+      address: `${rnd.pick(["Pillaiyar Koil Street", "Main Road", "Mettu Street", "Kamarajar Street", "Mariamman Koil Street"])}, ${village}`,
       headOfHousehold: head.fullName,
       contactNumber: head.phone,
-      assignedHealthWorkerRef: village === "Melaur" ? staff.anitha._id : staff.saravanan._id,
-      assignedHealthWorkerName: village === "Melaur" ? staff.anitha.fullName : staff.saravanan.fullName,
+      assignedHealthWorkerRef: nurse._id,
+      assignedHealthWorkerName: nurse.fullName,
       notes: "",
       members: members.map((member) => ({
         patientRef: member._id,
         patientId: member.patientId,
         name: member.fullName,
-        relationship: member === head ? "other" : member.age < 18 ? (member.gender === "female" ? "daughter" : "son") : member.age > head.age - 15 ? "spouse" : "other",
+        relationship: member === head ? "other" : member.spec.relationship,
         vaccinationStatus: member.age < 6 ? "up_to_date" : "not_applicable",
         followUpStatus: member.conditions.length ? "on_treatment" : "clear",
         chronicConditionsSummary: member.conditions,
       })),
       organizationRef: organization._id,
-      facilityRef: village === "Melaur" ? facilities.melaur._id : facilities.kallur._id,
-      createdBy: staff.saravanan._id,
+      facilityRef: head.facilityRef,
+      createdBy: nurse._id,
       createdAt: ctx.at(-rnd.int(90, 300), "11:00"),
       updatedAt: ctx.at(-rnd.int(1, 30), "11:00"),
     });
@@ -246,7 +248,7 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
   const dueSoon = await NextVisit.find({ status: "scheduled", scheduledAt: { $gte: ctx.at(0, "00:00"), $lte: ctx.at(6, "23:59") } }).limit(8).lean();
   const tasks = [];
   const task = (patient, category, reason, dueOffset, status = "open", contact = "") => {
-    const worker = patient.address.village === "Melaur" ? staff.anitha : staff.saravanan;
+    const worker = nurseOf(patient.address.village);
     tasks.push({
       patientRef: patient._id,
       patientId: patient.patientId,
@@ -263,13 +265,13 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
       lastContactAt: contact ? ctx.at(dueOffset - 1, "16:00") : null,
       lastContact: contact,
       organizationRef: organization._id,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       createdBy: staff.priya._id,
       createdAt: ctx.at(dueOffset - 3, "12:00"),
       updatedAt: ctx.at(Math.min(dueOffset, 0), "12:00"),
     });
   };
-  for (const visit of missed) {
+  for (const visit of missed.slice(-12)) {
     const patient = all.find((item) => String(item._id) === String(visit.patientRef));
     task(patient, "missed_once", `Missed ${visit.reason.toLowerCase()}. Call and rebook.`, -1, rnd.chance(0.5) ? "in_progress" : "open", rnd.chance(0.5) ? "Phoned; will come on Monday." : "");
   }
@@ -301,7 +303,7 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
     const status = statuses[index];
     return {
       patient: patient._id,
-      sourceFacility: facilities.kallur._id,
+      sourceFacility: facilities.main._id,
       sourceDoctor: staff.priya._id,
       destinationFacility: facilities.district._id,
       destinationDepartment: department,
@@ -339,7 +341,7 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
       acknowledgedAt: status !== "open" ? ctx.at(offset, "11:00") : null,
       resolvedAt: status === "resolved" ? ctx.at(offset + 1, "11:00") : null,
       organizationRef: organization._id,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       createdAt: ctx.at(offset, "09:30"),
       updatedAt: ctx.at(offset, "11:00"),
     });
@@ -354,9 +356,9 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
 
   // ---- Shift handovers ---------------------------------------------------
   const handovers = [
-    { title: "Pending lab results for review", note: "Three sugar results came after 4 PM. Please review in the morning.", priority: "medium", from: "priya", to: "priya", module: "laboratory", status: "acknowledged", offset: -1 },
-    { title: "Inhaler stock low", note: "Only a few Salbutamol inhalers left. Indent raised with TNMSC.", priority: "high", from: "kannan", to: "kannan", module: "pharmacy", status: "open", offset: 0 },
-    { title: "Antenatal camp at Melaur", note: "Carry Hb strips and IFA tablets for Saturday's camp.", priority: "medium", from: "anitha", to: "saravanan", module: "outreach", status: "open", offset: 0 },
+    { title: "Pending lab results for review", note: "Three sugar results came after 4 PM. Please review in the morning.", priority: "medium", from: "senthil", to: "priya", module: "laboratory", status: "acknowledged", offset: -1 },
+    { title: "Inhaler stock low", note: "Only a few Salbutamol inhalers left. Indent raised with TNMSC.", priority: "high", from: "kannan", to: "deepa", module: "pharmacy", status: "open", offset: 0 },
+    { title: "Antenatal camp at Mathur", note: "Carry Hb strips and IFA tablets for Saturday's camp.", priority: "medium", from: "anitha", to: "valarmathi", module: "outreach", status: "open", offset: 0 },
     { title: "Patient advised admission", note: "Referred patient to DHQH for chest pain; family informed.", priority: "high", from: "priya", to: "lakshmi", module: "referrals", status: "resolved", offset: -5 },
     { title: "Token display restarted", note: "Waiting-hall screen froze at 11 AM; restarted, working now.", priority: "low", from: "lakshmi", to: "gopal", module: "queue", status: "resolved", offset: -3 },
   ];
@@ -381,7 +383,7 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
       acknowledgedAt: item.status !== "open" ? ctx.at(item.offset + 1, "09:15") : null,
       resolvedAt: item.status === "resolved" ? ctx.at(item.offset + 1, "10:00") : null,
       organizationRef: organization._id,
-      facilityRef: facilities.kallur._id,
+      facilityRef: facilities.main._id,
       createdBy: staff[item.from]._id,
       createdAt: ctx.at(item.offset, "17:30"),
       updatedAt: ctx.at(item.offset, "17:30"),
@@ -391,11 +393,11 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
 
   // ---- Outreach camps ----------------------------------------------------
   const camps = [
-    { village: "Odugathur", offset: -26, status: "completed", services: ["BP and sugar screening", "Eye check"], numbers: [80, 74, 0, 74, 6, 52] },
-    { village: "Melaur", offset: -12, status: "completed", services: ["Immunisation", "Antenatal check-up"], numbers: [45, 41, 28, 13, 2, 30] },
-    { village: "Ammundi", offset: -5, status: "completed", services: ["NCD screening", "Anaemia check"], numbers: [60, 57, 0, 57, 4, 38] },
-    { village: "Melaur", offset: 4, status: "planned", services: ["Antenatal check-up", "Immunisation"], numbers: [40, 0, 0, 0, 0, 0] },
-    { village: "Pallikonda", offset: 11, status: "planned", services: ["BP and sugar screening"], numbers: [70, 0, 0, 0, 0, 0] },
+    { village: "Pochampalli", offset: -26, status: "completed", services: ["BP and sugar screening", "Eye check"], numbers: [80, 74, 0, 74, 6, 52] },
+    { village: "Mathur", offset: -12, status: "completed", services: ["Immunisation", "Antenatal check-up"], numbers: [45, 41, 28, 13, 2, 30] },
+    { village: "Shoolagiri", offset: -5, status: "completed", services: ["NCD screening", "Anaemia check"], numbers: [60, 57, 0, 57, 4, 38] },
+    { village: "Mathur", offset: 4, status: "planned", services: ["Antenatal check-up", "Immunisation"], numbers: [40, 0, 0, 0, 0, 0] },
+    { village: "Bargur", offset: 11, status: "planned", services: ["BP and sugar screening"], numbers: [70, 0, 0, 0, 0, 0] },
   ];
   const campNumbers = [];
   for (const camp of camps) campNumbers.push(await generateAuditId("CMP", ctx.at(Math.min(camp.offset - 10, 0), "10:00")));
@@ -403,10 +405,10 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
     camps.map((camp, index) => ({
       campNumber: campNumbers[index],
       organization: organization._id,
-      facility: camp.village === "Melaur" ? facilities.melaur._id : facilities.kallur._id,
+      facility: camp.village === "Mathur" ? facilities.mathur._id : facilities.main._id,
       village: camp.village,
       date: ctx.at(camp.offset, "09:00"),
-      team: [staff.priya.fullName, staff.anitha.fullName, staff.saravanan.fullName],
+      team: [staff.priya.fullName, staff.amutha.fullName, nurseOf(camp.village).fullName],
       servicesOffered: camp.services,
       expectedPatients: camp.numbers[0],
       registeredPatients: camp.numbers[1],
@@ -416,7 +418,7 @@ export async function buildOperations(ctx, { organization, facilities, staff, pa
       medicinesIssued: camp.numbers[5],
       summary: camp.status === "completed" ? `${camp.numbers[1]} people seen; ${camp.numbers[4]} referred to the PHC for follow-up.` : "",
       status: camp.status,
-      createdBy: staff.anitha._id,
+      createdBy: nurseOf(camp.village)._id,
       createdAt: ctx.at(camp.offset - 10, "10:00"),
       updatedAt: ctx.at(Math.min(camp.offset, 0), "16:00"),
     })),

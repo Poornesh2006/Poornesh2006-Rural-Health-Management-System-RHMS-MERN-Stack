@@ -29,6 +29,8 @@ function toPatientView(patient) {
   return {
     patientId: patient.patientId,
     fullName: patient.fullName,
+    firstName: patient.firstName,
+    firstNameTa: patient.firstNameTa || "",
     gender: patient.gender,
     dateOfBirth: patient.dateOfBirth,
     age: patient.age,

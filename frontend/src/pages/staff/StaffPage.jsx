@@ -15,8 +15,11 @@ import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { useApi } from "../../hooks/useApi";
 import { api } from "../../services/api";
 import { serverFieldErrors } from "../../utils/care-plan";
+import { n } from "../../utils/names";
 
-const STAFF_ROLES = ["admin", "doctor", "receptionist", "pharmacist", "lab_technician", "health_worker"];
+const STAFF_ROLES = ["admin", "doctor", "nurse", "receptionist", "pharmacist", "lab_technician", "health_worker"];
+
+const NAME_FIELDS = ["firstName", "lastName", "firstNameTa", "lastNameTa", "gender", "designation"];
 
 /** Admin: who works here, what they may open, and switching accounts on or off. */
 export function StaffPage() {
@@ -49,7 +52,8 @@ export function StaffPage() {
       label: t("staff.name"),
       render: (value, row) => (
         <span>
-          <span className="font-medium">{value}</span>
+          <span className="font-medium">{n(value)}</span>
+          {row.designation ? <span className="block text-xs text-fg-secondary">{t(`designations.${row.designation}`, { defaultValue: row.designation })}</span> : null}
           <span className="block break-all text-xs text-fg-muted">{row.email}</span>
         </span>
       ),
@@ -118,7 +122,7 @@ function StaffDialog({ person, onClose, onSaved }) {
   const { t } = useTranslation();
   const toast = useToast();
   const isNew = !person._id;
-  const [form, setForm] = useState({ fullName: person.fullName || "", email: person.email || "", phone: person.phone || "", role: person.role || "receptionist", isActive: person.isActive ?? true, password: "" });
+  const [form, setForm] = useState({ ...Object.fromEntries(NAME_FIELDS.map((field) => [field, person[field] || ""])), email: person.email || "", phone: person.phone || "", role: person.role || "receptionist", isActive: person.isActive ?? true, password: "" });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const set = (field) => (event) => setForm({ ...form, [field]: event.target.value });
@@ -153,10 +157,24 @@ function StaffDialog({ person, onClose, onSaved }) {
       }
       onClose={onClose}
       open
-      title={isNew ? t("staff.add") : person.fullName}
+      title={isNew ? t("staff.add") : n(person.fullName)}
     >
       <form className="space-y-4" id="staff-form" noValidate onSubmit={submit}>
-        <Input autoComplete="off" error={errors.fullName} label={t("staff.name")} onChange={set("fullName")} required value={form.fullName} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input autoComplete="off" error={errors.firstName} label={t("staff.name")} onChange={set("firstName")} required value={form.firstName} />
+          <Input autoComplete="off" error={errors.lastName} hint={t("personName.initialHint")} label={t("personName.initial")} onChange={set("lastName")} required value={form.lastName} />
+          <Input autoComplete="off" error={errors.firstNameTa} label={t("personName.firstNameTa")} lang="ta" onChange={set("firstNameTa")} value={form.firstNameTa} />
+          <Input autoComplete="off" error={errors.lastNameTa} label={t("personName.lastNameTa")} lang="ta" onChange={set("lastNameTa")} value={form.lastNameTa} />
+          <Select label={t("personName.gender")} onChange={set("gender")} value={form.gender}>
+            <option value="">—</option>
+            {["female", "male", "other"].map((value) => (
+              <option key={value} value={value}>
+                {t(`modulesPage.${value}`)}
+              </option>
+            ))}
+          </Select>
+          <Input autoComplete="off" error={errors.designation} label={t("personName.designation")} onChange={set("designation")} value={form.designation} />
+        </div>
         <Input autoComplete="off" error={errors.email} hint={t("staff.emailHint")} label={t("staff.email")} onChange={set("email")} required type="email" value={form.email} />
         <Input autoComplete="off" error={errors.phone} inputMode="tel" label={t("staff.phone")} onChange={set("phone")} type="tel" value={form.phone} />
         <Select error={errors.role} label={t("staff.role")} onChange={set("role")} value={form.role}>
@@ -199,7 +217,7 @@ function PasswordDialog({ person, onClose, onSaved }) {
 
   return (
     <Dialog
-      description={t("staff.newPasswordHint", { name: person.fullName })}
+      description={t("staff.newPasswordHint", { name: n(person.fullName) })}
       footer={
         <>
           <Button onClick={onClose} variant="secondary">

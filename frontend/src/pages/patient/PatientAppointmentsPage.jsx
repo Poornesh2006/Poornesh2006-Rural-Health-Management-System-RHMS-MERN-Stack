@@ -16,6 +16,8 @@ import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { api } from "../../services/api";
 import { serverFieldErrors, todayIso } from "../../utils/care-plan";
 import { clock, shortDay } from "../../utils/time-slots";
+import { n } from "../../utils/names";
+import { departmentName } from "../../utils/doctors";
 
 const statusTone = (status) =>
   status === "completed" ? "success" : ["cancelled", "missed"].includes(status) ? "danger" : status === "confirmed" ? "brand" : "neutral";
@@ -65,7 +67,7 @@ function BookVisitDialog({ open, onClose, onBooked }) {
         reason: reason.trim(),
       });
       const booked = response.data.data;
-      toast.success(t("myAppointments.booked", { doctor: booked.doctorName, day: shortDay(booked.date), time: clock(booked.startTime) }));
+      toast.success(t("myAppointments.booked", { doctor: n(booked.doctorName), day: shortDay(booked.date), time: clock(booked.startTime) }));
       onBooked();
       onClose();
     } catch (error) {
@@ -134,7 +136,7 @@ function AppointmentRow({ item, onCancel, busy }) {
           <Badge tone={statusTone(item.status)}>{t(`myAppointments.status.${item.status}`, item.status)}</Badge>
         </p>
         <p className="flex items-center gap-2 text-sm text-fg-secondary">
-          <FiUser aria-hidden="true" size={14} /> {item.doctorName || "—"} · {item.department}
+          <FiUser aria-hidden="true" size={14} /> {n(item.doctorName) || "—"} · {departmentName(item.department)}
         </p>
         {item.reason ? <p className="text-sm text-fg-muted">{item.reason}</p> : null}
         {item.status === "cancelled" && item.cancellationReason ? <p className="text-xs text-fg-muted">{item.cancellationReason}</p> : null}
@@ -188,7 +190,7 @@ export function PatientAppointmentsPage() {
   async function handleCancel(item) {
     const ok = await confirm({
       title: t("myAppointments.cancelTitle"),
-      message: t("myAppointments.cancelMessage", { doctor: item.doctorName, day: shortDay(item.date), time: clock(item.startTime) }),
+      message: t("myAppointments.cancelMessage", { doctor: n(item.doctorName), day: shortDay(item.date), time: clock(item.startTime) }),
       confirmLabel: t("myAppointments.cancelConfirm"),
       cancelLabel: t("myAppointments.keep"),
       tone: "danger",

@@ -7,6 +7,7 @@ import { getClinicInfo } from "../../services/clinic-info.service.js";
 import { doctorScheduleService } from "../../services/doctor-schedule.service.js";
 import { jobsService } from "../../services/jobs.service.js";
 import { messageWebhookService } from "../../services/message-webhook.service.js";
+import { getProjectInfo } from "../../services/project-info.service.js";
 import { optOutService } from "../../services/opt-out.service.js";
 import { codeChannels } from "../../services/otp.service.js";
 import { handle } from "../../utils/handle.js";
@@ -23,17 +24,23 @@ const optOutLimit = createRateLimiter({ name: "opt-out", limit: 30, windowMs: 15
 publicRouter.get(
   "/clinic",
   handle("Clinic", async () => {
-    const [clinic, facility, doctors] = await Promise.all([
+    const [clinic, facility, doctors, project] = await Promise.all([
       getClinicInfo(),
       Facility.findOne({ activeStatus: { $ne: false } }, "departments services").sort({ createdAt: 1 }).lean(),
       doctorScheduleService.listBookableDoctors(),
+      getProjectInfo(),
     ]);
-    const { name, address, contactPhone, contactEmail, workingHours, latitude, longitude } = clinic;
+    const { name, address, mapQuery, contactPhone, contactEmail, workingHours, latitude, longitude } = clinic;
     return {
-      clinic: { name, address, contactPhone, contactEmail, workingHours, latitude, longitude, departments: facility?.departments || [], services: facility?.services || [] },
+      clinic: { name, address, mapQuery, contactPhone, contactEmail, workingHours, latitude, longitude, departments: facility?.departments || [], services: facility?.services || [] },
       doctors: doctors.map((doctor) => ({
+        id: doctor.id,
         name: doctor.name,
+        nameTa: doctor.nameTa,
+        avatarUrl: doctor.avatarUrl,
         department: doctor.department,
+        room: doctor.room,
+        breaks: doctor.breaks,
         workingDays: doctor.workingDays,
         hours: doctor.hours,
         qualification: doctor.profile?.qualification || "",
@@ -42,6 +49,7 @@ publicRouter.get(
         experienceYears: doctor.profile?.experienceYears ?? null,
         bio: doctor.profile?.bio || "",
       })),
+      project,
       codes: codeChannels(),
     };
   }),

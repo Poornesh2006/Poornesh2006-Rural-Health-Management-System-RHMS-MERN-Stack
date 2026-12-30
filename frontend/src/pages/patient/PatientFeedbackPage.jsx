@@ -12,6 +12,7 @@ import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { useApi } from "../../hooks/useApi";
 import { api } from "../../services/api";
 import { formatDay } from "../../utils/format";
+import { n } from "../../utils/names";
 
 const TOPICS = ["waiting_time", "staff", "explanation", "cleanliness"];
 
@@ -37,7 +38,7 @@ export function PatientFeedbackPage() {
                 <li key={item.id} className="py-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium text-fg">
-                      {formatDay(item.visitDate)} · {item.doctorName}
+                      {formatDay(item.visitDate)} · {n(item.doctorName)}
                     </span>
                     <Stars value={item.rating} />
                   </div>
@@ -78,7 +79,7 @@ function FeedbackForm({ visit, onSaved }) {
     <Card>
       <form className="space-y-4" onSubmit={submit}>
         <div>
-          <h2 className="font-semibold text-fg">{t("feedback.question", { doctor: visit.doctorName })}</h2>
+          <h2 className="font-semibold text-fg">{t("feedback.question", { doctor: n(visit.doctorName) })}</h2>
           <p className="text-sm text-fg-muted">{formatDay(visit.visitDate)}</p>
         </div>
         <fieldset>

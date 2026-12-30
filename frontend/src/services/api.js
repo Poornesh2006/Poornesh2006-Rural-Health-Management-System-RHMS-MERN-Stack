@@ -35,6 +35,9 @@ api.interceptors.request.use((config) => {
     config.headers["x-facility-id"] = facilityId;
   }
 
+  // Downloads (prescriptions, receipts) come back in the reader's language.
+  config.headers["Accept-Language"] = document.documentElement.lang || "en";
+
   const viewing = window.localStorage.getItem(VIEWING_PATIENT_KEY);
   if (viewing && isPatientAppCall(config.url)) {
     config.headers["X-Patient-Id"] = viewing;

@@ -9,8 +9,11 @@ import { useConnectivity } from "../../context/ConnectivityContext";
 import { offlineDb } from "../../services/offline-db";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { tr } from "../../i18n";
+import { n } from "../../utils/names";
+import { useTranslation } from "react-i18next";
 
 export function RegisterPatientPage() {
+  useTranslation(); // draws again when Tamil names arrive
   const navigate = useNavigate();
   const { isOnline, queueMutation } = useConnectivity();
   const [formState, setFormState] = useState(EMPTY_PATIENT_FORM);
@@ -115,7 +118,7 @@ export function RegisterPatientPage() {
                   <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3" key={match.patientId}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-[var(--color-foreground)]">{match.fullName}</p>
+                        <p className="text-sm font-semibold text-[var(--color-foreground)]">{n(match.fullName)}</p>
                         <p className="text-xs text-[var(--color-foreground-muted)]">{tr("modulesPage.match")} {match.matchPercentage}% | {match.matchingFields.join(", ") || tr("modulesPage.manualReview")}</p>
                       </div>
                       <Link to={`/patients/${match.patientId}`}>

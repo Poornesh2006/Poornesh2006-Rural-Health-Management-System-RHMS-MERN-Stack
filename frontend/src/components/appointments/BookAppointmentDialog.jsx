@@ -10,6 +10,7 @@ import { api } from "../../services/api";
 import { serverFieldErrors, todayIso } from "../../utils/care-plan";
 import { clock, shortDay } from "../../utils/time-slots";
 import { SlotPicker } from "./SlotPicker";
+import { n } from "../../utils/names";
 
 const PRIORITIES = ["normal", "senior_citizen", "pregnant", "child", "disability", "emergency"];
 
@@ -37,7 +38,7 @@ function PatientPicker({ value, onChange, error }) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg border border-primary bg-primary-soft px-3 py-2">
         <div>
-          <p className="font-medium text-fg">{value.fullName}</p>
+          <p className="font-medium text-fg">{n(value.fullName)}</p>
           <p className="text-xs text-fg-secondary">
             {value.patientId} · {value.phone}
           </p>
@@ -66,7 +67,7 @@ function PatientPicker({ value, onChange, error }) {
           {results.map((patient) => (
             <li key={patient.patientId}>
               <button className="w-full px-3 py-2 text-left hover:bg-surface-hover" onClick={() => onChange(patient)} type="button">
-                <span className="font-medium text-fg">{patient.fullName}</span>
+                <span className="font-medium text-fg">{n(patient.fullName)}</span>
                 <span className="block text-xs text-fg-muted">
                   {patient.patientId} · {patient.phone} · {patient.address?.village || ""}
                 </span>
@@ -151,7 +152,7 @@ export function BookAppointmentDialog({ open, onClose, onBooked, initialPatient 
         return;
       }
       await api.post("/appointments", payload);
-      toast.success(t("booking.booked", { name: patient.fullName, when: `${shortDay(slot.date)}, ${clock(slot.startTime)}` }));
+      toast.success(t("booking.booked", { name: n(patient.fullName), when: `${shortDay(slot.date)}, ${clock(slot.startTime)}` }));
       onBooked?.();
       onClose();
     } catch (error) {

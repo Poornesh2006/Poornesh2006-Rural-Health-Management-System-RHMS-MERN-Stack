@@ -434,7 +434,7 @@
   },
   "doctorDashboard": {
     "title": "மருத்துவர் டாஷ்போர்டு",
-    "greeting": "வணக்கம், டாக்டர் {{name}}",
+    "greeting": "வணக்கம், {{name}}",
     "description": "இன்றைய சந்திப்புகள், தொடர் வருகைகள், தவறிய வருகைகள், தவறிய மருந்துகள்.",
     "showing": "காட்டுவது",
     "myPatients": "என் நோயாளிகள்",
@@ -569,8 +569,8 @@
     "withCode": "ஒருமுறை குறியீடு"
   },
   "intro": {
-    "title": "கிராமப்புற சுகாதார மேலாண்மை அமைப்பு",
-    "welcome": "கிராமப்புற சுகாதார மேலாண்மை அமைப்பிற்கு வரவேற்கிறோம்",
+    "title": "RHMS – Rural Primary Health and Visit History Management System",
+    "welcome": "RHMS – Rural Primary Health and Visit History Management System – வரவேற்கிறோம்",
     "subtitle": "நோயாளிகள், சுகாதார குழுக்கள் மற்றும் கிராம சமூகங்களை இணைக்கும் டிஜிட்டல் சுகாதார தளம்.",
     "skip": "தவிர்",
     "status": "நிலை",
@@ -636,8 +636,8 @@
     "patientNameRequired": "நோயாளியின் பெயர் அவசியம்."
   },
   "footer": {
-    "line1": "RHMS — கிராமப்புற சுகாதார மேலாண்மை அமைப்பு",
-    "line2": "கிராம சுகாதார மேலாண்மை அமைப்பு. இது தமிழ்நாடு அரசின் அதிகாரப்பூர்வ சேவை அல்ல."
+    "line1": "RHMS – Rural Primary Health and Visit History Management System",
+    "line2": "RHMS – Rural Primary Health and Visit History Management System. இது தமிழ்நாடு அரசின் அதிகாரப்பூர்வ சேவை அல்ல."
   },
   "languageSettings": {
     "title": "மொழி",
@@ -1344,7 +1344,7 @@
     "completed": "முடிந்தவை",
     "waitingHall": "காத்திருப்பு அறை",
     "noTokensDisplayRight": "இப்போது காட்ட டோக்கன்கள் இல்லை.",
-    "ruralHealthManagementSystem": "கிராமப்புற சுகாதார மேலாண்மை அமைப்பு",
+    "ruralHealthManagementSystem": "RHMS – Rural Primary Health and Visit History Management System",
     "liveTokenDisplay": "நேரடி டோக்கன் காட்சி",
     "pleaseWaitTokenCalled": "உங்கள் டோக்கன் அழைக்கப்படும் வரை காத்திருந்து, குறிப்பிட்ட ஆலோசனை அறைக்குச் செல்லவும்.",
     "autoRefreshEnabledThrough": "நேரடி வரிசைப் புதுப்பிப்புகள் மூலம் தானாகப் புதுப்பிக்கப்படுகிறது",
@@ -1952,7 +1952,7 @@
     "registration": "பதிவு",
     "registerPatient": "நோயாளியைப் பதிவு செய்",
     "firstName": "முதல் பெயர்",
-    "lastName": "கடைசிப் பெயர்",
+    "lastName": "கடைசிப் பெயர் அல்லது முதலெழுத்து",
     "dateBirth": "பிறந்த தேதி",
     "gender": "பாலினம்",
     "female": "பெண்",
@@ -2412,7 +2412,7 @@
         "text": "ஒவ்வொரு திரையும் நினைவூட்டலும் நீங்கள் தேர்ந்தெடுக்கும் மொழியில்."
       }
     },
-    "notice": "கிராம சுகாதார மேலாண்மை அமைப்பு. இது தமிழ்நாடு அரசின் அதிகாரப்பூர்வ சேவை அல்ல.",
+    "notice": "RHMS – Rural Primary Health and Visit History Management System. இது தமிழ்நாடு அரசின் அதிகாரப்பூர்வ சேவை அல்ல.",
     "facilityTypes": {
       "PHC": "ஆரம்ப சுகாதார நிலையம்",
       "sub_centre": "துணை சுகாதார நிலையம்",
@@ -2537,7 +2537,15 @@
     "openApp": "செயலியைத் திற",
     "waitingScreen": "காத்திருப்பு அறைத் திரை",
     "footerLine": "நம்பகமான பதிவுகளும் நினைவூட்டல்களும் கொண்ட மருத்துவம், எங்கள் கிராமங்களுக்காக.",
-    "showMap": "வரைபடத்தைக் காட்டு"
+    "showMap": "வரைபடத்தைக் காட்டு",
+    "filterDepartment": "துறையைத் தேர்ந்தெடுக்கவும்",
+    "allDepartments": "அனைத்துத் துறைகளும்",
+    "doctorCount_one": "{{count}} மருத்துவர்",
+    "doctorCount_other": "{{count}} மருத்துவர்கள்",
+    "experience": "அனுபவம்",
+    "languages": "மொழிகள்",
+    "timings": "வெளிநோயாளர் நேரம்",
+    "room": "ஆலோசனை அறை"
   },
   "weekdays": {
     "Monday": "திங்கள்",
@@ -2559,7 +2567,13 @@
     "vaccination": "தடுப்பூசி",
     "immunisation": "தடுப்பூசி",
     "outpatient_care": "வெளிநோயாளர் சிகிச்சை",
-    "antenatal_care": "கர்ப்பகால கவனிப்பு"
+    "antenatal_care": "கர்ப்பகால கவனிப்பு",
+    "orthopaedics": "எலும்பு மற்றும் மூட்டு",
+    "dermatology": "தோல் நலம்",
+    "ent": "காது, மூக்கு, தொண்டை",
+    "ophthalmology": "கண் நலம்",
+    "cardiology": "இதய நலம்",
+    "general_surgery": "அறுவை சிகிச்சை"
   },
   "aboutPage": {
     "title": "எங்களைப் பற்றி",
@@ -2808,7 +2822,7 @@
     "workingHours": "பணி நேரம்",
     "upiId": "UPI ஐடி",
     "upiHint": "நோயாளிகள் இந்த ஐடிக்குப் பணம் செலுத்துவார்கள், எ.கா. clinic@bank",
-    "line1": "தெரு",
+    "line1": "கட்டடம் அல்லது அடையாளம்",
     "village": "ஊர்",
     "block": "வட்டாரம்",
     "district": "மாவட்டம்",
@@ -2816,7 +2830,9 @@
     "pinCode": "அஞ்சல் குறியீடு",
     "latitude": "அட்சரேகை",
     "longitude": "தீர்க்கரேகை",
-    "mapHint": "இணையதள வரைபடத்திற்கு"
+    "mapHint": "இணையதள வரைபடத்திற்கு",
+    "line2": "தெரு அல்லது கதவு எண்",
+    "country": "நாடு"
   },
   "feedback": {
     "title": "உங்கள் கருத்து",
@@ -2953,8 +2969,8 @@
     "length_one": "1 எழுத்து",
     "length_other": "{{count}} எழுத்துகள்",
     "examples": {
-      "patient_name": "லட்சுமி",
-      "doctor_name": "டாக்டர் குமார்",
+      "patient_name": "R. Selvi / இரா. செல்வி",
+      "doctor_name": "Dr. K. Senthil Kumar / டாக்டர் க. செந்தில் குமார்",
       "date": "12 மார்ச்",
       "time": "காலை 10:00",
       "medicine": "மெட்ஃபார்மின்",
@@ -3146,7 +3162,7 @@
     "add": "பணியாளரைச் சேர்",
     "added": "கணக்கு உருவாக்கப்பட்டது. கடவுச்சொல்லை நேரில் கொடுங்கள்.",
     "searchHint": "பெயர் அல்லது மின்னஞ்சல்",
-    "name": "முழுப் பெயர்",
+    "name": "பெயர்",
     "email": "மின்னஞ்சல்",
     "emailHint": "இதைக் கொண்டு உள்நுழைவார்கள்",
     "phone": "தொலைபேசி",
@@ -3167,7 +3183,8 @@
       "receptionist": "வரவேற்பாளர்",
       "pharmacist": "மருந்தாளர்",
       "lab_technician": "ஆய்வக நுட்பாளர்",
-      "health_worker": "சுகாதாரப் பணியாளர்"
+      "health_worker": "சுகாதாரப் பணியாளர்",
+      "nurse": "செவிலியர்"
     }
   },
   "roles": {
@@ -3177,7 +3194,8 @@
     "pharmacist": "மருந்தாளர்",
     "lab_technician": "ஆய்வக நுட்பாளர்",
     "health_worker": "சுகாதாரப் பணியாளர்",
-    "patient": "நோயாளி"
+    "patient": "நோயாளி",
+    "nurse": "செவிலியர்"
   },
   "consult": {
     "title": "ஆலோசனை",
@@ -3268,5 +3286,34 @@
     "nextPatient": "அடுத்த நோயாளி",
     "setNextVisit": "அடுத்த வருகையைக் குறி",
     "nextVisitSet": "அடுத்த வருகையை மாற்று"
+  },
+  "project": {
+    "title": "இந்தத் திட்டம் பற்றி",
+    "team": "திட்டக் குழு"
+  },
+  "languageNames": {
+    "Tamil": "தமிழ்",
+    "English": "ஆங்கிலம்",
+    "Telugu": "தெலுங்கு",
+    "Kannada": "கன்னடம்",
+    "Hindi": "இந்தி"
+  },
+  "personName": {
+    "firstNameTa": "தமிழில் பெயர்",
+    "lastNameTa": "தமிழில் முதலெழுத்து",
+    "initial": "முதலெழுத்து",
+    "initialHint": "பெயருக்கு முன் வரும், எ.கா. K. Selvi",
+    "gender": "பாலினம்",
+    "designation": "பதவி"
+  },
+  "designations": {
+    "Administrator": "நிர்வாகி",
+    "Senior Staff Nurse": "மூத்த செவிலியர்",
+    "Staff Nurse": "செவிலியர்",
+    "Senior Receptionist": "மூத்த வரவேற்பாளர்",
+    "Receptionist": "வரவேற்பாளர்",
+    "Pharmacist": "மருந்தாளுநர்",
+    "Lab Technician": "ஆய்வகத் தொழில்நுட்பர்",
+    "Village Health Nurse": "கிராம சுகாதார செவிலியர்"
   }
 }

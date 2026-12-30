@@ -12,6 +12,7 @@ import { prescriptionPdf } from "../../services/prescription-document.service.js
 import { queueService } from "../../services/queue.service.js";
 import { timelineService } from "../../services/timeline.service.js";
 import { handle, handlePdf } from "../../utils/handle.js";
+import { requestLanguage } from "../../utils/i18n.js";
 import { addMyReading, getMyHealth, removeMyReading } from "../../controllers/health-tracking.controller.js";
 import {
   getMyAdherence,
@@ -53,8 +54,8 @@ meRouter.use(requireAuth, requireRoles(ROLES.PATIENT), blockUntilPasswordChanged
 meRouter.get("/profile", getMyProfile);
 meRouter.get("/health-record", getMyHealthRecord);
 meRouter.get("/timeline", handle("Your timeline", async (request) => timelineService.forPatient(await loadOwnPatient(request))));
-meRouter.get("/prescriptions/:number/pdf", handlePdf(async (request) => prescriptionPdf((await loadOwnPatient(request)).patientId, request.params.number)));
-meRouter.get("/bills", handle("Your bills", async (request) => billingService.listForPatient((await loadOwnPatient(request))._id)));
+meRouter.get("/prescriptions/:number/pdf", handlePdf(async (request) => prescriptionPdf((await loadOwnPatient(request)).patientId, request.params.number, requestLanguage(request))));
+meRouter.get("/bills", handle("Your bills", async (request) => billingService.listForPatient((await loadOwnPatient(request))._id, requestLanguage(request))));
 meRouter.get("/bills/:id/pdf", handlePdf(async (request) => billingService.pdf(request.params.id, (await loadOwnPatient(request))._id)));
 meRouter.get("/feedback", handle("Your feedback", async (request) => feedbackService.forPatient((await loadOwnPatient(request))._id)));
 meRouter.post("/feedback", handle("Thank you", async (request) => feedbackService.submit((await loadOwnPatient(request))._id, request.body, request.user), 201));

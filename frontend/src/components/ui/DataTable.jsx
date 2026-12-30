@@ -1,7 +1,12 @@
+import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { cn } from "../../lib/cn";
 import { EmptyState } from "./EmptyState";
 import { SkeletonRows } from "./Skeleton";
+import { n } from "../../utils/names";
+
+/** Columns that hold a person's name (shown in both scripts in Tamil). */
+const PERSON_FIELDS = new Set(["fullName", "patientName", "doctorName", "assignedToName", "headOfHousehold", "assignedHealthWorkerName", "createdByName"]);
 
 /**
  * Responsive data table.
@@ -21,6 +26,7 @@ export function DataTable({
   getRowKey = (row, index) => row._id || row.id || index,
   caption,
 }) {
+  useTranslation(); // draws again when Tamil names arrive
   if (loading) {
     return <SkeletonRows className={className} rows={5} />;
   }
@@ -29,7 +35,7 @@ export function DataTable({
     return <EmptyState action={emptyAction} className={className} description={emptyDescription} title={emptyTitle} />;
   }
 
-  const cell = (column, row) => (typeof column.render === "function" ? column.render(row[column.key], row) : row[column.key]);
+  const cell = (column, row) => (typeof column.render === "function" ? column.render(row[column.key], row) : PERSON_FIELDS.has(column.key) ? n(row[column.key]) : row[column.key]);
 
   return (
     <div className={className}>

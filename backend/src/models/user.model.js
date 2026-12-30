@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { personNamePlugin } from "./plugins/person-name.js";
 import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const refreshTokenSchema = new mongoose.Schema(
@@ -26,14 +27,22 @@ const activeSessionSchema = new mongoose.Schema(
 
 const userSchema = new mongoose.Schema(
   {
+    title: { type: String, enum: ["", "Dr."], default: "" },
+    firstName: { type: String, default: "", trim: true },
+    /** Initial(s) or family name. */
+    lastName: { type: String, default: "", trim: true },
+    /** Built from the parts above, e.g. "Dr. K. Senthil Kumar". */
     fullName: { type: String, required: true, trim: true },
+    gender: { type: String, enum: ["", "male", "female", "other"], default: "" },
+    /** Job title when the role alone is not enough, e.g. "Village Health Nurse". */
+    designation: { type: String, default: "", trim: true },
     email: { type: String, required: true, unique: true, trim: true, lowercase: true, index: true },
     phone: { type: String, trim: true, default: "" },
     passwordHash: { type: String, required: true },
     role: {
       type: String,
       required: true,
-      enum: ["admin", "doctor", "receptionist", "pharmacist", "lab_technician", "health_worker", "patient"],
+      enum: ["admin", "doctor", "nurse", "receptionist", "pharmacist", "lab_technician", "health_worker", "patient"],
       index: true,
     },
     avatarUrl: { type: String, default: "" },
@@ -75,8 +84,10 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+userSchema.index({ fullName: 1 });
 userSchema.index({ fullName: "text", email: "text", phone: "text" });
 
+userSchema.plugin(personNamePlugin);
 userSchema.plugin(softDeletePlugin);
 
 export const User = mongoose.model("User", userSchema);

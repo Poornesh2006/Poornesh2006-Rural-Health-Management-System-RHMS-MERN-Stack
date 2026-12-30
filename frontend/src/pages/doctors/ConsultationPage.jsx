@@ -16,6 +16,7 @@ import { useApi } from "../../hooks/useApi";
 import { api } from "../../services/api";
 import { getSocket } from "../../services/socket";
 import { downloadFile } from "../../utils/download";
+import { n } from "../../utils/names";
 
 const EVENTS = ["queue:updated", "queue:token-created", "queue:called", "queue:completed"];
 
@@ -93,7 +94,7 @@ export function ConsultationPage() {
                   {inRoom.map((item) => (
                     <li key={item._id}>
                       <Button className="w-full" onClick={() => (setFinished(null), setChosenId(item._id))} size="sm" variant={item._id === current?._id ? "primary" : "secondary"}>
-                        {item.displayToken} · {item.patientName}
+                        {item.displayToken} · {n(item.patientName)}
                       </Button>
                     </li>
                   ))}
@@ -105,10 +106,10 @@ export function ConsultationPage() {
                     <li key={item._id} className="flex flex-wrap items-center gap-3 py-3">
                       <span className="font-semibold tabular-nums text-fg">{item.displayToken}</span>
                       <span className="min-w-0 flex-1 text-sm">
-                        <span className="block font-medium text-fg">{item.patientName}</span>
+                        <span className="block font-medium text-fg">{n(item.patientName)}</span>
                         {item.priority === "emergency" ? <Badge tone="danger">{t("dashboard.queueStatus.emergency")}</Badge> : null}
                       </span>
-                      <Button aria-label={t("consult.startWith", { name: item.patientName })} loading={busy === item._id} onClick={() => start(item)} size="sm" variant="secondary">
+                      <Button aria-label={t("consult.startWith", { name: n(item.patientName) })} loading={busy === item._id} onClick={() => start(item)} size="sm" variant="secondary">
                         <FiPlay aria-hidden="true" /> {t("consult.start")}
                       </Button>
                     </li>
@@ -140,7 +141,7 @@ function PatientSummary({ entry }) {
             <p className="text-sm text-fg-muted">
               {entry.displayToken} · {entry.patientId}
             </p>
-            <h2 className="text-xl font-semibold text-fg">{entry.patientName}</h2>
+            <h2 className="text-xl font-semibold text-fg">{n(entry.patientName)}</h2>
           </div>
           <Link target="_blank" to={`/patients/${entry.patientId}?tab=timeline`}>
             <Button asChild size="sm" variant="secondary">
@@ -176,7 +177,7 @@ function FinishedCard({ result, onNextPatient, starting }) {
         <div className="flex items-start gap-3" role="status">
           <FiCheckCircle aria-hidden="true" className="mt-0.5 shrink-0 text-success" size={24} />
           <div>
-            <h2 className="text-lg font-semibold text-fg">{t("consult.done", { name: result.patientName })}</h2>
+            <h2 className="text-lg font-semibold text-fg">{t("consult.done", { name: n(result.patientName) })}</h2>
             <p className="text-sm text-fg-secondary">
               {[number ? t("consult.sentToPharmacy") : "", result.labRequests?.length ? t("consult.sentToLab", { count: result.labRequests.length }) : ""].filter(Boolean).join(" ") || t("consult.saved")}
             </p>
