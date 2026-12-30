@@ -27,6 +27,8 @@ import { createRandom } from "../seed/random.js";
 mongoose.set("autoIndex", false);
 
 const KEEP = new Set(["changelog", "changelog_lock"]);
+/** Filled by a migration in a new database, and written again by the builders. */
+const FROM_MIGRATIONS = "notificationtemplates";
 const args = new Set(process.argv.slice(2));
 
 /** Date helpers shared by every builder ("day -3" = three days ago, clinic time). */
@@ -67,7 +69,7 @@ async function run() {
   const db = mongoose.connection.db;
   const collections = (await db.listCollections({}, { nameOnly: true }).toArray()).map((item) => item.name).filter((name) => !KEEP.has(name) && !name.startsWith("system."));
   let hasData = false;
-  for (const name of collections) if (await db.collection(name).estimatedDocumentCount()) hasData = true;
+  for (const name of collections) if (name !== FROM_MIGRATIONS && (await db.collection(name).estimatedDocumentCount())) hasData = true;
   if (hasData && !args.has("--reset")) {
     throw new Error('The database already has data. Use "npm run db:seed -- --reset" to clear it and start again.');
   }
@@ -76,6 +78,8 @@ async function run() {
     for (const name of collections) await db.collection(name).deleteMany({});
     console.log(`Cleared ${collections.length} collections.`);
   }
+
+  await db.collection(FROM_MIGRATIONS).deleteMany({});
 
   await loadAllModels();
   const ctx = createContext();
