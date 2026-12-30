@@ -29,7 +29,7 @@ export const Button = forwardRef(function Button(
   ref,
 ) {
   const classes = cn(
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors duration-150",
+    "tap inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors duration-150",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg)]",
     "disabled:cursor-not-allowed disabled:opacity-55",
     variantClasses[variant] || variantClasses.primary,

@@ -1,14 +1,21 @@
+import { Facility } from "../models/facility.model.js";
 import { SystemSetting } from "../models/system-setting.model.js";
 
+/** The clinic profile shown in the app, taken from the main facility record. */
+async function clinicProfile() {
+  const facility = await Facility.findOne({ activeStatus: { $ne: false } }).sort({ createdAt: 1 }).lean();
+  const address = facility?.address || {};
+  return {
+    name: facility?.name || "",
+    address: [address.line1, address.village, address.block, address.district, address.state, address.pinCode].filter(Boolean).join(", "),
+    contactEmail: facility?.email || "",
+    contactPhone: facility?.phone || "",
+    workingHours: facility?.workingHours || "",
+    logoUrl: facility?.branding?.logoUrl || "",
+  };
+}
+
 const DEFAULT_SETTINGS = {
-  phcProfile: {
-    name: "Rural PHC",
-    address: "Village Road, Tamil Nadu",
-    contactEmail: "admin@rphc.gov",
-    contactPhone: "9876543210",
-    workingHours: "09:00 - 16:00",
-    logoUrl: "",
-  },
   departments: ["General OP", "Pharmacy", "Laboratory", "Vaccination"],
   tokenPrefixes: {
     general: "G",
@@ -52,8 +59,10 @@ export const systemSettingService = {
       return existing.value;
     }
 
-    await SystemSetting.create({ key: "system", value: DEFAULT_SETTINGS });
-    return DEFAULT_SETTINGS;
+    // First use: start from the defaults plus the clinic's own details.
+    const value = { ...DEFAULT_SETTINGS, phcProfile: await clinicProfile() };
+    await SystemSetting.create({ key: "system", value });
+    return value;
   },
 
   async updateSettings(payload, userId) {
@@ -66,7 +75,7 @@ export const systemSettingService = {
     const updated = await SystemSetting.findOneAndUpdate(
       { key: "system" },
       { key: "system", value, updatedBy: userId },
-      { new: true, upsert: true },
+      { returnDocument: "after", upsert: true },
     ).lean();
 
     return updated.value;

@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FiAlertTriangle, FiCalendar, FiDroplet, FiFileText, FiMapPin, FiPhone, FiShield, FiUser } from "react-icons/fi";
+import { FiAlertTriangle, FiCalendar, FiDownload, FiDroplet, FiFileText, FiMapPin, FiPhone, FiShield, FiUser } from "react-icons/fi";
 import { Badge } from "../ui/Badge";
 import { Card, CardContent, CardHeader } from "../ui/Card";
+import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
+import { getErrorMessage, useToast } from "../ui/Toast";
+import { downloadFile } from "../../utils/download";
 import i18n, { currentLocale } from "../../i18n";
 
 
@@ -259,8 +263,23 @@ export function VisitsSection({ visits = [] }) {
   );
 }
 
-export function PrescriptionsSection({ prescriptions = [] }) {
+/** pdfUrl(number): address of the printable prescription. */
+export function PrescriptionsSection({ prescriptions = [], pdfUrl }) {
   const { t } = useTranslation();
+  const toast = useToast();
+  const [busy, setBusy] = useState("");
+
+  async function download(number) {
+    setBusy(number);
+    try {
+      await downloadFile(pdfUrl(number), `${number}.pdf`);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setBusy("");
+    }
+  }
+
   if (!prescriptions.length) return <EmptyState description={t("profile.noPrescriptionsHint")} title={t("profile.noPrescriptions")} />;
   return (
     <Card>
@@ -292,6 +311,11 @@ export function PrescriptionsSection({ prescriptions = [] }) {
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {pdfUrl ? (
+                <Button className="mt-3" loading={busy === prescription.prescriptionNumber} onClick={() => download(prescription.prescriptionNumber)} size="sm" variant="secondary">
+                  <FiDownload aria-hidden="true" /> {t("profile.downloadPrescription")}
+                </Button>
               ) : null}
             </li>
           ))}

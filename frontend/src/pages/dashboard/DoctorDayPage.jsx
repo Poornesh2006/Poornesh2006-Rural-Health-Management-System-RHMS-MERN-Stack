@@ -58,18 +58,18 @@ function PatientLine({ patient }) {
 function CallButton({ phone, label }) {
   if (!phone) return null;
   return (
-    <Button asChild size="sm" variant="outline">
-      <a aria-label={`${label} ${phone}`} href={`tel:${phone}`}>
+    <a aria-label={`${label} ${phone}`} className="tap inline-flex" href={`tel:${phone}`}>
+      <Button asChild size="sm" variant="outline">
         <FiPhone aria-hidden="true" size={14} />
         {label}
-      </a>
-    </Button>
+      </Button>
+    </a>
   );
 }
 
 function Section({ title, description, count, children }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader
         description={description}
         title={
@@ -235,7 +235,7 @@ export function DoctorDayPage() {
                 <ul className="divide-y divide-line">
                   {data.missed.map((item) => (
                     <li key={item.key} className="space-y-2 py-3">
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <PatientLine patient={item.patient} />
                         <Badge tone="danger">{item.kind === "follow_up" ? t("doctorDashboard.missedFollowUp") : t("doctorDashboard.missedAppointment")}</Badge>
                       </div>

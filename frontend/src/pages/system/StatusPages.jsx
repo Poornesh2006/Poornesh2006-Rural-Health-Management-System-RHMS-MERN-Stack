@@ -17,6 +17,7 @@ export function NotFoundPage() {
             </Link>
           }
           description={t("statusPages.notFoundHint")}
+          heading="h1"
           title={t("statusPages.notFound")}
         />
       </div>
@@ -37,6 +38,7 @@ export function AccessDeniedPage() {
           </Link>
         }
         description={t("statusPages.deniedHint")}
+        heading="h1"
         title={t("statusPages.denied")}
       />
     </div>

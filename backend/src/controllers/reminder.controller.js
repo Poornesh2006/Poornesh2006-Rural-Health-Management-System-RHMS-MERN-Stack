@@ -7,7 +7,7 @@ import { smsProviderService } from "../services/sms-provider.service.js";
 import { whatsappProviderService } from "../services/whatsapp-provider.service.js";
 import { emailProviderService } from "../services/email-provider.service.js";
 
-/** Which delivery channels are set up, plus the test outbox (messages not really sent). */
+/** Which delivery channels are set up, plus the message preview (messages not sent: no provider key). */
 export async function getReminderChannels(request, response, next) {
   try {
     response.json(
@@ -19,7 +19,7 @@ export async function getReminderChannels(request, response, next) {
           whatsappProviderService.getStatus(),
           emailProviderService.getStatus(),
         ],
-        outbox: outbox.list(),
+        outbox: await outbox.list(),
       }),
     );
   } catch (error) {
@@ -29,8 +29,8 @@ export async function getReminderChannels(request, response, next) {
 
 export async function clearReminderOutbox(request, response, next) {
   try {
-    outbox.clear();
-    response.json(apiResponse("Test outbox cleared", { outbox: [] }));
+    await outbox.clear();
+    response.json(apiResponse("Message preview cleared", { outbox: [] }));
   } catch (error) {
     next(error);
   }

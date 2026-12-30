@@ -47,7 +47,7 @@ export const reportModuleValues = [
 
 export const reportPreviewSchema = analyticsFilterSchema.extend({
   module: z.enum(reportModuleValues),
-  fields: z.array(z.string()).min(1),
+  fields: z.preprocess((value) => (typeof value === "string" ? [value] : value), z.array(z.string()).min(1)),
   grouping: z.string().optional().default(""),
   sortingField: z.string().optional().default(""),
   sortingDirection: z.enum(["asc", "desc"]).optional().default("desc"),
@@ -64,7 +64,7 @@ export const savedReportSchema = z.object({
   description: z.string().optional().default(""),
   visibility: z.enum(["private", "role", "organization"]).default("private"),
   module: z.enum(reportModuleValues),
-  filters: z.record(z.any()).default({}),
+  filters: z.record(z.string(), z.any()).default({}),
   columns: z.array(z.string()).min(1),
   grouping: z.string().optional().default(""),
   sorting: z.object({

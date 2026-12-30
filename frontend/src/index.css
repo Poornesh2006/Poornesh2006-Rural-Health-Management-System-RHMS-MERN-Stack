@@ -47,11 +47,15 @@
   /* Text */
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
+  --color-text-muted: #566578;
   --color-text-disabled: #94a3b8;
   --color-text-inverse: #ffffff;
 
   --color-focus-ring: rgba(15, 118, 110, 0.4);
+
+  /* Charts: main series and "failed" series, checked for colour-blind readers. */
+  --chart-1: #0b9284;
+  --chart-bad: #b91c1c;
 
   /* Elevation and shape */
   --shadow-quiet: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -100,6 +104,9 @@
   --color-text-inverse: #0b1215;
 
   --color-focus-ring: rgba(45, 212, 191, 0.45);
+
+  --chart-1: #14a394;
+  --chart-bad: #e05252;
 
   --shadow-quiet: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.35);
@@ -152,6 +159,10 @@
   body {
     margin: 0;
     min-height: 100vh;
+    min-height: 100dvh;
+    /* Keeps content clear of the notch when a phone is held sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     background: var(--color-bg);
     color: var(--color-text-primary);
     font-family: Inter, "Noto Sans Tamil", "Nirmala UI", "Segoe UI", system-ui, sans-serif;
@@ -162,6 +173,17 @@
   :lang(ta) body,
   [lang="ta"] body {
     line-height: 1.65;
+  }
+
+  /* Long words (Tamil especially) wrap inside their card instead of widening the page. */
+  body {
+    overflow-wrap: break-word;
+  }
+
+  .grid > *,
+  form > *,
+  label > * {
+    min-width: 0;
   }
 
   #root {
@@ -295,6 +317,20 @@
     scrollbar-color: var(--color-border-strong) transparent;
   }
 
+  /* Page edges that also clear the notch and home bar of a phone. */
+  .safe-x {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .safe-top {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
   /* Visually hidden but available to screen readers. */
   .sr-only-focusable:not(:focus):not(:focus-within) {
     position: absolute;
@@ -325,4 +361,64 @@
   animation-iteration-count: 1 !important;
   scroll-behavior: auto !important;
   transition-duration: 0.01ms !important;
+}
+
+/* ---------- Touch screens ---------- */
+@media (max-width: 1023px), (pointer: coarse) {
+  /* Everything you tap is at least 44px tall. */
+  button:not([role="switch"]),
+  .tap,
+  select,
+  summary,
+  nav a,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: 2.75rem !important;
+  }
+
+  /* Below 16px, iPhones zoom the page when a field is tapped. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
+}
+
+/* Tamil labels are longer: buttons may use two lines on small screens. */
+@media (max-width: 639px) {
+  [lang="ta"] .tap {
+    height: auto;
+    max-width: 100%;
+    flex-shrink: 1;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
+/* Very large monitors and TVs: everything grows a little, so it reads from a distance. */
+@media (min-width: 1920px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media (min-width: 2400px) {
+  html {
+    font-size: 131.25%;
+  }
+}
+
+/* ---------- Printing ---------- */
+@media print {
+  aside,
+  header,
+  nav,
+  footer {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
 }

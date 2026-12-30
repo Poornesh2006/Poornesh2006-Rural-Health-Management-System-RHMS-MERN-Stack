@@ -18,6 +18,10 @@ import { platformRouter } from "./v1/platform.routes.js";
 import { queueRouter } from "./v1/queue.routes.js";
 import { reportRouter } from "./v1/report.routes.js";
 import { systemRouter } from "./v1/system.routes.js";
+import { billingRouter } from "./v1/billing.routes.js";
+import { feedbackRouter } from "./v1/feedback.routes.js";
+import { messageRouter } from "./v1/message.routes.js";
+import { jobsRouter, publicRouter, webhookRouter } from "./v1/public.routes.js";
 import { userRouter } from "./v1/user.routes.js";
 import { vaccinationRouter } from "./v1/vaccination.routes.js";
 import { visitRouter } from "./v1/visit.routes.js";
@@ -27,6 +31,8 @@ import { visitRouter } from "./v1/visit.routes.js";
  *  - /auth          public login/refresh + signed-in account endpoints
  *  - /me            patient app (signed-in patient, own records only)
  *  - /notifications any signed-in user, own notifications only
+ *  - /public        clinic details, doctors, message choices by private link
+ *  - /webhooks, /jobs  called by other services, protected by a secret
  *  - everything else: clinic staff only (requireStaff), plus per-route role checks
  */
 export const apiRouter = Router();
@@ -34,6 +40,12 @@ export const apiRouter = Router();
 // Resolves the active organisation/facility for every request (request.tenant).
 apiRouter.use(tenantContextMiddleware);
 
+apiRouter.use("/public", publicRouter);
+apiRouter.use("/webhooks", webhookRouter);
+apiRouter.use("/jobs", jobsRouter);
+apiRouter.use("/billing", billingRouter);
+apiRouter.use("/feedback", feedbackRouter);
+apiRouter.use("/messages", messageRouter);
 apiRouter.use("/appointments", appointmentRouter);
 apiRouter.use("/analytics", analyticsRouter);
 apiRouter.use("/auth", authRouter);

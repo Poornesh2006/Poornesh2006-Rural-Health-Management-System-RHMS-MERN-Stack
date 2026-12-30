@@ -9,7 +9,7 @@ export function LanguageSwitcher({ compact = false }) {
 
   return (
     <label className="flex items-center gap-2 text-sm text-fg-secondary">
-      {compact ? <FiGlobe aria-hidden="true" className="text-fg-muted" size={16} /> : <span>{t("common.language")}</span>}
+      {compact ? <FiGlobe aria-hidden="true" className="hidden sm:block text-fg-muted" size={16} /> : <span>{t("common.language")}</span>}
       <select
         aria-label={t("common.language")}
         className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm text-fg"

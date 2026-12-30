@@ -71,7 +71,7 @@ export function DataTable({
                 .filter((column) => !column.hideOnMobile)
                 .map((column) => (
                   <div key={column.key} className="flex items-start justify-between gap-4 text-sm">
-                    <dt className="shrink-0 text-fg-muted">{column.label}</dt>
+                    <dt className="max-w-[45%] shrink-0 text-fg-muted">{column.label}</dt>
                     <dd className="min-w-0 text-right text-fg">{cell(column, row)}</dd>
                   </div>
                 ))}

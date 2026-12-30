@@ -37,7 +37,7 @@ export const backupService = {
 
     try {
       const [patients, appointments, queue, notifications, users] = await Promise.all([
-        Patient.find().lean(),
+        Patient.find().setOptions({ withDeleted: true }).lean(),
         Appointment.find().lean(),
         QueueEntry.find().lean(),
         Notification.find().lean(),

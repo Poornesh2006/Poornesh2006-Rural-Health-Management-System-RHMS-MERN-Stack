@@ -5,6 +5,7 @@ import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
 import { ROLES } from "../constants/roles.js";
 import { Patient } from "../models/patient.model.js";
 import { PatientReport, REPORT_CATEGORIES } from "../models/patient-report.model.js";
+import { messageAboutReport } from "./record-message.service.js";
 import { auditService } from "./audit.service.js";
 
 /*
@@ -48,10 +49,10 @@ function cleanFileName(original, mimeType) {
 }
 
 const metaSchema = z.object({
-  title: z.string({ required_error: "Give the report a short title" }).trim().min(2, "Give the report a short title").max(120, "Title is too long (120 characters max)"),
-  category: z.enum(REPORT_CATEGORIES, { errorMap: () => ({ message: "Choose a report type" }) }),
+  title: z.string({ error: "Give the report a short title" }).trim().min(2, "Give the report a short title").max(120, "Title is too long (120 characters max)"),
+  category: z.enum(REPORT_CATEGORIES, { error: "Choose a report type" }),
   reportDate: z
-    .string({ required_error: "Pick the date of the report" })
+    .string({ error: "Pick the date of the report" })
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date of the report")
     .refine((value) => DateTime.fromISO(value).isValid, "Pick a valid date")
     .refine((value) => value <= DateTime.now().setZone(CLINIC_TIMEZONE).toISODate(), "The report date can't be in the future")
@@ -102,7 +103,7 @@ export const patientReportService = {
     return this.list(patient._id, user, query);
   },
 
-  async upload(patientId, user, body, file) {
+  async upload(patientId, user, body, file, { silent = false } = {}) {
     const patient = await findPatient(patientId);
     // Check the details and the file together so every problem is reported at once.
     const parsed = metaSchema.safeParse(body || {});
@@ -147,6 +148,7 @@ export const patientReportService = {
         resourceId: String(report._id),
         metadata: { patientId: patient.patientId, title: report.title, size: report.size },
       });
+      if (!silent) await messageAboutReport(report);
       return toView(report.toObject(), user);
     } catch (error) {
       await bucket().delete(fileId).catch(() => {}); // don't leave an orphan file
@@ -160,8 +162,8 @@ export const patientReportService = {
     if (!REPORT_MANAGERS.includes(user.role) && String(report.uploadedBy) !== user.sub) {
       throw httpError(403, "Only a doctor, an admin or the person who uploaded it can delete this report");
     }
-    await PatientReport.deleteOne({ _id: report._id });
-    await bucket().delete(report.fileId).catch(() => {});
+    // Soft delete: the report and its file are kept (medical record) but hidden.
+    await PatientReport.softDeleteOne({ _id: report._id }, user.sub);
     await auditService.record({
       actor: user,
       action: "patient_report_deleted",

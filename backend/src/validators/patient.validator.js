@@ -14,6 +14,9 @@ export const createPatientSchema = z.object({
   photoUrl: z.string().url().optional().or(z.literal("")),
   guardianName: z.string().max(120).optional(),
   emergencyContact: z.string().max(15).optional(),
+  emergencyContactName: z.string().trim().max(120).optional(),
+  emergencyContactRelation: z.string().trim().max(40).optional(),
+  preferredLanguage: z.enum(["en", "ta"]).optional(),
   occupation: z.string().max(80).optional(),
   insurance: z.string().max(120).optional(),
   disability: z.string().max(120).optional(),
@@ -35,8 +38,9 @@ export const createPatientSchema = z.object({
     .optional(),
   vitals: z
     .object({
-      heightCm: z.coerce.number().positive().optional(),
-      weightKg: z.coerce.number().positive().optional(),
+      // null clears a recorded value when editing.
+      heightCm: z.coerce.number().positive().nullish(),
+      weightKg: z.coerce.number().positive().nullish(),
     })
     .optional(),
   documents: z
@@ -48,7 +52,8 @@ export const createPatientSchema = z.object({
       }),
     )
     .optional(),
-  status: z.enum(["active", "archived", "inactive"]).optional(),
+  // Archiving has its own admin-only endpoint.
+  status: z.enum(["active", "inactive"]).optional(),
 });
 
 export const updatePatientSchema = createPatientSchema.partial();

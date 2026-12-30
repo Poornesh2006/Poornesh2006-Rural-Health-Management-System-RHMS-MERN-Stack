@@ -5,7 +5,7 @@ import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
 import { ROLES } from "../constants/roles.js";
 import { Appointment } from "../models/appointment.model.js";
 import { User } from "../models/user.model.js";
-import { appointmentService } from "./appointment.service.js";
+import { appointmentService, messageAboutAppointment } from "./appointment.service.js";
 import { auditService } from "./audit.service.js";
 import { notificationService } from "./notification.service.js";
 
@@ -35,11 +35,11 @@ function httpError(statusCode, message, field) {
 }
 
 const bookingSchema = z.object({
-  doctorId: z.string({ required_error: "Choose a doctor" }).refine((value) => mongoose.isValidObjectId(value), "Choose a doctor"),
-  date: z.string({ required_error: "Pick a date" }).regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
-  startTime: z.string({ required_error: "Pick a time" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a time"),
+  doctorId: z.string({ error: "Choose a doctor" }).refine((value) => mongoose.isValidObjectId(value), "Choose a doctor"),
+  date: z.string({ error: "Pick a date" }).regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  startTime: z.string({ error: "Pick a time" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a time"),
   reason: z
-    .string({ required_error: "Tell the doctor briefly why you are coming" })
+    .string({ error: "Tell the doctor briefly why you are coming" })
     .trim()
     .min(3, "Tell the doctor briefly why you are coming")
     .max(300, "Please keep the reason under 300 characters"),
@@ -127,8 +127,9 @@ export const patientAppointmentService = {
       .create({
         recipientUser: doctor._id,
         category: "appointment",
-        title: "New booking from the patient app",
-        message: `${patient.fullName} booked ${appointment.startTime} on ${DateTime.fromISO(input.date).toFormat("dd LLL")}: ${input.reason}`,
+        titleKey: "staffAlert.patientBooked.title",
+        messageKey: "staffAlert.patientBooked.message",
+        vars: { patient: patient.fullName, time: appointment.startTime, date: DateTime.fromISO(input.date).toFormat("dd LLL"), reason: input.reason },
         relatedEntityType: "appointment",
         relatedEntityId: String(appointment._id),
         actionUrl: `/patients/${patient.patientId}`,
@@ -167,13 +168,15 @@ export const patientAppointmentService = {
         .create({
           recipientUser: appointment.doctorRef,
           category: "appointment",
-          title: "Appointment cancelled by patient",
-          message: `${patient.fullName} cancelled ${appointment.startTime} on ${DateTime.fromJSDate(appointment.appointmentDate, { zone: "utc" }).toFormat("dd LLL")}.`,
+          titleKey: "staffAlert.patientCancelled.title",
+          messageKey: "staffAlert.patientCancelled.message",
+          vars: { patient: patient.fullName, time: appointment.startTime, date: DateTime.fromJSDate(appointment.appointmentDate, { zone: "utc" }).toFormat("dd LLL") },
           relatedEntityType: "appointment",
           relatedEntityId: String(appointment._id),
         })
         .catch(() => {});
     }
+    await messageAboutAppointment("appointment_cancelled", appointment);
     return toView(appointment.toObject());
   },
 };

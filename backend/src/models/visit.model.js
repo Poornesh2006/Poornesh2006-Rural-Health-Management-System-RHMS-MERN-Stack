@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const visitSchema = new mongoose.Schema(
   {
@@ -43,5 +44,7 @@ const visitSchema = new mongoose.Schema(
 
 visitSchema.index({ patientId: 1, visitDate: -1 });
 visitSchema.index({ facilityRef: 1, visitDate: -1 });
+
+visitSchema.plugin(softDeletePlugin);
 
 export const Visit = mongoose.model("Visit", visitSchema);

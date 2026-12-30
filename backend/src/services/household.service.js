@@ -37,7 +37,7 @@ export const householdService = {
     );
 
     const household = await Household.create({
-      householdId: generateAuditId("HH"),
+      householdId: await generateAuditId("HH"),
       familyName: parsed.familyName,
       village: parsed.village,
       address: parsed.address,

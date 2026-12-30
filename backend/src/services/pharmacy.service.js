@@ -1,5 +1,6 @@
-import mongoose from "mongoose";
+import { escapeRegex } from "../utils/security.js";
 import { ROLES } from "../constants/roles.js";
+import { beginWork } from "../db/transaction.js";
 import { MedicineBatch } from "../models/medicine-batch.model.js";
 import { Medicine } from "../models/medicine.model.js";
 import { DispensingRecord } from "../models/dispensing-record.model.js";
@@ -49,7 +50,7 @@ export const pharmacyService = {
     const parsed = medicinePayloadSchema.parse(payload);
     const medicine = await pharmacyRepository.createMedicine({
       ...parsed,
-      medicineCode: generateMedicineCode(),
+      medicineCode: await generateMedicineCode(),
       createdBy: actor?.sub || null,
       updatedBy: actor?.sub || null,
     });
@@ -94,7 +95,7 @@ export const pharmacyService = {
     const parsed = supplierPayloadSchema.parse(payload);
     const supplier = await pharmacyRepository.createSupplier({
       ...parsed,
-      supplierCode: generateSupplierCode(),
+      supplierCode: await generateSupplierCode(),
     });
     await auditService.record({ actor, action: "supplier_created", resourceType: "supplier", resourceId: supplier.supplierCode });
     return supplier;
@@ -286,8 +287,8 @@ export const pharmacyService = {
   async dispensePrescription(id, payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.PHARMACIST]);
     const parsed = prescriptionDispenseSchema.parse(payload);
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    const work = await beginWork();
+    const { session } = work;
 
     try {
       const prescription = await Prescription.findById(id).session(session);
@@ -434,7 +435,7 @@ export const pharmacyService = {
         },
       ], { session }).then((items) => items[0]);
 
-      await session.commitTransaction();
+      await work.commit();
 
       await auditService.record({
         actor,
@@ -448,8 +449,9 @@ export const pharmacyService = {
       socketService.emit("analytics:pharmacy-updated", { scope: "dispensing" }, ["role:admin", "role:pharmacist", ...(prescription.doctorRef ? [`doctor:${prescription.doctorRef}`] : [])]);
 
       await notificationService.create({
-        title: prescription.status === "fully_dispensed" ? "Prescription completed" : "Prescription partially dispensed",
-        description: `${prescription.prescriptionNumber} for ${prescription.patientId}`,
+        titleKey: prescription.status === "fully_dispensed" ? "staffAlert.dispensed.title" : "staffAlert.partlyDispensed.title",
+        messageKey: "staffAlert.dispensed.message",
+        vars: { number: prescription.prescriptionNumber, patientId: prescription.patientId },
         audienceDoctorId: prescription.doctorRef ? String(prescription.doctorRef) : "",
         audienceRole: ROLES.PHARMACIST,
         entityType: "prescription",
@@ -461,10 +463,10 @@ export const pharmacyService = {
         dispensingRecord: dispensingRecord.toObject(),
       };
     } catch (error) {
-      await session.abortTransaction();
+      await work.abort();
       throw error;
     } finally {
-      session.endSession();
+      work.end();
     }
   },
 
@@ -487,8 +489,9 @@ export const pharmacyService = {
     });
     await prescription.save();
     await notificationService.create({
-      title: "Substitution approval required",
-      description: `${prescription.prescriptionNumber} needs doctor approval`,
+      titleKey: "staffAlert.substitution.title",
+      messageKey: "staffAlert.substitution.message",
+      vars: { number: prescription.prescriptionNumber },
       audienceDoctorId: prescription.doctorRef ? String(prescription.doctorRef) : "",
       entityType: "prescription",
       entityId: prescription.prescriptionNumber,
@@ -557,7 +560,7 @@ export const pharmacyService = {
       return null;
     }
 
-    const patient = await Patient.findById(visit.patientRef).session(session);
+    const patient = await Patient.findById(visit.patientRef).setOptions({ withDeleted: true }).session(session);
     if (!patient) {
       return null;
     }
@@ -571,8 +574,8 @@ export const pharmacyService = {
       visit.prescription.map(async (item) => {
         const medicine = await Medicine.findOne({
           $or: [
-            { genericName: new RegExp(`^${item.name}$`, "i") },
-            { brandName: new RegExp(`^${item.name}$`, "i") },
+            { genericName: new RegExp(`^${escapeRegex(item.name)}$`, "i") },
+            { brandName: new RegExp(`^${escapeRegex(item.name)}$`, "i") },
           ],
         }).session(session);
         return {
@@ -594,7 +597,7 @@ export const pharmacyService = {
 
     const prescription = await Prescription.create([
       {
-        prescriptionNumber: generatePrescriptionNumber(),
+        prescriptionNumber: await generatePrescriptionNumber(),
         patientId: visit.patientId,
         patientRef: patient._id,
         visitRef: visit._id,

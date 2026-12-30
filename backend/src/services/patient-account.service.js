@@ -6,6 +6,7 @@ import { User } from "../models/user.model.js";
 import { ROLES } from "../constants/roles.js";
 import { auditService } from "./audit.service.js";
 import { normalizePhone } from "./auth.service.js";
+import { messageWelcome } from "./record-message.service.js";
 
 /*
  * Patient app accounts.
@@ -106,6 +107,8 @@ export const patientAccountService = {
       resourceType: "patient",
       resourceId: patient.patientId,
     });
+
+    await messageWelcome(patient);
 
     // The temporary password is returned ONCE so staff can hand it over; it is never stored in plain text.
     return { ...toStatus(user.toObject(), patient), temporaryPassword };

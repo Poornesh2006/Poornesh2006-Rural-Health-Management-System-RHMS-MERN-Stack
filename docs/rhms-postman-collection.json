@@ -17,7 +17,7 @@
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{baseUrl}}/auth/login",
-        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@rphc.gov\",\n  \"password\": \"Admin@123\"\n}" }
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@kallurphc.example\",\n  \"password\": \"{{staffPassword}}\"\n}" }
       }
     },
     { "name": "Profile", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/auth/profile" } },

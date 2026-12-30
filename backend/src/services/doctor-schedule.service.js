@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { doctorProfileService } from "./doctor-profile.service.js";
 import { DateTime } from "luxon";
 import { z } from "zod";
 import { CLINIC_TIMEZONE } from "../constants/care-plan.js";
@@ -126,9 +127,11 @@ export const doctorScheduleService = {
     const schedules = await DoctorSchedule.find({ activeStatus: true })
       .populate({ path: "doctorRef", select: "fullName isActive", match: { isActive: true } })
       .lean();
-    return schedules
-      .filter((schedule) => schedule.doctorRef)
+    const active = schedules.filter((schedule) => schedule.doctorRef);
+    const profiles = await doctorProfileService.mapFor(active.map((schedule) => schedule.doctorRef._id));
+    return active
       .map((schedule) => ({
+        profile: profiles.get(String(schedule.doctorRef._id)) || null,
         id: String(schedule.doctorRef._id),
         name: schedule.doctorRef.fullName,
         department: schedule.department,

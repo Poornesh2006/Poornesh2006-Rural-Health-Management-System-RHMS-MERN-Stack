@@ -19,8 +19,8 @@ const notificationPreferenceSchema = new mongoose.Schema(
     preferredLanguage: { type: String, enum: LANGUAGE_CODES, default: DEFAULT_LANGUAGE },
     /** Set when the user picked a language themself (else the device language is adopted). */
     languageChosenAt: { type: Date, default: null },
-    quietHoursStart: { type: String, default: "22:00" },
-    quietHoursEnd: { type: String, default: "06:00" },
+    quietHoursStart: { type: String, default: "21:00" },
+    quietHoursEnd: { type: String, default: "07:00" },
     timezone: { type: String, default: "Asia/Kolkata" },
   },
   { timestamps: true },

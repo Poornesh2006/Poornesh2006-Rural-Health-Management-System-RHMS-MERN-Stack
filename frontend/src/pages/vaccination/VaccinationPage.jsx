@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Badge } from "../../components/ui/Badge";
+import { PatientIdField } from "../../components/patients/PatientPicker";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { DataTable } from "../../components/ui/DataTable";
@@ -17,7 +18,7 @@ function VaccineForm({ onCreated }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    await api.post("/vaccination/vaccines", form);
+    await saving.post("/vaccination/vaccines", form);
     setForm({ vaccineName: "", diseaseProtected: "", manufacturer: "", route: "IM", dosage: "0.5ml" });
     await onCreated();
   }
@@ -88,22 +89,22 @@ function VaccinationWorkspace({ vaccines, schedules, onUpdated }) {
       <Card>
         <CardHeader eyebrow={tr("vaccinationPage.patientSearch")} title={tr("vaccinationPage.searchVaccinationProfile")} />
         <CardContent className="space-y-4">
-          <Input label={tr("vaccinationPage.patientId")} onChange={(event) => setForm((current) => ({ ...current, patientId: event.target.value }))} value={form.patientId} />
+          <PatientIdField onChange={(patientId) => setForm((current) => ({ ...current, patientId }))} value={form.patientId} />
           <div className="rounded-xl border border-[var(--color-border)] p-4">
-            <h4 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.dueVaccines")}</h4>
+            <h3 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.dueVaccines")}</h3>
             <div className="mt-3 space-y-2">
               {due.map((item) => (
                 <div key={`${item.scheduleId}-${item.doseNumber}`} className="rounded-2xl border border-[var(--color-border)] p-3">
                   <p className="font-medium text-[var(--color-foreground)]">{tr("profile.vaccineDose", { vaccine: item.vaccineName, dose: item.doseNumber })}</p>
                   <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{tr("vaccinationPage.due")}: {new Date(item.dueDate).toLocaleDateString(currentLocale())}</p>
-                  <Badge tone={item.overdue ? "danger" : "warning"}>{item.overdue ? "overdue" : "due"}</Badge>
+                  <Badge tone={item.overdue ? "danger" : "warning"}>{item.overdue ? codeLabel("overdue") : tr("vaccinationPage.due")}</Badge>
                 </div>
               ))}
               {due.length === 0 ? <p className="text-sm text-[var(--color-foreground-muted)]">{tr("vaccinationPage.noDueVaccinesFound")}</p> : null}
             </div>
           </div>
           <div className="rounded-xl border border-[var(--color-border)] p-4">
-            <h4 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.recentHistory")}</h4>
+            <h3 className="font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.recentHistory")}</h3>
             <div className="mt-3 space-y-2">
               {history.map((record) => (
                 <div key={record._id} className="rounded-2xl border border-[var(--color-border)] p-3">
@@ -124,14 +125,14 @@ function VaccinationWorkspace({ vaccines, schedules, onUpdated }) {
             className="grid gap-4 md:grid-cols-2"
             onSubmit={async (event) => {
               event.preventDefault();
-              await api.post("/vaccination/administer", form);
+              await saving.post("/vaccination/administer", form);
               setForm({ patientId: "", vaccineId: "", batchId: "", doseNumber: 1, route: "IM", site: "Left Arm", scheduleId: "" });
               setHistory([]);
               setDue([]);
               await onUpdated();
             }}
           >
-            <Input label={tr("vaccinationPage.patientId")} onChange={(event) => setForm((current) => ({ ...current, patientId: event.target.value }))} value={form.patientId} />
+            <PatientIdField onChange={(patientId) => setForm((current) => ({ ...current, patientId }))} value={form.patientId} />
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-[var(--color-foreground)]">{tr("vaccinationPage.vaccine")}</span>
               <select

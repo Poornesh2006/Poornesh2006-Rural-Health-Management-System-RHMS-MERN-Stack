@@ -14,8 +14,8 @@ function createDefaultPreference(userId) {
     pharmacyNotifications: true,
     securityAlerts: true,
     preferredLanguage: "en",
-    quietHoursStart: "22:00",
-    quietHoursEnd: "06:00",
+    quietHoursStart: "21:00",
+    quietHoursEnd: "07:00",
     timezone: "Asia/Kolkata",
   };
 }
@@ -50,7 +50,7 @@ export const notificationPreferenceService = {
     return NotificationPreference.findOneAndUpdate(
       { user: userId },
       { ...current, ...payload, user: userId },
-      { new: true, upsert: true },
+      { returnDocument: "after", upsert: true },
     ).lean();
   },
 

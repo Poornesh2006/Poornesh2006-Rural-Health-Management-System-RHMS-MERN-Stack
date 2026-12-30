@@ -3,6 +3,9 @@ import { Visit } from "../models/visit.model.js";
 import { Prescription } from "../models/prescription.model.js";
 import { LabResult } from "../models/lab-result.model.js";
 import { VaccinationRecord } from "../models/vaccination-record.model.js";
+import { z } from "zod";
+import { auditService } from "../services/audit.service.js";
+import { toE164India } from "../services/channels/outbox.js";
 import { apiResponse } from "../utils/api-response.js";
 
 /**
@@ -34,9 +37,27 @@ function toPatientView(patient) {
     bloodGroup: patient.bloodGroup,
     address: patient.address,
     emergencyContact: patient.emergencyContact,
+    emergencyContactName: patient.emergencyContactName || "",
+    emergencyContactRelation: patient.emergencyContactRelation || "",
+    qrCodeValue: patient.qrCodeValue, // the patient's own check-in card
     medicalFlags: patient.medicalFlags,
     vitals: patient.vitals,
   };
+}
+
+const contactSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").optional().or(z.literal("")),
+  emergencyContactName: z.string().trim().max(120).optional(),
+  emergencyContactRelation: z.string().trim().max(40).optional(),
+  emergencyContact: z.string().trim().refine((value) => !value || toE164India(value), "Enter a 10-digit mobile number").optional(),
+});
+
+/** Details patients keep up to date themselves; everything else is changed at the clinic. */
+export async function updateOwnContact(patient, body, actor) {
+  const input = contactSchema.parse(body || {});
+  const updated = await Patient.findOneAndUpdate({ _id: patient._id }, { $set: { ...input, updatedBy: actor.sub } }, { returnDocument: "after" }).lean();
+  await auditService.record({ actor, action: "patient_contact_updated", resourceType: "patient", resourceId: patient.patientId, metadata: { fields: Object.keys(input) } });
+  return toPatientView(updated);
 }
 
 export async function getMyProfile(request, response, next) {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -75,7 +76,7 @@ function SimpleBarChart({ title, description, data = [] }) {
                 </div>
                 <div className="h-3 rounded-full bg-[var(--color-surface-strong)]">
                   <div
-                    className="h-3 rounded-full bg-[linear-gradient(90deg,#2E7D32,#6bd388)]"
+                    className="h-3 rounded-r bg-[var(--chart-1)]"
                     style={{ width: `${Math.max((value / max) * 100, 4)}%` }}
                   />
                 </div>
@@ -98,7 +99,7 @@ function SummaryCards({ metrics = [] }) {
     <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {metrics.map((item) => (
         <StatCard
-          accent="linear-gradient(135deg,#2E7D32,#6bd388)"
+
           detail={
             item.comparison?.percentageChange === null || item.comparison?.percentageChange === undefined
               ? kpiLabel(item)
@@ -117,9 +118,21 @@ function toEntries(object = {}) {
   return Object.entries(object).map(([label, value]) => ({ label, value: typeof value === "string" && value.startsWith("<") ? Number(value.replace(/\D/g, "")) : value }));
 }
 
+// Topics each role may open; the server applies the same rule.
+const TAB_ROLES = {
+  admin: ["executive", "patients", "appointments", "queue", "doctors", "pharmacy", "laboratory", "vaccination", "village", "disease", "followUps", "dataQuality"],
+  doctor: ["patients", "appointments", "queue", "doctors", "pharmacy", "laboratory", "vaccination", "disease", "followUps"],
+  receptionist: ["patients", "appointments", "queue"],
+  pharmacist: ["pharmacy"],
+  lab_technician: ["laboratory"],
+  health_worker: ["patients", "vaccination", "village", "followUps"],
+};
+
 export function AnalyticsPage() {
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState("executive");
+  const { user } = useAuth();
+  const allowed = TAB_ROLES[user?.role] || [];
+  const [activeTab, setActiveTab] = useState(allowed[0] || "patients");
   const [filters, setFilters] = useState({
     preset: "this_month",
     from: "",
@@ -187,7 +200,7 @@ export function AnalyticsPage() {
           { get label() { return tr("analyticsPage.disease"); }, value: "disease" },
           { get label() { return tr("analyticsPage.followUps"); }, value: "followUps" },
           { get label() { return tr("analyticsPage.dataQuality"); }, value: "dataQuality" },
-        ]}
+        ].filter((item) => allowed.includes(item.value))}
         onChange={setActiveTab}
         value={activeTab}
       />

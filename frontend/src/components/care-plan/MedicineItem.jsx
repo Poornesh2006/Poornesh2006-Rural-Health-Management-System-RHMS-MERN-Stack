@@ -20,10 +20,10 @@ export function MedicineItem({ medicine, actions }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="font-semibold text-fg">
+            <h3 className="font-semibold text-fg">
               {medicine.name}
               {medicine.strength ? <span className="font-normal text-fg-secondary"> {medicine.strength}</span> : null}
-            </h4>
+            </h3>
             <Badge tone={STATUS_TONE[statusCode]}>{t(`medicine.status.${statusCode}`)}</Badge>
             {notStarted ? <Badge tone="info">{t("medicine.starts", { date: formatDate(medicine.startDate) })}</Badge> : null}
           </div>

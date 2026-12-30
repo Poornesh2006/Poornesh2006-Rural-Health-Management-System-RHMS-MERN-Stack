@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { FiAlertTriangle, FiArrowUpRight, FiCheckCircle, FiSearch } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Badge } from "../../components/ui/Badge";
+import { PatientIdField } from "../../components/patients/PatientPicker";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { DataTable } from "../../components/ui/DataTable";
@@ -249,7 +250,7 @@ export function HouseholdsPage() {
     setErrorMessage("");
 
     try {
-      await api.post("/operations/households", {
+      await saving.post("/operations/households", {
         ...formState,
         members: parseMembers(formState.members),
       });
@@ -347,7 +348,7 @@ export function FollowUpBoardPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      await api.post("/operations/follow-up-tasks", formState);
+      await saving.post("/operations/follow-up-tasks", formState);
       setFormState({
         patientId: "",
         patientName: "",
@@ -366,7 +367,7 @@ export function FollowUpBoardPage() {
   }
 
   async function updateTaskStatus(taskNumber, status) {
-    await api.patch(`/operations/follow-up-tasks/${taskNumber}`, { status });
+    await saving.patch(`/operations/follow-up-tasks/${taskNumber}`, { status });
     await loadTasks();
   }
 
@@ -377,7 +378,7 @@ export function FollowUpBoardPage() {
           <CardHeader eyebrow={tr("operationsPage.newTask")} title={tr("operationsPage.createFollowUpItem")} />
           <CardContent>
             <form className="space-y-4" onSubmit={createTask}>
-              <Input label={tr("operationsPage.patientId")} onChange={(event) => setFormState((current) => ({ ...current, patientId: event.target.value }))} value={formState.patientId} />
+              <PatientIdField onChange={(patientId) => setFormState((current) => ({ ...current, patientId }))} value={formState.patientId} />
               <Input label={tr("operationsPage.patientName")} onChange={(event) => setFormState((current) => ({ ...current, patientName: event.target.value }))} value={formState.patientName} />
               <Input label={tr("operationsPage.village")} onChange={(event) => setFormState((current) => ({ ...current, village: event.target.value }))} value={formState.village} />
               <label className="block">
@@ -463,7 +464,7 @@ export function ShiftHandoverPage() {
 
   async function submitHandover(event) {
     event.preventDefault();
-    await api.post("/operations/shift-handovers", formState);
+    await saving.post("/operations/shift-handovers", formState);
     setFormState({
       title: "",
       handoverNote: "",
@@ -479,7 +480,7 @@ export function ShiftHandoverPage() {
   }
 
   async function updateStatus(handoverNumber, status) {
-    await api.patch(`/operations/shift-handovers/${handoverNumber}`, { status });
+    await saving.patch(`/operations/shift-handovers/${handoverNumber}`, { status });
     await loadHandovers();
   }
 
@@ -577,7 +578,7 @@ export function AlertCenterPage() {
 
   async function createAlert(event) {
     event.preventDefault();
-    await api.post("/operations/alerts", formState);
+    await saving.post("/operations/alerts", formState);
     setFormState({
       category: "data_quality",
       severity: "medium",
@@ -591,7 +592,7 @@ export function AlertCenterPage() {
   }
 
   async function updateAlertStatus(alertNumber, status) {
-    await api.patch(`/operations/alerts/${alertNumber}`, { status });
+    await saving.patch(`/operations/alerts/${alertNumber}`, { status });
     await load();
   }
 

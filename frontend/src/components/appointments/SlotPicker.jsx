@@ -21,6 +21,19 @@ import { MAX_BOOKING_DAYS_AHEAD, clock, shortDay } from "../../utils/time-slots"
 /**
  * `refreshKey`: change it to reload the day (e.g. after a "just booked" clash).
  */
+/** "MBBS, MD · 12 years · Speaks Tamil, English" from the doctor's profile. */
+function doctorDetails(doctor, t) {
+  const profile = doctor.profile;
+  if (!profile) return "";
+  return [
+    profile.qualification,
+    profile.experienceYears ? t("doctorProfile.years", { count: profile.experienceYears }) : "",
+    profile.languages.length ? t("doctorProfile.speaks", { list: profile.languages.join(", ") }) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
   const { t } = useTranslation();
   const [doctors, setDoctors] = useState([]);
@@ -70,6 +83,7 @@ export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
         <p className="-mt-2 text-xs text-fg-muted">
           {doctor.workingDays.map(shortWeekday).join(", ")} · {doctor.hours}
           {doctor.room ? ` · ${doctor.room}` : ""}
+          {doctorDetails(doctor, t) ? <span className="block">{doctorDetails(doctor, t)}</span> : null}
         </p>
       ) : null}
 
@@ -85,7 +99,7 @@ export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
                   key={isoDate}
                   aria-pressed={selected}
                   className={`shrink-0 rounded-lg border px-3 py-2 text-sm transition-colors ${
-                    selected ? "border-primary bg-primary text-white" : off ? "border-line text-fg-muted line-through opacity-60" : "border-line-strong hover:bg-surface-hover"
+                    selected ? "border-primary bg-primary text-fg-inverse" : off ? "border-line text-fg-muted line-through opacity-60" : "border-line-strong hover:bg-surface-hover"
                   }`}
                   disabled={off}
                   onClick={() => set({ date: isoDate, startTime: "", endTime: "" })}
@@ -133,7 +147,7 @@ export function SlotPicker({ value, onChange, errors = {}, refreshKey = 0 }) {
                     aria-pressed={selected}
                     className={`rounded-lg border px-2 py-2 text-sm tabular-nums transition-colors ${
                       selected
-                        ? "border-primary bg-primary font-semibold text-white"
+                        ? "border-primary bg-primary font-semibold text-fg-inverse"
                         : slot.available
                           ? "border-line-strong hover:border-primary hover:bg-surface-hover"
                           : "cursor-not-allowed border-line bg-surface-muted text-fg-muted line-through"

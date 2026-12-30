@@ -1,205 +1,91 @@
-# Rural Health Management System
+# RHMS: Rural Health Management System
 
-Project banner placeholder
+A complete clinic system for rural primary health centres: patients book visits and get medicine reminders on their phone, and the clinic runs its front desk, consultations, pharmacy, laboratory, vaccination and billing in one place. English and Tamil.
 
-RHMS is a MERN-based Rural Health Management System for authorized primary-health workflows. It supports patient registration, visit history, appointments, token queue, consultation, pharmacy, laboratory, vaccination, analytics, offline-first workflows, English and Tamil UI, notifications, multi-PHC foundations, consent-controlled referrals, and safe AI-assisted review tools.
+**Live site:** _added after the first deployment_
 
-## Problem Statement
+| Patient home | Front desk check-in | Consultation |
+| --- | --- | --- |
+| ![Patient home on a phone](docs/screenshots/pixel/patient-home.jpg) | ![Check-in on a phone](docs/screenshots/pixel/receptionist-check-in.jpg) | ![Consultation on a phone](docs/screenshots/iphone-15-pro/doctor-consultation.jpg) |
 
-Rural Primary Health Centres often depend on paper-based workflows that make patient history retrieval slow, duplicate registration common, queue management inefficient, medicine visibility weak, lab follow-up delayed, and vaccination tracking difficult in low-connectivity environments.
+![Clinic overview on a laptop](docs/screenshots/laptop-chrome/admin-clinic-overview.jpg)
 
-## Key Features
+More devices: [docs/screenshots](docs/screenshots).
 
-- Authentication with JWT, refresh tokens, RBAC, and session controls
-- Patient registration, visit history, QR lookup, and clinical profile timeline
-- Appointment booking, doctor schedule slots, check-in, and token queue
-- Consultation workflow with prescription and lab request generation
-- Pharmacy inventory, dispensing, low-stock visibility, and batch-aware handling
-- Laboratory request lifecycle, result entry, verification, and review notifications
-- Vaccination scheduling, stock tracking, certificate generation, and due-list workflows
-- Executive analytics, reports, PDF/Excel/CSV exports, and village-level summaries
-- In-app notifications with preferences and provider-configured email/SMS/push adapters
-- PWA support, offline drafts, queued sync, and connectivity indicators
-- English and Tamil interface support
-- Multi-PHC platform foundations, referrals, consents, FHIR-style export, AI governance, outreach, and device management
+## What it does
 
-## Screenshots
+**For patients**
+- Sign up and sign in with a one-time code or a password
+- Book, move and cancel visits; see the live queue on a waiting-room screen
+- Medicine, refill, visit and health-reading reminders, with one tap to mark a dose taken
+- Records, prescriptions, reports, bills and a medical timeline, with PDF downloads
+- Health tracking (blood pressure, sugar, weight), family accounts, QR patient card, emergency contact
 
-Screenshot placeholders:
+**For the clinic**
+- Front desk: register, scan the QR card, check in, give tokens, collect payment, print receipts with a UPI link
+- Doctors: today's list, consultation with vitals, prescription, lab tests and next visit
+- Pharmacy, laboratory, vaccination, referrals, community work, reports (PDF, spreadsheet, CSV)
+- Administrators: staff, prices, clinic overview, audit trail, archive and restore
 
-- Login
-- Dashboard
-- Patient registration
-- Token queue
-- Consultation
-- Pharmacy
-- Laboratory
-- Vaccination
-- Analytics
-- Referral workflow
-- AI review
+**Messages**
+- Email, SMS, WhatsApp, in-app and phone notifications in the patient's language
+- Bookings, changes, reminders, missed visits, prescriptions, reports, birthdays, yearly check-ups
+- Editable wording, announcements, delivery history, retries, SMS when an email fails, quiet hours from 9 PM to 7 AM, opt-out in every message
+- Providers are switched in the settings file only: Brevo, Resend, SendGrid, SMTP, Twilio, MSG91, Fast2SMS, Meta WhatsApp
 
-See [docs/screenshot-guide.md](docs/screenshot-guide.md).
+**Everywhere**
+- Installs like an app, opens without internet, light and dark, 320 px phones to large monitors
 
-## Technology Stack
+## Built with
 
-- Frontend: React, React Router, Tailwind CSS, Framer Motion, Axios
-- Backend: Node.js, Express, Mongoose, Zod, JWT
-- Database: MongoDB
-- Realtime: Socket.IO
-- Reporting: PDFKit, XLSX
-- PWA and Offline: Vite PWA, IndexedDB
+React 19, Vite, Tailwind CSS, Socket.IO · Node.js 22, Express 5, Zod · MongoDB with Mongoose and versioned migrations · Playwright, Node test runner, Lighthouse · Render, MongoDB Atlas, GitHub Actions
 
-## Architecture Overview
+## Set up on your computer
 
-- Frontend app shell with role-aware routes and reusable UI primitives
-- Express backend with controllers, services, repositories, validators, and middleware
-- MongoDB collections for clinical, operational, notification, platform, and governance workflows
-- Offline queue and sync layer in the frontend
-- Tenant and facility context layer for platform-readiness
-
-See:
-
-- [docs/architecture.md](docs/architecture.md)
-- [docs/architecture-diagrams.md](docs/architecture-diagrams.md)
-- [docs/database-dictionary.md](docs/database-dictionary.md)
-- [docs/api-reference.md](docs/api-reference.md)
-
-## Quick Start
-
-Backend:
+You need [Node.js 22](https://nodejs.org) and [MongoDB 7 or newer](https://www.mongodb.com/try/download/community).
 
 ```powershell
-cd "backend"
-npm.cmd install
-npm.cmd run dev
+npm install
+Copy-Item backend/.env.example backend/.env
 ```
 
-Frontend:
+Edit `backend/.env`: set `MONGODB_URI`, three long random secrets, and the two `SEED_…_PASSWORD` values you want to sign in with. Then:
 
 ```powershell
-cd "frontend"
-npm.cmd install
-npm.cmd run dev
+npm run db:migrate
+npm run db:seed
+npm run dev:backend
 ```
 
-Open:
+In a second window:
 
-- Frontend: `http://localhost:5173/login`
-- Backend health: `http://localhost:5000/health`
-
-## Environment Setup
-
-Create `backend/.env` from `backend/.env.example`.
-
-Important variables are documented in [docs/installation-guide.md](docs/installation-guide.md).
-
-## First administrator
-
-Production accounts are not created automatically. Provision the first administrator through an approved operational process before allowing staff access.
-
-## Folder Structure
-
-```text
-.
-|-- backend
-|-- docs
-|-- frontend
-|-- submission
-|-- CHANGELOG.md
-|-- RELEASE_NOTES.md
-`-- VERSION
+```powershell
+npm run dev:frontend
 ```
 
-## API Overview
+Open http://localhost:5173. Staff emails are listed in `backend/src/seed/catalogue.js`; passwords are the ones you set. All people and clinics in the starting data are fictional. With no provider keys, messages are not sent; administrators can read them in the Message Center.
 
-Primary endpoint groups:
+## Everyday commands
 
-- `/api/v1/auth`
-- `/api/v1/users`
-- `/api/v1/patients`
-- `/api/v1/appointments`
-- `/api/v1/queue`
-- `/api/v1/consultations`
-- `/api/v1/pharmacy`
-- `/api/v1/laboratory`
-- `/api/v1/vaccination`
-- `/api/v1/reports`
-- `/api/v1/analytics`
-- `/api/v1/notifications`
-- `/api/v1/platform`
-- `/health`, `/health/live`, `/health/ready`, `/health/dependencies`
+| Command | What it does |
+| --- | --- |
+| `npm run db:migrate` | Runs new database migrations |
+| `npm run db:new -w backend -- <name>` | Creates a migration |
+| `npm run db:check` | Confirms the database matches the code |
+| `npm run db:seed -- --reset` | Clears the database and fills it again |
+| `npm run db:docs` | Refreshes [docs/DATABASE.md](docs/DATABASE.md) |
+| `npm test -w backend` | Server checks |
+| `npm run e2e -w frontend` | Browser checks on every device size |
+| `npm run i18n:check -w frontend` | Finds missing Tamil or English text |
+
+## Put it online
+
+See [docs/render-deployment.md](docs/render-deployment.md). Every push to `main` runs the checks and, when they pass, updates the live site.
 
 ## Security
 
-- JWT authentication and refresh-token workflow
-- Role-based authorization
-- Session revocation support
-- Helmet, CORS, validation, and structured logging
-- Audit logging and privacy-aware exports
-- AI review-only workflow with disclaimer and audit trail
+Passwords and codes are hashed; every request is checked against the person's role; sign-in, codes and requests are rate limited; input is validated; medical records are archived, never erased; the site sends a strict content security policy. Keys live only in `backend/.env` and `backend/.env.live`, which Git ignores.
 
-## Offline Support
+## More
 
-- IndexedDB-backed drafts
-- Pending mutation queue
-- Online/offline detection
-- Manual sync controls
-- Local cache cleanup on logout
-
-## Tamil Support
-
-English and Tamil UI foundations are available with role-safe interface translation support.
-
-## AI Safety
-
-AI-generated content is for assistance only. It must be reviewed and approved by an authorized healthcare professional before use.
-
-## Testing And Verification
-
-Verified in this repository:
-
-- Backend import verification for major platform layers
-- Frontend production build
-
-Not fully available in current scripts:
-
-- backend lint
-- frontend lint
-- backend tests
-- frontend tests
-- end-to-end tests
-- Docker build scripts
-
-## Deployment
-
-See [docs/deployment-guide.md](docs/deployment-guide.md).
-
-## Documentation Links
-
-- [Production Readiness](docs/production-readiness.md)
-- [Render Deployment](docs/render-deployment.md)
-- [Security Audit](docs/security-audit.md)
-- [Installation Guide](docs/installation-guide.md)
-- [Troubleshooting Guide](docs/troubleshooting-guide.md)
-- [Module Docs Index](docs/modules/README.md)
-
-## Future Roadmap
-
-- Complete full tenant enforcement across all legacy modules
-- Add automated lint, test, and Docker workflows
-- Expand FHIR resources and integration adapters
-- Add automated lint, test, and Docker workflows
-- Add production-grade mobile companion and kiosk flows
-
-## Contributors
-
-Contributor placeholder
-
-## License
-
-License decision pending project owner selection.
-
-## Disclaimer
-
-This project does not replace qualified medical judgment. AI features require authorized human review. Real-world deployment requires legal, privacy, security, and clinical validation.
+[Database](docs/DATABASE.md) · [Architecture](docs/architecture.md) · [Settings](backend/.env.example) · [Rules for changing the project](CLAUDE.md) · [Changes](CHANGELOG.md)

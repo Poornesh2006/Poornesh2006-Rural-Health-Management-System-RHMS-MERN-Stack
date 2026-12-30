@@ -89,6 +89,11 @@ export const patientRepository = {
     return Patient.findOne(tenantService.scopeQuery({ patientId, deletedAt: null }, tenant));
   },
 
+  /** Hides the patient everywhere; the record itself is kept. */
+  async softDelete(patientId, userId, tenant) {
+    return Patient.softDeleteOne(tenantService.scopeQuery({ patientId }, tenant), userId);
+  },
+
   async countAll() {
     return Patient.countDocuments({ deletedAt: null });
   },

@@ -68,7 +68,7 @@ export const getMyReminderSettings = handle("Your reminder settings", async (req
   return patientReminderService.getSettings(patient._id, request.user.sub);
 });
 
-export const sendMyTestReminder = handle("Test reminder sent", async (request) => {
+export const sendMyTestReminder = handle("Reminder sent", async (request) => {
   const patient = await loadOwnPatient(request);
   return patientReminderService.sendTest(patient._id, request.user.sub);
 });

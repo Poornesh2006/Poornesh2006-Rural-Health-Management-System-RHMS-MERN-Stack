@@ -5,6 +5,12 @@ import { getMobileTabs } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { cn } from "../../lib/cn";
 
+/** Tabs have room for one short word: "Visits" rather than "My appointments". */
+function shortLabel(t, item) {
+  const key = item.to === "/" ? "home" : item.labelKey.split(".").at(-1);
+  return t(`navigation.short.${key}`, { defaultValue: t(item.labelKey) });
+}
+
 /** Bottom tab bar on phones: the role's 4 most-used screens + "More" (opens the drawer). */
 export function MobileTabBar({ onOpenMenu }) {
   const { t } = useTranslation();
@@ -28,7 +34,7 @@ export function MobileTabBar({ onOpenMenu }) {
             to={item.to}
           >
             <Icon aria-hidden="true" size={20} />
-            <span className="w-full truncate text-center">{t(item.labelKey)}</span>
+            <span className="w-full truncate text-center">{shortLabel(t, item)}</span>
           </NavLink>
         );
       })}

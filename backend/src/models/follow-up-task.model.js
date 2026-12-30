@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const followUpTaskSchema = new mongoose.Schema(
   {
@@ -45,5 +46,7 @@ const followUpTaskSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+followUpTaskSchema.plugin(softDeletePlugin);
 
 export const FollowUpTask = mongoose.model("FollowUpTask", followUpTaskSchema);

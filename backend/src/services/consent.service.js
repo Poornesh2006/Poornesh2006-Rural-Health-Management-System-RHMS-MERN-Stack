@@ -6,7 +6,8 @@ export const consentService = {
     return Consent.find({
       $or: [{ sourceFacility: tenant.facilityId }, { receivingFacility: tenant.facilityId }],
     })
-      .populate("patient sourceFacility receivingFacility")
+      .populate({ path: "patient", options: { withDeleted: true } })
+      .populate("sourceFacility receivingFacility")
       .sort({ createdAt: -1 })
       .lean();
   },

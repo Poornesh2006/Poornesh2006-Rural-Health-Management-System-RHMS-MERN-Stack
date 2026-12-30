@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 import { HEALTH_METRICS, READING_STATUSES, SUGAR_CONTEXTS } from "../constants/health.js";
 
 /*
@@ -27,12 +28,14 @@ const healthReadingSchema = new mongoose.Schema(
     enteredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     enteredByName: { type: String, default: "" },
     /** "patient", "family" (a family manager) or "staff" (taken at the clinic). */
-    source: { type: String, enum: ["patient", "family", "staff", "seed"], default: "patient" },
+    source: { type: String, enum: ["patient", "family", "staff"], default: "patient" },
   },
   { timestamps: true },
 );
 
 healthReadingSchema.index({ patientRef: 1, metric: 1, takenAt: -1 });
 healthReadingSchema.index({ patientRef: 1, takenAt: -1 });
+
+healthReadingSchema.plugin(softDeletePlugin);
 
 export const HealthReading = mongoose.model("HealthReading", healthReadingSchema);

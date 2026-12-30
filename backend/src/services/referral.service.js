@@ -1,36 +1,16 @@
-import PDFDocument from "pdfkit";
 import { Patient } from "../models/patient.model.js";
 import { Referral } from "../models/referral.model.js";
 import { generateAuditId } from "../utils/id-generator.js";
 import { consentService } from "./consent.service.js";
-
-function generateReferralPdfBuffer(referral, patient) {
-  return new Promise((resolve) => {
-    const doc = new PDFDocument({ margin: 40 });
-    const chunks = [];
-    doc.on("data", (chunk) => chunks.push(chunk));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-
-    doc.fontSize(18).text("Referral Document");
-    doc.moveDown();
-    doc.fontSize(12).text(`Referral Number: ${referral.referralNumber}`);
-    doc.text(`Patient: ${patient.fullName} (${patient.patientId})`);
-    doc.text(`Reason: ${referral.reason}`);
-    doc.text(`Urgency: ${referral.urgency}`);
-    doc.text(`Clinical Summary: ${referral.clinicalSummary || "Not provided"}`);
-    doc.text(`Shared Documents: ${referral.selectedDocuments?.join(", ") || "None selected"}`);
-    doc.text(`Consent Reference: ${referral.consent || "Pending"}`);
-    doc.text("AI-generated content is for assistance only. It must be reviewed and approved by an authorized healthcare professional before use.");
-    doc.end();
-  });
-}
+import { pdfService } from "./pdf.service.js";
 
 export const referralService = {
   async listReferrals(tenant) {
     return Referral.find({
       $or: [{ sourceFacility: tenant.facilityId }, { destinationFacility: tenant.facilityId }],
     })
-      .populate("patient sourceFacility destinationFacility consent")
+      .populate({ path: "patient", options: { withDeleted: true } })
+      .populate("sourceFacility destinationFacility consent")
       .sort({ createdAt: -1 })
       .lean();
   },
@@ -43,11 +23,28 @@ export const referralService = {
       throw error;
     }
 
-    if (!payload.consentId) {
-      const error = new Error("Consent is required before sending referral");
+    const problems = [
+      !payload.destinationFacility && { field: "destinationFacility", message: "Choose the hospital" },
+      String(payload.reason || "").trim().length < 3 && { field: "reason", message: "Write the reason" },
+      !payload.consentId && payload.patientAgreed !== true && { field: "patientAgreed", message: "The patient must agree before the record is shared" },
+    ].filter(Boolean);
+    if (problems.length) {
+      const error = new Error(problems[0].message);
       error.statusCode = 400;
+      error.errors = problems;
       throw error;
     }
+
+    // The patient agreed at the desk: keep a consent record for this referral.
+    const consentId =
+      payload.consentId ||
+      (
+        await consentService.createConsent(
+          { patientId: payload.patientId, receivingFacility: payload.destinationFacility, consentType: "referral", purpose: payload.reason, method: "verbal" },
+          actor,
+          tenant,
+        )
+      )._id;
 
     await consentService.assertCrossFacilityAccess({
       patientId: payload.patientId,
@@ -57,7 +54,7 @@ export const referralService = {
     });
 
     const referral = await Referral.create({
-      referralNumber: generateAuditId("REF"),
+      referralNumber: await generateAuditId("REF"),
       patient: patient._id,
       sourceFacility: tenant.facilityId,
       sourceDoctor: actor.sub,
@@ -68,7 +65,7 @@ export const referralService = {
       urgency: payload.urgency || "routine",
       clinicalSummary: payload.clinicalSummary || "",
       selectedDocuments: payload.selectedDocuments || [],
-      consent: payload.consentId,
+      consent: consentId,
       status: payload.status || "sent",
       sentAt: new Date(),
       createdBy: actor.sub,
@@ -99,14 +96,14 @@ export const referralService = {
   },
 
   async generatePdf(referralId) {
-    const referral = await Referral.findById(referralId).lean();
+    const referral = await Referral.findById(referralId).populate("destinationFacility").lean();
     if (!referral) {
       const error = new Error("Referral not found");
       error.statusCode = 404;
       throw error;
     }
 
-    const patient = await Patient.findById(referral.patient).lean();
-    return generateReferralPdfBuffer(referral, patient);
+    const patient = await Patient.findById(referral.patient).setOptions({ withDeleted: true }).lean();
+    return pdfService.referral(referral, patient);
   },
 };

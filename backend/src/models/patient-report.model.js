@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 export const REPORT_CATEGORIES = ["lab_result", "scan", "xray", "ecg", "discharge_summary", "referral_letter", "other"];
 
@@ -30,5 +31,7 @@ const patientReportSchema = new mongoose.Schema(
 );
 
 patientReportSchema.index({ patientRef: 1, reportDate: -1 });
+
+patientReportSchema.plugin(softDeletePlugin);
 
 export const PatientReport = mongoose.model("PatientReport", patientReportSchema);

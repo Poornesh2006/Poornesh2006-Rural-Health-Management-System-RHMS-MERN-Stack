@@ -1,3 +1,5 @@
+import { withPatientNames } from "../utils/patient-names.js";
+import { escapeRegex } from "../utils/security.js";
 import { LabRequest } from "../models/lab-request.model.js";
 import { LabResult } from "../models/lab-result.model.js";
 import { LabSample } from "../models/lab-sample.model.js";
@@ -5,7 +7,7 @@ import { LabTestCatalogue } from "../models/lab-test-catalogue.model.js";
 
 export const laboratoryRepository = {
   async listTests({ search = "" } = {}) {
-    const query = search ? { $or: [{ testCode: new RegExp(search, "i") }, { testName: new RegExp(search, "i") }] } : {};
+    const query = search ? { $or: [{ testCode: new RegExp(escapeRegex(search), "i") }, { testName: new RegExp(escapeRegex(search), "i") }] } : {};
     return LabTestCatalogue.find(query).sort({ testName: 1 }).lean();
   },
 
@@ -24,12 +26,12 @@ export const laboratoryRepository = {
     if (patientId) query.patientId = patientId;
     if (search) {
       query.$or = [
-        { requestNumber: new RegExp(search, "i") },
-        { patientId: new RegExp(search, "i") },
-        { doctorName: new RegExp(search, "i") },
+        { requestNumber: new RegExp(escapeRegex(search), "i") },
+        { patientId: new RegExp(escapeRegex(search), "i") },
+        { doctorName: new RegExp(escapeRegex(search), "i") },
       ];
     }
-    return LabRequest.find(query).sort({ requestedAt: -1 }).lean();
+    return withPatientNames(await LabRequest.find(query).sort({ requestedAt: -1 }).lean());
   },
 
   async findRequestById(id) {

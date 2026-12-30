@@ -21,7 +21,7 @@ export const deviceService = {
         pushToken: payload.pushToken || "",
         trustedStatus: true,
       },
-      { new: true, upsert: true },
+      { returnDocument: "after", upsert: true },
     ).lean();
   },
 
@@ -29,7 +29,7 @@ export const deviceService = {
     const device = await Device.findOneAndUpdate(
       { deviceId },
       { trustedStatus: false, revokedAt: new Date() },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
 
     if (!device) {

@@ -1,17 +1,20 @@
 {
   "name": "rhms-backend",
   "private": true,
-  "version": "1.0.0-rc.1",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "audit:synthetic-data": "node src/scripts/audit-synthetic-data.js",
-    "seed:reminders": "node src/scripts/seed-reminders.js",
-    "seed:dashboard": "node src/scripts/seed-doctor-dashboard.js",
-    "seed:reports": "node src/scripts/seed-reports.js",
-    "seed:family": "node src/scripts/seed-family.js",
-    "seed:health": "node src/scripts/seed-health.js",
+    "start:worker": "node src/worker.js",
+    "test": "node --test tests/*.test.js",
+    "db:migrate": "migrate-mongo up",
+    "db:rollback": "migrate-mongo down",
+    "db:status": "migrate-mongo status",
+    "db:new": "migrate-mongo create",
+    "db:check": "node src/scripts/db-check.js",
+    "db:docs": "node src/scripts/db-docs.js",
+    "db:seed": "node src/scripts/seed.js",
     "bootstrap:admin": "node src/scripts/bootstrap-admin.js"
   },
   "dependencies": {
@@ -22,14 +25,16 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "luxon": "^3.7.2",
-    "mongoose": "^8.16.1",
+    "migrate-mongo": "^14.0.7",
+    "mongoose": "^9.14.1",
     "morgan": "^1.10.0",
     "multer": "^2.5.0",
-    "nodemailer": "^9.0.4",
+    "nodemailer": "^11.4.1",
     "pdfkit": "^0.19.1",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",
     "web-push": "^3.6.7",
-    "zod": "^3.25.67"
+    "write-excel-file": "^4.1.24",
+    "zod": "^4.6.7"
   }
 }

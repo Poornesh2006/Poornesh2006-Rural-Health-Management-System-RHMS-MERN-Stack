@@ -40,22 +40,22 @@ const notFound = () => httpError(404, "Family member not found");
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 const nameText = (label) =>
   z
-    .string({ required_error: `Enter the ${label}` })
+    .string({ error: `Enter the ${label}` })
     .trim()
     .min(1, `Enter the ${label}`)
     .max(60, `Keep the ${label} under 60 characters`)
     // "*" so an empty name only reports "Enter the …", not this too.
     .regex(/^[\p{L}\p{M} .'-]*$/u, `Use letters only in the ${label}`);
-const relation = z.enum(FAMILY_RELATIONS, { errorMap: () => ({ message: "Choose how they are related to you" }) });
+const relation = z.enum(FAMILY_RELATIONS, { error: "Choose how they are related to you" });
 const nickname = z.string().trim().max(30, "Keep the short name under 30 characters").optional().default("");
 const listOfText = z.array(z.string().trim().min(1).max(60)).max(15).optional().default([]);
 
 const newMemberSchema = z.object({
   firstName: nameText("first name"),
   lastName: nameText("last name or initial"),
-  gender: z.enum(["male", "female", "other"], { errorMap: () => ({ message: "Choose a gender" }) }),
+  gender: z.enum(["male", "female", "other"], { error: "Choose a gender" }),
   dateOfBirth: z
-    .string({ required_error: "Enter the date of birth" })
+    .string({ error: "Enter the date of birth" })
     .regex(isoDate, "Enter the date of birth")
     .refine((value) => new Date(`${value}T00:00:00Z`) <= new Date(), "Date of birth can't be in the future")
     .refine((value) => calculateAge(`${value}T00:00:00Z`) <= 120, "Check the year of birth"),
@@ -74,9 +74,9 @@ const newMemberSchema = z.object({
 });
 
 const linkSchema = z.object({
-  patientId: z.string({ required_error: "Enter their patient ID" }).trim().min(5, "Enter their patient ID").max(40).toUpperCase(),
+  patientId: z.string({ error: "Enter their patient ID" }).trim().min(5, "Enter their patient ID").max(40).toUpperCase(),
   phone: z
-    .string({ required_error: "Enter their mobile number" })
+    .string({ error: "Enter their mobile number" })
     .trim()
     .refine((value) => normalizePhone(value).length === 10, "Enter the 10-digit mobile number on their clinic record"),
   relation,
@@ -136,16 +136,7 @@ async function audit(actor, action, link, metadata = {}) {
 }
 
 async function createPatientRecord(data) {
-  // Patient IDs come from the clock; retry on the rare same-millisecond clash.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      return await Patient.create({ ...data, patientId: generatePatientId(), qrCodeValue: `rhms-card:${randomUUID()}` });
-    } catch (error) {
-      if (error?.code !== 11000 || attempt === 2) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    }
-  }
-  return null;
+  return Patient.create({ ...data, patientId: await generatePatientId(), qrCodeValue: `rhms-card:${randomUUID()}` });
 }
 
 export const familyService = {
@@ -169,7 +160,7 @@ export const familyService = {
   /** People who can see MY record, and requests waiting for my answer. */
   async listManagersOfMe(patient) {
     const links = await FamilyLink.find({ memberPatient: patient._id, status: { $in: ["pending", "active"] } }).sort({ createdAt: 1 }).lean();
-    const managers = await Patient.find({ _id: { $in: links.map((link) => link.managerPatient) } }, "fullName patientId").lean();
+    const managers = await Patient.find({ _id: { $in: links.map((link) => link.managerPatient) } }, "fullName patientId", { withDeleted: true }).lean();
     const byId = new Map(managers.map((manager) => [String(manager._id), manager]));
     return links.map((link) => ({
       linkId: String(link._id),

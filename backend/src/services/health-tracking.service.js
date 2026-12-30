@@ -69,7 +69,7 @@ export function classifyReading(reading) {
 
 const within = (label, [min, max]) =>
   z.coerce
-    .number({ invalid_type_error: `Enter the ${label}` })
+    .number({ error: `Enter the ${label}` })
     .refine((value) => Number.isFinite(value) && value >= min && value <= max, `${label[0].toUpperCase()}${label.slice(1)} should be between ${min} and ${max}`);
 
 const takenAtSchema = z
@@ -268,7 +268,8 @@ export const healthTrackingService = {
     const reading = await HealthReading.findOne({ _id: readingId, patientRef: patient._id }).lean();
     if (!reading) throw httpError(404, "Reading not found");
     if (!toReadingView(reading, user).canDelete) throw httpError(403, "You can only remove readings you entered");
-    await HealthReading.deleteOne({ _id: reading._id });
+    // Soft delete: the reading is hidden but kept (medical record).
+    await HealthReading.softDeleteOne({ _id: reading._id }, user.sub);
     await auditService.record({
       actor: user,
       action: "health_reading_removed",
@@ -303,7 +304,7 @@ export const healthTrackingService = {
         $set: { patientId: patient.patientId, items, note: input.note, status: "active", setBy: user.sub, setByName: user.fullName || "" },
         $inc: { version: 1 },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
     ).lean();
     await auditService.record({
       actor: user,
@@ -319,7 +320,7 @@ export const healthTrackingService = {
     const plan = await HealthTrackingPlan.findOneAndUpdate(
       { patientRef: patient._id, status: "active" },
       { $set: { status: "stopped", setBy: user.sub, setByName: user.fullName || "" }, $inc: { version: 1 } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!plan) throw httpError(404, "There is no active tracking plan");
     await auditService.record({

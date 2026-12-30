@@ -38,7 +38,11 @@ import {
 import { reportUpload } from "../../middlewares/report-upload.js";
 import { requireAuth, requireRoles, requireStaff } from "../../middlewares/auth.js";
 import { decidePatientFamilyLink, listPatientFamily } from "../../controllers/family.controller.js";
-import { PATIENT_ACCOUNT_MANAGERS, REPORT_UPLOADERS } from "../../constants/roles.js";
+import { PATIENT_ACCOUNT_MANAGERS, REPORT_UPLOADERS, ROLES } from "../../constants/roles.js";
+import { auditService } from "../../services/audit.service.js";
+import { patientService } from "../../services/patient.service.js";
+import { prescriptionPdf } from "../../services/prescription-document.service.js";
+import { handle, handlePdf } from "../../utils/handle.js";
 import { CARE_PLAN_EDITORS } from "../../constants/care-plan.js";
 
 export const patientRouter = Router();
@@ -47,8 +51,26 @@ patientRouter.use(requireAuth, requireStaff);
 patientRouter.get("/", listPatients);
 patientRouter.post("/duplicate-check", duplicatePatientCheck);
 patientRouter.post("/", createPatient);
+patientRouter.get("/archived", requireRoles(ROLES.ADMIN), handle("Archived patients", (request) => patientService.listArchived(request.query, request.tenant)));
+patientRouter.post(
+  "/:patientId/restore",
+  requireRoles(ROLES.ADMIN),
+  handle("Patient restored", async (request) => {
+    const result = await patientService.restorePatient(request.params.patientId, request.user, request.tenant);
+    await auditService.record({ actor: request.user, action: "patient_restored", resourceType: "patient", resourceId: result.patientId, ipAddress: request.ip });
+    return result;
+  }),
+);
+patientRouter.get("/:patientId/timeline", handle("Timeline", (request) => patientService.getTimeline(request.params.patientId, request.tenant)));
+patientRouter.get(
+  "/:patientId/prescriptions/:number/pdf",
+  handlePdf(async (request) => {
+    await patientService.getPatientById(request.params.patientId, request.tenant); // checks facility access
+    return prescriptionPdf(request.params.patientId, request.params.number);
+  }),
+);
 patientRouter.patch("/:patientId", updatePatient);
-patientRouter.post("/:patientId/archive", archivePatient);
+patientRouter.post("/:patientId/archive", requireRoles(ROLES.ADMIN), archivePatient);
 patientRouter.get("/:patientId/clinical-profile", getPatientClinicalProfile);
 
 // Uploaded reports (files in GridFS). Any staff can view; uploaders can add.

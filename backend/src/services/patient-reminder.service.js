@@ -35,6 +35,12 @@ const settingsSchema = z.object({
   missedVisitReminders: z.boolean(),
   // Optional so older app versions that don't send it keep working.
   healthCheckReminders: z.boolean().optional(),
+  appointmentMessages: z.boolean().optional(),
+  recordUpdates: z.boolean().optional(),
+  greetings: z.boolean().optional(),
+  yearlyCheckup: z.boolean().optional(),
+  announcements: z.boolean().optional(),
+  smsFallback: z.boolean().optional(),
   slotTimes: z.object({
     morning: time("Morning", "04:00", "11:00"),
     afternoon: time("Afternoon", "11:30", "16:30"),
@@ -57,6 +63,9 @@ const TYPE_TO_SWITCH = {
   [REMINDER_TYPES.EXPIRY]: "expiryReminders",
   [REMINDER_TYPES.MISSED_VISIT_PATIENT]: "missedVisitReminders",
   [REMINDER_TYPES.HEALTH_CHECK]: "healthCheckReminders",
+  [REMINDER_TYPES.BIRTHDAY]: "greetings",
+  [REMINDER_TYPES.YEARLY_CHECKUP]: "yearlyCheckup",
+  [REMINDER_TYPES.VISIT_FEEDBACK]: "recordUpdates",
 };
 
 async function load(patientRef) {
@@ -102,6 +111,12 @@ function toView(preference, language, contact) {
     expiryReminders: preference.expiryReminders,
     missedVisitReminders: preference.missedVisitReminders,
     healthCheckReminders: preference.healthCheckReminders !== false,
+    appointmentMessages: preference.appointmentMessages !== false,
+    recordUpdates: preference.recordUpdates !== false,
+    greetings: preference.greetings !== false,
+    yearlyCheckup: preference.yearlyCheckup !== false,
+    announcements: preference.announcements !== false,
+    smsFallback: preference.smsFallback !== false,
     slotTimes: preference.slotTimes,
     preferredLanguage: language || "en",
   };
@@ -126,7 +141,7 @@ export const patientReminderService = {
     const saved = await ReminderPreference.findOneAndUpdate(
       { patientRef },
       { $set: { ...reminderFields, updatedBy: userId } },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
     ).lean();
     if (preferredLanguage) {
       await notificationPreferenceService.updateForUser(userId, { preferredLanguage, languageChosenAt: new Date() });

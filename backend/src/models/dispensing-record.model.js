@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const dispensingItemSchema = new mongoose.Schema(
   {
@@ -34,5 +35,7 @@ const dispensingRecordSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+dispensingRecordSchema.plugin(softDeletePlugin);
 
 export const DispensingRecord = mongoose.model("DispensingRecord", dispensingRecordSchema);

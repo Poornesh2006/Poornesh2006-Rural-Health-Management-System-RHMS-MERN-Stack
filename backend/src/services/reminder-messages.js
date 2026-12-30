@@ -65,6 +65,12 @@ const builders = {
       context: p.metric === "sugar" && p.context && p.context !== "random" ? ` (${translate(lang, `sugarContext.${p.context}`)})` : "",
     }),
 
+  [REMINDER_TYPES.BIRTHDAY]: (p, lang) => message(lang, "reminder.birthday", { patientName: p.patientName }),
+
+  [REMINDER_TYPES.YEARLY_CHECKUP]: (p, lang) => message(lang, "reminder.yearlyCheckup", {}),
+
+  [REMINDER_TYPES.VISIT_FEEDBACK]: (p, lang) => message(lang, "reminder.visitFeedback", { doctor: p.doctorName || "", date: when(p.visitDate, lang) }),
+
   [REMINDER_TYPES.MISSED_VISIT_DOCTOR]: (p, lang) =>
     message(lang, "reminder.missedVisitDoctor", {
       patientName: p.patientName,
@@ -80,6 +86,34 @@ export function buildReminderMessage(reminder, language = "en") {
   return build
     ? build({ ...reminder.payload, patientName: reminder.patientName, patientId: reminder.patientId }, language)
     : { title: translate(language, "reminder.fallbackTitle"), message: "" };
+}
+
+/** Template (Message Center) used for the email / SMS / WhatsApp copy of each reminder. */
+export const TEMPLATE_CODE = {
+  [REMINDER_TYPES.VISIT_DAY_BEFORE]: "visit_day_before",
+  [REMINDER_TYPES.VISIT_MORNING]: "visit_morning",
+  [REMINDER_TYPES.DOSE]: "dose",
+  [REMINDER_TYPES.REFILL]: "refill",
+  [REMINDER_TYPES.EXPIRY]: "expiry",
+  [REMINDER_TYPES.MISSED_VISIT_PATIENT]: "missed_visit",
+  [REMINDER_TYPES.HEALTH_CHECK]: "health_check",
+  [REMINDER_TYPES.BIRTHDAY]: "birthday",
+  [REMINDER_TYPES.YEARLY_CHECKUP]: "yearly_checkup",
+  [REMINDER_TYPES.VISIT_FEEDBACK]: "visit_feedback",
+};
+
+/** Template values ({date}, {time}, {medicine} …) for a reminder, in one language. */
+export function buildTemplateVariables(reminder, language = "en") {
+  const p = reminder.payload || {};
+  const moment = p.scheduledAt || p.scheduledFor || p.visitDate;
+  return {
+    doctor_name: p.doctorName || translate(language, "email.theDoctor"),
+    date: moment ? DateTime.fromJSDate(new Date(moment)).setZone(CLINIC_TIMEZONE).setLocale(localeOf(language)).toFormat("ccc, d LLL yyyy") : p.endDate || p.expiryDate ? date(reminder.type === REMINDER_TYPES.EXPIRY ? p.expiryDate : p.endDate, language) : "",
+    time: moment ? clockTime(moment, language) : p.time ? DateTime.fromFormat(p.time, "HH:mm").setLocale(localeOf(language)).toFormat("h:mm a") : "",
+    medicine: medicineLabel(p),
+    dose: p.dose || "",
+    reading: p.metric ? translate(language, `metric.${p.metric}`) : "",
+  };
 }
 
 /** Notification category, so existing preference switches apply. */

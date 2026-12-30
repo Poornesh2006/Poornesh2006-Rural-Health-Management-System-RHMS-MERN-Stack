@@ -63,7 +63,7 @@ export function FamilySwitcher() {
         type="button"
       >
         <FiUsers aria-hidden="true" className="shrink-0" size={16} />
-        <span className="hidden text-fg-muted sm:inline">{t("family.viewing")}</span>
+        <span aria-hidden="true" className="hidden text-fg-muted sm:inline">{t("family.viewing")}</span>
         <span className="truncate">{current}</span>
         <FiChevronDown aria-hidden="true" className="shrink-0" size={14} />
       </button>

@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import { beginWork } from "../db/transaction.js";
 import { QueueEntry } from "../models/queue-entry.model.js";
 import { Patient } from "../models/patient.model.js";
 import { Appointment } from "../models/appointment.model.js";
@@ -27,12 +27,17 @@ function estimateWaitMinutes(entriesAhead) {
 
 export const queueService = {
   async generateTokenForAppointment(appointment, payload, actor) {
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    const work = await beginWork();
+    const { session } = work;
 
     try {
       const appointmentDoc = appointment.toObject ? appointment : await Appointment.findById(appointment._id).session(session);
       const patientDoc = await Patient.findById(appointmentDoc.patientRef).session(session);
+      if (!patientDoc) {
+        const error = new Error("Patient not found");
+        error.statusCode = 404;
+        throw error;
+      }
 
       const queueDate = new Date();
       queueDate.setHours(0, 0, 0, 0);
@@ -106,7 +111,7 @@ export const queueService = {
         { session },
       );
 
-      await session.commitTransaction();
+      await work.commit();
 
       const created = queueEntry[0].toObject();
       socketService.emit("queue:token-created", created, [
@@ -117,8 +122,9 @@ export const queueService = {
       socketService.emit("analytics:queue-updated", { scope: "token_created" }, ["role:admin", "role:receptionist"]);
 
       await notificationService.create({
-        title: "Patient checked in",
-        description: `${created.displayToken} created for ${created.patientName}`,
+        titleKey: "staffAlert.checkedIn.title",
+        messageKey: "staffAlert.checkedIn.message",
+        vars: { token: created.displayToken, patient: created.patientName },
         audienceRole: "receptionist",
         audienceDoctorId: created.doctorRef ? String(created.doctorRef) : "",
         audienceDepartment: created.department,
@@ -128,10 +134,10 @@ export const queueService = {
 
       return created;
     } catch (error) {
-      await session.abortTransaction();
+      await work.abort();
       throw error;
     } finally {
-      session.endSession();
+      work.end();
     }
   },
 
@@ -161,6 +167,21 @@ export const queueService = {
       position: entry.position,
       consultationRoom: entry.department,
     }));
+  },
+
+  /** The patient's own place in today's queue, or null. */
+  async myToken(patientRef) {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const today = { queueDate: { $gte: start } };
+    const entry = await QueueEntry.findOne({ ...today, patientRef, status: { $in: ["waiting", "called", "in_consultation", "skipped"] } }).sort({ createdAt: -1 }).lean();
+    if (!entry) return null;
+    const sameQueue = { ...today, department: entry.department, doctorRef: entry.doctorRef };
+    const [ahead, current] = await Promise.all([
+      QueueEntry.countDocuments({ ...sameQueue, status: { $in: ["waiting", "called"] }, tokenNumber: { $lt: entry.tokenNumber } }),
+      QueueEntry.findOne({ ...sameQueue, status: { $in: ["called", "in_consultation"] } }, "displayToken").sort({ calledAt: -1 }).lean(),
+    ]);
+    return { token: entry.displayToken, status: entry.status, doctorName: entry.doctorName, department: entry.department, ahead, waitMinutes: estimateWaitMinutes(ahead), nowServing: current?.displayToken || "" };
   },
 
   async getQueueById(id) {
@@ -230,9 +251,10 @@ export const queueService = {
     socketService.emit("queue:updated", queueEntry.toObject(), [
       `department:${queueEntry.department}`,
       ...(queueEntry.doctorRef ? [`doctor:${queueEntry.doctorRef}`] : []),
-      `public-display:${queueEntry.department}`,
       "role:receptionist",
     ]);
+    // Waiting-room screens are public: they get the token only, never the patient's name.
+    socketService.emit("queue:updated", { displayToken: queueEntry.displayToken, status: queueEntry.status, department: queueEntry.department }, [`public-display:${queueEntry.department}`]);
     socketService.emit("analytics:queue-updated", { scope: nextStatus }, ["role:admin", "role:receptionist", ...(queueEntry.doctorRef ? [`doctor:${queueEntry.doctorRef}`] : [])]);
 
     const eventMap = {

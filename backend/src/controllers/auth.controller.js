@@ -1,7 +1,10 @@
+import { userSettingService } from "../services/user-setting.service.js";
 import { z } from "zod";
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from "../constants/languages.js";
 import { authService } from "../services/auth.service.js";
 import { notificationPreferenceService } from "../services/notification-preference.service.js";
+import { otpService } from "../services/otp.service.js";
+import { signupService } from "../services/signup.service.js";
 import { apiResponse } from "../utils/api-response.js";
 
 export async function login(request, response, next) {
@@ -34,10 +37,42 @@ export async function logout(request, response, next) {
   }
 }
 
-export async function forgotPassword(request, response, next) {
+const contextOf = (request) => ({ ipAddress: request.ip, userAgent: request.get("user-agent") });
+
+/** Sends a one-time code. The answer is the same whether or not the account exists. */
+export async function requestCode(request, response, next) {
   try {
-    const result = await authService.forgotPassword(request.body);
-    response.json(apiResponse("Password reset instructions generated", result));
+    response.json(apiResponse("If the details match, a code is on its way", await otpService.request(request.body)));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Sign in with a code instead of a password. */
+export async function loginWithCode(request, response, next) {
+  try {
+    const user = await otpService.verify({ ...request.body, purpose: "login" });
+    response.json(apiResponse("Login successful", await authService.createSession(user, contextOf(request))));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** A correct reset code gives a short-lived token for choosing a new password. */
+export async function verifyResetCode(request, response, next) {
+  try {
+    const user = await otpService.verify({ ...request.body, purpose: "reset" });
+    response.json(apiResponse("Code accepted", { token: await authService.issueResetToken(user) }));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** New patients create their own account from the app. */
+export async function signUp(request, response, next) {
+  try {
+    const user = await signupService.signUp(request.body);
+    response.status(201).json(apiResponse("Welcome! Your account is ready", await authService.createSession(user, contextOf(request))));
   } catch (error) {
     next(error);
   }
@@ -128,10 +163,27 @@ export async function getMyLanguage(request, response, next) {
 export async function setMyLanguage(request, response, next) {
   try {
     const { language } = z
-      .object({ language: z.enum(LANGUAGE_CODES, { errorMap: () => ({ message: "Choose a language from the list" }) }) })
+      .object({ language: z.enum(LANGUAGE_CODES, { error: "Choose a language from the list" }) })
       .parse(request.body || {});
     await notificationPreferenceService.updateForUser(request.user.sub, { preferredLanguage: language, languageChosenAt: new Date() });
     response.json(apiResponse("Language saved", { language, chosen: true }));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Display settings (theme, motion, welcome screen, sidebar) for the signed-in person. */
+export async function getMyDisplaySettings(request, response, next) {
+  try {
+    response.json(apiResponse("Display settings", await userSettingService.get(request.user.sub)));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function setMyDisplaySettings(request, response, next) {
+  try {
+    response.json(apiResponse("Display settings saved", await userSettingService.update(request.user.sub, request.body)));
   } catch (error) {
     next(error);
   }

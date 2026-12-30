@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useConnectivity } from "../../context/ConnectivityContext";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useDisplaySettings } from "../../hooks/useDisplaySettings";
+import { ClinicDetailsCard } from "../../components/settings/ClinicDetailsCard";
+import { DoctorProfileCard } from "../../components/settings/DoctorProfileCard";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -21,7 +24,8 @@ export function SettingsPage() {
   const [systemSettings, setSystemSettings] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [backups, setBackups] = useState([]);
-  const [welcomeEnabled, setWelcomeEnabled] = useState(() => window.localStorage.getItem("rhms-welcome-enabled") !== "false");
+  const display = useDisplaySettings();
+  const welcomeEnabled = display.settings?.showWelcome ?? true;
 
   async function loadData() {
     const [preferenceResponse, settingsResponse, sessionsResponse, backupsResponse] = await Promise.all([
@@ -59,6 +63,9 @@ export function SettingsPage() {
         title={t("common.settings")}
       />
 
+      {user?.role === "doctor" ? <DoctorProfileCard /> : null}
+      {user?.role === "admin" ? <ClinicDetailsCard /> : null}
+
       <section className="grid gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader eyebrow={t("common.appearance")} title={t("common.welcomeExperience")} />
@@ -91,10 +98,7 @@ export function SettingsPage() {
               <span>{t("common.showWelcome")}</span>
               <input
                 checked={welcomeEnabled}
-                onChange={(event) => {
-                  setWelcomeEnabled(event.target.checked);
-                  window.localStorage.setItem("rhms-welcome-enabled", String(event.target.checked));
-                }}
+                onChange={(event) => display.save({ showWelcome: event.target.checked })}
                 type="checkbox"
               />
             </label>
@@ -123,7 +127,7 @@ export function SettingsPage() {
               <input checked={preferences.pushEnabled} onChange={(event) => setPreferences((current) => ({ ...current, pushEnabled: event.target.checked }))} type="checkbox" />
             </label>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={async () => { await api.put("/notifications/preferences/me", preferences); await loadData(); }} size="md" type="button">
+              <Button onClick={async () => { await saving.put("/notifications/preferences/me", preferences); await loadData(); }} size="md" type="button">
                 {t("common.save")}
               </Button>
               <Button onClick={() => applyLanguage(preferences.preferredLanguage)} size="md" type="button" variant="secondary">
@@ -155,14 +159,14 @@ export function SettingsPage() {
                 <p className="mt-1 text-xs text-[var(--color-foreground-muted)]">{t("common.lastSync")}: {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.lastActiveAt))}</p>
                 <div className="mt-3 flex gap-2">
                   {!session.revokedAt ? (
-                    <Button onClick={async () => { await api.delete(`/auth/sessions/${session.sessionId}`); await loadData(); }} size="sm" type="button" variant="secondary">
+                    <Button onClick={async () => { await saving.delete(`/auth/sessions/${session.sessionId}`); await loadData(); }} size="sm" type="button" variant="secondary">
                       {t("common.revoke")}
                     </Button>
                   ) : null}
                 </div>
               </div>
             ))}
-            <Button onClick={async () => { await api.post("/auth/sessions/revoke-others"); await loadData(); }} size="md" type="button" variant="ghost">
+            <Button onClick={async () => { await saving.post("/auth/sessions/revoke-others"); await loadData(); }} size="md" type="button" variant="ghost">
               {t("common.revokeOtherSessions")}
             </Button>
           </CardContent>
@@ -174,7 +178,7 @@ export function SettingsPage() {
             <p className="text-sm text-[var(--color-foreground-muted)]">{t("common.defaultLanguage")}: {systemSettings.languageDefaults?.defaultLanguage}</p>
             {user?.role === "admin" ? (
               <div className="space-y-3">
-                <Button onClick={async () => { await api.post("/system/backups"); await loadData(); }} size="md" type="button">
+                <Button onClick={async () => { await saving.post("/system/backups"); await loadData(); }} size="md" type="button">
                   {t("common.createBackup")}
                 </Button>
                 {backups.map((backup) => (
@@ -182,7 +186,7 @@ export function SettingsPage() {
                     <p className="font-semibold text-[var(--color-foreground)]">{backup.backupNumber}</p>
                     <p className="text-sm text-[var(--color-foreground-muted)]">{backup.status}</p>
                     <div className="mt-3">
-                      <Button onClick={async () => { await api.post(`/system/backups/${backup._id}/restore-request`); await loadData(); }} size="sm" type="button" variant="secondary">
+                      <Button onClick={async () => { await saving.post(`/system/backups/${backup._id}/restore-request`); await loadData(); }} size="sm" type="button" variant="secondary">
                         {t("common.requestRestore")}
                       </Button>
                     </div>

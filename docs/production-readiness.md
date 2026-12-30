@@ -4,4 +4,4 @@ The API does not insert accounts, patients, stock, schedules, templates, or othe
 
 Before using RHMS with any real patient information, provision the first administrator through a reviewed operational process, populate clinical catalogues only from approved local sources, configure retention/consent policies, perform a privacy impact assessment, and obtain independent legal, security, and clinical governance approval. This project does not claim regulatory compliance.
 
-Run `npm.cmd run audit:synthetic-data` against a candidate database before deployment. It is read-only and reports known synthetic namespaces/identifiers. Do not delete anything based solely on this report; obtain explicit approval and use a reviewed migration/cleanup runbook.
+Never run `npm run db:seed` against a production database: it creates fictional patients and staff (it refuses unless `--force` is given). Production databases are set up with `npm run db:migrate` only, then `npm run bootstrap:admin` for the first administrator. `npm run db:check` must report "Database is up to date" before each release.

@@ -5,7 +5,13 @@ import { createRateLimiter } from "../../middlewares/rate-limit.js";
 import { resolvePatientContext } from "../../middlewares/patient-context.js";
 import { getMyReportFile, listMyReports } from "../../controllers/patient-report.controller.js";
 import { bookMyAppointment, cancelMyAppointment, listMyAppointments } from "../../controllers/patient-appointment.controller.js";
-import { getMyHealthRecord, getMyProfile } from "../../controllers/me.controller.js";
+import { getMyHealthRecord, getMyProfile, loadOwnPatient, updateOwnContact } from "../../controllers/me.controller.js";
+import { billingService } from "../../services/billing.service.js";
+import { feedbackService } from "../../services/feedback.service.js";
+import { prescriptionPdf } from "../../services/prescription-document.service.js";
+import { queueService } from "../../services/queue.service.js";
+import { timelineService } from "../../services/timeline.service.js";
+import { handle, handlePdf } from "../../utils/handle.js";
 import { addMyReading, getMyHealth, removeMyReading } from "../../controllers/health-tracking.controller.js";
 import {
   getMyAdherence,
@@ -40,12 +46,20 @@ const rateLimitTestReminder = createRateLimiter({
   name: "test-reminder",
   limit: 5,
   windowMs: 60 * 60 * 1000,
-  message: "You can send 5 test reminders an hour. Please try again later.",
+  message: "You can check your reminders 5 times an hour. Please try again later.",
 });
 
 meRouter.use(requireAuth, requireRoles(ROLES.PATIENT), blockUntilPasswordChanged, resolvePatientContext);
 meRouter.get("/profile", getMyProfile);
 meRouter.get("/health-record", getMyHealthRecord);
+meRouter.get("/timeline", handle("Your timeline", async (request) => timelineService.forPatient(await loadOwnPatient(request))));
+meRouter.get("/prescriptions/:number/pdf", handlePdf(async (request) => prescriptionPdf((await loadOwnPatient(request)).patientId, request.params.number)));
+meRouter.get("/bills", handle("Your bills", async (request) => billingService.listForPatient((await loadOwnPatient(request))._id)));
+meRouter.get("/bills/:id/pdf", handlePdf(async (request) => billingService.pdf(request.params.id, (await loadOwnPatient(request))._id)));
+meRouter.get("/feedback", handle("Your feedback", async (request) => feedbackService.forPatient((await loadOwnPatient(request))._id)));
+meRouter.post("/feedback", handle("Thank you", async (request) => feedbackService.submit((await loadOwnPatient(request))._id, request.body, request.user), 201));
+meRouter.get("/queue", handle("Your token today", async (request) => queueService.myToken((await loadOwnPatient(request))._id)));
+meRouter.put("/contact", handle("Saved", async (request) => updateOwnContact(await loadOwnPatient(request), request.body, request.user)));
 meRouter.get("/reports", listMyReports);
 meRouter.get("/appointments", listMyAppointments);
 meRouter.post("/appointments", rateLimitBooking, bookMyAppointment);

@@ -42,12 +42,24 @@
       "message": "{{patientName}} ({{patientId}}) did not attend the follow-up visit planned for {{when}}{{reason}}."
     },
     "test": {
-      "title": "Test reminder",
-      "message": "This is a test. Your medicine and visit reminders will arrive like this."
+      "title": "Reminder check",
+      "message": "Your medicine and visit reminders will arrive like this."
     },
     "healthCheck": {
       "title": "Time to check your {{metric}}",
       "message": "Please check your {{metric}}{{context}} and add the reading in the app. Your doctor asked for it."
+    },
+    "birthday": {
+      "title": "Happy birthday, {{patientName}}!",
+      "message": "Everyone at the clinic wishes you a healthy year ahead."
+    },
+    "yearlyCheckup": {
+      "title": "Time for a yearly check-up",
+      "message": "It has been a year since your last visit. Book a short check-up to stay healthy."
+    },
+    "visitFeedback": {
+      "title": "How was your visit?",
+      "message": "Tell us how your visit with {{doctor}} went. It takes less than a minute."
     }
   },
   "familyReminder": {
@@ -78,5 +90,59 @@
     "fasting": "before food",
     "after_meal": "after a meal",
     "random": "any time"
+  },
+  "staffAlert": {
+    "appointmentCreated": {
+      "title": "Appointment created",
+      "message": "{{number}} booked for {{patient}}"
+    },
+    "recollection": {
+      "title": "Sample recollection required",
+      "message": "{{number}} needs a new sample"
+    },
+    "criticalResult": {
+      "title": "Critical lab result",
+      "message": "{{number}} has a critical result"
+    },
+    "resultReady": {
+      "title": "Lab result completed",
+      "message": "{{number}} is ready for doctor review"
+    },
+    "dispensed": {
+      "title": "Prescription completed",
+      "message": "{{number}} for {{patientId}}"
+    },
+    "partlyDispensed": {
+      "title": "Prescription partly dispensed"
+    },
+    "substitution": {
+      "title": "Substitution approval required",
+      "message": "{{number}} needs doctor approval"
+    },
+    "checkedIn": {
+      "title": "Patient checked in",
+      "message": "Token {{token}} for {{patient}}"
+    },
+    "vaccinated": {
+      "title": "Vaccination given",
+      "message": "{{vaccine}} dose {{dose}} recorded for {{patientId}}"
+    },
+    "patientBooked": {
+      "title": "New booking from the patient app",
+      "message": "{{patient}} booked {{time}} on {{date}}: {{reason}}"
+    },
+    "patientCancelled": {
+      "title": "Appointment cancelled by patient",
+      "message": "{{patient}} cancelled {{time}} on {{date}}."
+    }
+  },
+  "email": {
+    "greeting": "Hello {{name}},",
+    "phone": "Phone",
+    "why": "You are getting this because you or your family are registered at our clinic.",
+    "optOut": "Choose which messages you get, or stop them",
+    "smsStop": "Stop: {{link}}",
+    "openApp": "Open the app",
+    "theDoctor": "the doctor"
   }
 }

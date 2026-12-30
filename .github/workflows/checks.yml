@@ -1,0 +1,57 @@
+# Runs on every push and pull request. Render deploys `main` only when this passes.
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mongodb:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test -w backend
+      - run: npm run i18n:check -w frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Key journeys in a browser
+        run: npx playwright test --project=flows --project=installed-app
+        working-directory: frontend
+
+  # Every screen in Firefox and Safari's engine. Runs on pull requests only.
+  browsers:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: firefox, project: laptop-firefox }
+          - { browser: webkit, project: iphone-15-pro }
+    services:
+      mongodb:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium ${{ matrix.browser }}
+        working-directory: frontend
+      - run: npx playwright test --project=${{ matrix.project }} --reporter=./e2e/brief-reporter.js
+        working-directory: frontend

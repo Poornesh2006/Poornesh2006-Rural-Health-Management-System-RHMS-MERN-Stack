@@ -13,7 +13,7 @@ import { ReminderChannelsCard } from "../../components/settings/ReminderChannels
 import { Toggle } from "../../components/settings/Toggle";
 import { LanguageCard } from "../../components/settings/LanguageCard";
 
-const SWITCHES = ["visitReminders", "doseReminders", "refillReminders", "expiryReminders", "missedVisitReminders", "healthCheckReminders"];
+const SWITCHES = ["visitReminders", "doseReminders", "refillReminders", "expiryReminders", "missedVisitReminders", "healthCheckReminders", "appointmentMessages", "recordUpdates", "greetings", "yearlyCheckup", "announcements", "smsFallback"];
 
 // Same allowed ranges as the server (keeps morning < afternoon < night).
 const SLOT_RANGES = {

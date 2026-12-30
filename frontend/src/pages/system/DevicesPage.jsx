@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../../services/api";
+import { api, saving } from "../../services/api";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
@@ -34,7 +34,7 @@ export function DevicesPage() {
         <CardContent>
           <form className="grid gap-4 md:grid-cols-2" onSubmit={async (event) => {
             event.preventDefault();
-            await api.post("/platform/devices", form);
+            await saving.post("/platform/devices", form);
             setForm({ deviceId: "", name: "", deviceType: "tablet", platform: "web", appVersion: "1.0.0" });
             await loadDevices();
           }}>
@@ -57,7 +57,7 @@ export function DevicesPage() {
               <p className="font-semibold text-[var(--color-foreground)]">{item.name}</p>
               <p className="text-sm text-[var(--color-foreground-muted)]">{item.deviceId} • {item.deviceType} • {item.platform}</p>
               <div className="mt-3">
-                {item.trustedStatus ? <Button onClick={async () => { await api.post(`/platform/devices/${item.deviceId}/revoke`); await loadDevices(); }} size="sm" type="button" variant="danger">{tr("systemPages.revoke")}</Button> : null}
+                {item.trustedStatus ? <Button onClick={async () => { await saving.post(`/platform/devices/${item.deviceId}/revoke`); await loadDevices(); }} size="sm" type="button" variant="danger">{tr("systemPages.revoke")}</Button> : null}
               </div>
             </div>
           ))}

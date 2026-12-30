@@ -1,152 +1,185 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { FiAlertCircle, FiEye, FiEyeOff, FiLock, FiMail } from "react-icons/fi";
+import { useLocation, useNavigate } from "react-router-dom";
+import { FiMail } from "react-icons/fi";
+import { CodeInput } from "../../components/auth/CodeInput";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
-import { LanguageSwitcher } from "../../components/nav/LanguageSwitcher";
-import { ThemeToggle } from "../../components/ui/ThemeToggle";
+import { PasswordInput } from "../../components/ui/PasswordInput";
+import { Tabs } from "../../components/ui/Tabs";
+import { getErrorMessage } from "../../components/ui/Toast";
 import { useAuth } from "../../context/AuthContext";
+import { useApi } from "../../hooks/useApi";
+import { AuthLayout, AuthLink } from "../../layouts/AuthLayout";
+import { api } from "../../services/api";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
-/**
- * Sign-in screen: one centred card, two labelled fields, one obvious button.
- * Fields are checked before sending, and server errors are shown in plain words.
- */
+/** Sign in with a password, or with a code sent to the phone or email on the account. */
 export function LoginPage() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
-  const { login, loading, sessionExpired } = useAuth();
-  const [formState, setFormState] = useState({ email: "", password: "", rememberMe: true });
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [errorMessage, setErrorMessage] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const emailRef = useRef(null);
+  const location = useLocation();
+  const { t, i18n } = useTranslation();
+  const { login, loginWithCode, loading, sessionExpired } = useAuth();
+  const { data: clinic } = useApi("/public/clinic");
+  const [mode, setMode] = useState("password");
+  const [codeSent, setCodeSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ identifier: "", password: "", code: "", rememberMe: true });
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState("");
+  const identifierRef = useRef(null);
   const passwordRef = useRef(null);
 
-  function validate() {
-    const errors = {};
-    const email = formState.email.trim();
-    // Staff use email; patients may also use their phone number or Patient ID.
-    if (!email) errors.email = t("login.emailRequired");
-    else if (email.includes("@") && !EMAIL_PATTERN.test(email)) errors.email = t("login.emailInvalid");
-    if (!formState.password) errors.password = t("login.passwordRequired");
-    return errors;
+  const codesAvailable = Boolean(clinic?.codes?.sms || clinic?.codes?.email);
+  const identifier = form.identifier.trim();
+
+  function update(field, value) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setErrorMessage("");
-    const errors = validate();
-    setFieldErrors(errors);
-    if (errors.email) return emailRef.current?.focus();
-    if (errors.password) return passwordRef.current?.focus();
+  function identifierError() {
+    if (!identifier) return t("login.identifierRequired");
+    if (identifier.includes("@") && !EMAIL_PATTERN.test(identifier)) return t("login.emailInvalid");
+    return "";
+  }
 
+  const done = () => navigate(location.state?.from || "/", { replace: true });
+
+  async function sendCode() {
+    setMessage("");
+    setBusy(true);
     try {
-      await login({ ...formState, email: formState.email.trim() });
-      navigate("/");
+      await api.post("/auth/code", { purpose: "login", identifier, language: i18n.language });
+      setCodeSent(true);
     } catch (error) {
-      const status = error.response?.status;
-      if (status === 401 || status === 400) setErrorMessage(t("login.invalidCredentials"));
-      else if (status === 409 || status === 429) setErrorMessage(error.response?.data?.message);
-      else if (!error.response) setErrorMessage("Can't reach the server. Check your connection and try again.");
-      else setErrorMessage(error.response?.data?.message || t("login.signInFailed"));
+      setMessage(getErrorMessage(error));
+    } finally {
+      setBusy(false);
     }
   }
 
-  function update(field, value) {
-    setFormState((current) => ({ ...current, [field]: value }));
-    if (fieldErrors[field]) setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  async function submitCode() {
+    if (!codeSent) return sendCode();
+    if (form.code.length !== 6) return setErrors({ code: t("oneTimeCode.required") });
+    try {
+      await loginWithCode({ identifier, code: form.code });
+      return done();
+    } catch (error) {
+      return setMessage(getErrorMessage(error));
+    }
+  }
+
+  async function submitPassword() {
+    if (!form.password) {
+      setErrors({ password: t("login.passwordRequired") });
+      return passwordRef.current?.focus();
+    }
+    try {
+      await login({ email: identifier, password: form.password, rememberMe: form.rememberMe });
+      return done();
+    } catch (error) {
+      const status = error.response?.status;
+      return setMessage(status === 401 || status === 400 ? t("login.invalidCredentials") : getErrorMessage(error, t("login.signInFailed")));
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    setMessage("");
+    const problem = identifierError();
+    if (problem) {
+      setErrors({ identifier: problem });
+      return identifierRef.current?.focus();
+    }
+    return mode === "code" ? submitCode() : submitPassword();
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <div className="flex justify-end gap-2 p-4">
-        <LanguageSwitcher compact />
-        <ThemeToggle />
-      </div>
+    <AuthLayout
+      description={t("login.description")}
+      error={message}
+      footer={
+        <>
+          {t("login.newHere")}{" "}
+          <AuthLink state={location.state} to="/signup">
+            {t("login.createAccount")}
+          </AuthLink>
+        </>
+      }
+      title={t("login.title")}
+    >
+      {sessionExpired && !message ? (
+        <div className="mb-4 rounded-lg bg-info-soft p-3 text-sm text-info" role="status">
+          {t("login.sessionEnded")}
+        </div>
+      ) : null}
 
-      <main className="flex flex-1 items-start justify-center px-4 pb-12 sm:items-center">
-        <div className="w-full max-w-sm">
-          <div className="mb-6 text-center">
-            <span aria-hidden="true" className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-lg font-bold text-fg-inverse">
-              RH
-            </span>
-            <h1 className="mt-4 text-2xl font-bold text-fg">{t("login.title")}</h1>
-            <p className="mt-1 text-sm text-fg-secondary">{t("login.description")}</p>
-          </div>
+      {codesAvailable ? (
+        <Tabs
+          ariaLabel={t("login.howToSignIn")}
+          className="mb-4"
+          items={[
+            { value: "password", label: t("login.withPassword") },
+            { value: "code", label: t("login.withCode") },
+          ]}
+          onChange={(value) => {
+            setMode(value);
+            setCodeSent(false);
+            setMessage("");
+            setErrors({});
+          }}
+          value={mode}
+        />
+      ) : null}
 
-          <div className="rounded-xl border border-line bg-surface p-6 shadow-soft">
-            {sessionExpired && !errorMessage ? (
-              <div className="mb-4 rounded-lg bg-info-soft p-3 text-sm text-info" role="status">
-                {t("login.sessionEnded")}
-              </div>
-            ) : null}
-            {errorMessage ? (
-              <div className="mb-4 flex gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger" role="alert">
-                <FiAlertCircle aria-hidden="true" className="mt-0.5 shrink-0" size={16} />
-                <span>{errorMessage}</span>
-              </div>
-            ) : null}
+      <form className="space-y-4" noValidate onSubmit={handleSubmit}>
+        <Input
+          ref={identifierRef}
+          autoCapitalize="none"
+          autoComplete="username"
+          disabled={codeSent}
+          error={errors.identifier}
+          icon={FiMail}
+          label={t("account.loginIdentifier")}
+          onChange={(event) => update("identifier", event.target.value)}
+          placeholder={t("account.loginIdentifierPlaceholder")}
+          required
+          value={form.identifier}
+        />
 
-            <form className="space-y-4" noValidate onSubmit={handleSubmit}>
-              <Input
-                ref={emailRef}
-                autoComplete="username"
-                error={fieldErrors.email}
-                icon={FiMail}
-                label={t("account.loginIdentifier")}
-                onChange={(event) => update("email", event.target.value)}
-                placeholder={t("account.loginIdentifierPlaceholder")}
-                required
-                type="text"
-                value={formState.email}
-              />
-
-              <Input
-                ref={passwordRef}
-                autoComplete="current-password"
-                error={fieldErrors.password}
-                icon={FiLock}
-                label={t("login.password")}
-                onChange={(event) => update("password", event.target.value)}
-                placeholder={t("login.passwordPlaceholder")}
-                required
-                trailing={
-                  <button
-                    aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
-                    aria-pressed={showPassword}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
-                    onClick={() => setShowPassword((current) => !current)}
-                    type="button"
-                  >
-                    {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
-                  </button>
-                }
-                type={showPassword ? "text" : "password"}
-                value={formState.password}
-              />
-
-              <label className="flex items-center gap-2 pt-1 text-sm text-fg-secondary">
-                <input
-                  checked={formState.rememberMe}
-                  onChange={(event) => update("rememberMe", event.target.checked)}
-                  type="checkbox"
-                />
+        {mode === "password" ? (
+          <>
+            <PasswordInput
+              ref={passwordRef}
+              autoComplete="current-password"
+              error={errors.password}
+              label={t("login.password")}
+              onChange={(event) => update("password", event.target.value)}
+              value={form.password}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-fg-secondary">
+                <input checked={form.rememberMe} onChange={(event) => update("rememberMe", event.target.checked)} type="checkbox" />
                 {t("common.rememberMe")}
               </label>
+              <AuthLink to="/forgot-password">{t("login.forgot")}</AuthLink>
+            </div>
+          </>
+        ) : null}
 
-              <Button className="w-full" loading={loading} size="lg" type="submit">
-                {loading ? t("login.signingIn") : t("login.submit")}
-              </Button>
-            </form>
-          </div>
+        {mode === "code" && codeSent ? <CodeInput error={errors.code} onChange={(value) => update("code", value)} onResend={sendCode} sentTo={identifier} value={form.code} /> : null}
 
-          <p className="mt-4 text-center text-sm text-fg-muted">{t("login.forgotHelp")}</p>
-          <p className="mt-8 text-center text-xs text-fg-muted">{t("login.tagline")}</p>
-        </div>
-      </main>
-    </div>
+        <Button className="w-full" loading={loading || busy} size="lg" type="submit">
+          {mode === "code" && !codeSent ? t("oneTimeCode.send") : t("login.submit")}
+        </Button>
+        {codeSent ? (
+          <Button className="w-full" onClick={() => setCodeSent(false)} size="lg" variant="ghost">
+            {t("oneTimeCode.change")}
+          </Button>
+        ) : null}
+      </form>
+    </AuthLayout>
   );
 }

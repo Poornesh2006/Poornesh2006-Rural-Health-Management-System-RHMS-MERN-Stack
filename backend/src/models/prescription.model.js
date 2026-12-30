@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { softDeletePlugin } from "./plugins/soft-delete.js";
 
 const substitutionRequestSchema = new mongoose.Schema(
   {
@@ -63,5 +64,7 @@ const prescriptionSchema = new mongoose.Schema(
 );
 
 prescriptionSchema.index({ patientId: 1, issuedAt: -1 });
+
+prescriptionSchema.plugin(softDeletePlugin);
 
 export const Prescription = mongoose.model("Prescription", prescriptionSchema);

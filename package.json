@@ -1,7 +1,7 @@
 {
   "name": "rhms-monorepo",
   "private": true,
-  "version": "1.0.0-rc.1",
+  "version": "2.0.0",
   "engines": {
     "node": "22.x"
   },
@@ -14,16 +14,16 @@
     "dev:backend": "npm --workspace backend run dev",
     "build:frontend": "npm --workspace frontend run build",
     "start:backend": "npm --workspace backend run start",
-    "audit:synthetic-data": "npm --workspace backend run audit:synthetic-data",
-    "seed:reminders": "npm --workspace backend run seed:reminders",
-    "seed:dashboard": "npm --workspace backend run seed:dashboard",
-    "seed:reports": "npm --workspace backend run seed:reports",
+    "db:migrate": "npm --workspace backend run db:migrate",
+    "db:status": "npm --workspace backend run db:status",
+    "db:check": "npm --workspace backend run db:check",
+    "db:docs": "npm run db:docs -w backend",
+    "db:seed": "npm --workspace backend run db:seed --",
     "bootstrap:admin": "npm --workspace backend run bootstrap:admin"
   },
   "dependencies": {
     "pdfkit": "^0.19.1",
     "socket.io": "^4.8.3",
-    "socket.io-client": "^4.8.3",
-    "xlsx": "^0.18.5"
+    "socket.io-client": "^4.8.3"
   }
 }

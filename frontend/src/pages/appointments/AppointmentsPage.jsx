@@ -144,7 +144,7 @@ export function AppointmentsPage() {
       key: "appointmentDate",
       label: t("appointmentsStaff.when"),
       render: (value, row) => (
-        <span className="whitespace-nowrap">
+        <span className="md:whitespace-nowrap">
           <span className="font-medium">{shortDay(String(value).slice(0, 10))}</span>
           <span className="block text-xs text-fg-muted">
             {clock(row.startTime)} · {row.appointmentNumber}

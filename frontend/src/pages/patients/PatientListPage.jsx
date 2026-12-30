@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Dialog } from "../../components/ui/Dialog";
+import { ArchivedPatientsDialog } from "../../components/patients/ArchivedPatientsDialog";
+import { useAuth } from "../../context/AuthContext";
+import { PatientQrCode } from "../../components/patients/PatientQrCode";
 import { Link, useLocation } from "react-router-dom";
 import { FiMapPin, FiSearch, FiX } from "react-icons/fi";
 import { GiPill } from "react-icons/gi";
@@ -11,6 +15,7 @@ import { FloatingActionButton } from "../../components/ui/FloatingActionButton";
 import { Input, Select } from "../../components/ui/Input";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Pagination } from "../../components/ui/Pagination";
+import { canAccess, screens } from "../../config/navigation";
 import { offlineDb } from "../../services/offline-db";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale, tr, codeLabel } from "../../i18n";
@@ -37,6 +42,10 @@ export function PatientListPage() {
   const [data, setData] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
+  const { user } = useAuth();
+  const canRegister = canAccess(screens.registerPatient, user?.role);
+  const [showArchived, setShowArchived] = useState(false);
+  const [qrPatient, setQrPatient] = useState(null); // patient whose card QR is shown
 
   // Wait for typing to pause before searching.
   useEffect(() => {
@@ -87,13 +96,14 @@ export function PatientListPage() {
         name: patient.fullName,
         phone: patient.phone,
         patientId: patient.patientId,
-        village: patient.address?.village || "Unknown",
+        village: patient.address?.village || "—",
         age: patient.age ?? "—",
         gender: patient.gender,
         lastVisit: patient.updatedAt ? new Date(patient.updatedAt).toLocaleDateString(currentLocale()) : tr("patientsStaff.new"),
         status: patient.status,
         onMedicines: patient.hasActiveMedicines,
         risk: getRiskTone(patient.medicalFlags?.chronicDiseases || []),
+        qrCodeValue: patient.qrCodeValue,
       })),
     [data.items],
   );
@@ -129,7 +139,7 @@ export function PatientListPage() {
         </span>
       ),
     },
-    { key: "risk", get label() { return tr("patientsStaff.risk"); }, render: (value) => <Badge tone={value.tone}>{codeLabel(value.label)}</Badge> },
+    { key: "risk", get label() { return tr("patientsStaff.risk"); }, render: (value) => <Badge tone={value.tone}>{value.label}</Badge> },
     {
       key: "actions",
       get label() { return tr("patientsStaff.actions"); },
@@ -140,16 +150,11 @@ export function PatientListPage() {
               {tr("patientsStaff.view")}
             </Button>
           </Link>
-          {/* TODO (Feature 3): replace the external QR service with a locally generated code. */}
-          <a
-            href={`https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(`rhms://patient/${row.patientId}`)}`}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <Button asChild size="sm" variant="ghost">
+          {row.qrCodeValue ? (
+            <Button onClick={() => setQrPatient(row)} size="sm" variant="ghost">
               {tr("patientsStaff.qr")}
             </Button>
-          </a>
+          ) : null}
         </div>
       ),
     },
@@ -159,11 +164,20 @@ export function PatientListPage() {
     <div className="space-y-6">
       <PageHeader
         actions={
-          <Link to="/patients/register">
-            <Button asChild size="lg">
-              {tr("patientsStaff.registerPatient")}
-            </Button>
-          </Link>
+          <>
+            {user?.role === "admin" ? (
+              <Button onClick={() => setShowArchived(true)} size="lg" variant="secondary">
+                {tr("archived.title")}
+              </Button>
+            ) : null}
+            {canRegister ? (
+              <Link to="/patients/register">
+                <Button asChild size="lg">
+                  {tr("patientsStaff.registerPatient")}
+                </Button>
+              </Link>
+            ) : null}
+          </>
         }
         breadcrumbs={getBreadcrumbs(location.pathname)}
         description={tr("patientsStaff.searchFilterRegisteredPatients")}
@@ -175,7 +189,7 @@ export function PatientListPage() {
           action={
             hasFilters ? (
               <Button onClick={() => setFilters(EMPTY_FILTERS)} size="sm" variant="ghost">
-                <FiX aria-hidden="true" size={14} /> Clear filters
+                <FiX aria-hidden="true" size={14} /> {tr("visitHistory.clearFilters")}
               </Button>
             ) : null
           }
@@ -216,7 +230,19 @@ export function PatientListPage() {
           {!offline ? <Pagination limit={PAGE_SIZE} onChange={setPage} page={page} total={data.total} /> : null}
         </CardContent>
       </Card>
-      <FloatingActionButton label={tr("patientsStaff.addPatient")} to="/patients/register" />
+      {showArchived ? <ArchivedPatientsDialog onClose={() => setShowArchived(false)} onRestored={loadPatients} /> : null}
+      {canRegister ? <FloatingActionButton label={tr("patientsStaff.addPatient")} to="/patients/register" /> : null}
+      <Dialog onClose={() => setQrPatient(null)} open={Boolean(qrPatient)} size="sm" title={qrPatient ? tr("patientsStaff.qrFor", { name: qrPatient.name }) : ""}>
+        {qrPatient ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <PatientQrCode label={tr("patientsStaff.qrFor", { name: qrPatient.name })} size={220} value={qrPatient.qrCodeValue} />
+            <p className="text-sm text-fg-muted">{qrPatient.patientId}</p>
+            <Button onClick={() => window.print()} size="sm" variant="secondary">
+              {tr("patientsStaff.printQr")}
+            </Button>
+          </div>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

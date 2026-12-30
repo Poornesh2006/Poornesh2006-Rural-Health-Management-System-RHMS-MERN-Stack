@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
 
 export const ACCESS_TOKEN_KEY = "rhms-access-token";
 export const REFRESH_TOKEN_KEY = "rhms-refresh-token";
@@ -96,4 +96,22 @@ api.interceptors.response.use(
       refreshPromise = null;
     }
   },
+);
+
+/** Heard by the toast area, which confirms the save. */
+export const SAVED_EVENT = "rhms-saved";
+
+/**
+ * Same as `api` for changes, and says "Saved" when the server accepts them.
+ * Failures that a page doesn't handle itself are shown by the toast area too.
+ */
+export const saving = Object.fromEntries(
+  ["post", "put", "patch", "delete"].map((method) => [
+    method,
+    async (...args) => {
+      const response = await api[method](...args);
+      window.dispatchEvent(new Event(SAVED_EVENT));
+      return response;
+    },
+  ]),
 );

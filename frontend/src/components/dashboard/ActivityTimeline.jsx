@@ -19,7 +19,7 @@ export function ActivityTimeline({ activities = [] }) {
             </div>
             <div className="pb-4">
               <p className="text-sm font-medium text-[var(--color-foreground-muted)]">{activity.time}</p>
-              <h4 className="mt-1 font-semibold text-[var(--color-foreground)]">{activity.title}</h4>
+              <h3 className="mt-1 font-semibold text-[var(--color-foreground)]">{activity.title}</h3>
               <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{activity.note}</p>
             </div>
           </div>

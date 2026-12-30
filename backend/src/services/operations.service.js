@@ -1,3 +1,4 @@
+import { escapeRegex } from "../utils/security.js";
 import { Appointment } from "../models/appointment.model.js";
 import { Alert } from "../models/alert.model.js";
 import { DocumentVerification } from "../models/document-verification.model.js";
@@ -18,7 +19,7 @@ import {
   updateFollowUpTaskSchema,
   updateShiftHandoverSchema,
 } from "../validators/operations.validator.js";
-import { generateAuditId } from "../utils/id-generator.js";
+import { generateAuditId, generatePublicToken } from "../utils/id-generator.js";
 
 function scoreMatch({ patient, query }) {
   let score = 0;
@@ -68,10 +69,10 @@ export const operationsService = {
       facilityRef: tenant.facilityId,
       deletedAt: null,
       $or: [
-        ...(fullName ? [{ fullName: new RegExp(fullName, "i") }] : []),
+        ...(fullName ? [{ fullName: new RegExp(escapeRegex(fullName), "i") }] : []),
         ...(query.phone ? [{ phone: query.phone }] : []),
-        ...(query.village ? [{ "address.village": new RegExp(query.village, "i") }] : []),
-        ...(query.guardianName ? [{ guardianName: new RegExp(query.guardianName, "i") }] : []),
+        ...(query.village ? [{ "address.village": new RegExp(escapeRegex(query.village), "i") }] : []),
+        ...(query.guardianName ? [{ guardianName: new RegExp(escapeRegex(query.guardianName), "i") }] : []),
       ],
     }).sort({ updatedAt: -1 }).limit(6).lean();
 
@@ -93,7 +94,7 @@ export const operationsService = {
   async createFollowUpTask(payload, actor, tenant) {
     const parsed = createFollowUpTaskSchema.parse(payload);
     const task = await FollowUpTask.create({
-      taskNumber: generateAuditId("FUP"),
+      taskNumber: await generateAuditId("FUP"),
       ...parsed,
       dueDate: new Date(parsed.dueDate),
       organizationRef: tenant.organizationId,
@@ -132,7 +133,7 @@ export const operationsService = {
   async createShiftHandover(payload, actor, tenant) {
     const parsed = createShiftHandoverSchema.parse(payload);
     const handover = await ShiftHandover.create({
-      handoverNumber: generateAuditId("HND"),
+      handoverNumber: await generateAuditId("HND"),
       ...parsed,
       dueTime: parsed.dueTime ? new Date(parsed.dueTime) : null,
       outgoingStaffRef: actor.sub,
@@ -227,7 +228,7 @@ export const operationsService = {
   async createAlert(payload, actor, tenant) {
     const parsed = createAlertSchema.parse(payload);
     const alert = await Alert.create({
-      alertNumber: generateAuditId("ALT"),
+      alertNumber: await generateAuditId("ALT"),
       ...parsed,
       organizationRef: tenant.organizationId,
       facilityRef: tenant.facilityId,
@@ -289,8 +290,8 @@ export const operationsService = {
   async createDocumentVerification(payload, actor, tenant) {
     const parsed = createDocumentVerificationSchema.parse(payload);
     const verification = await DocumentVerification.create({
-      verificationCode: generateAuditId("DOC"),
-      publicToken: generateAuditId("VFY").toLowerCase(),
+      verificationCode: await generateAuditId("DOC"),
+      publicToken: generatePublicToken("vfy"),
       ...parsed,
       issueDate: parsed.issueDate ? new Date(parsed.issueDate) : new Date(),
       organizationRef: tenant.organizationId,
@@ -327,12 +328,13 @@ export const operationsService = {
 
   async globalSearch(query, tenant) {
     const parsed = searchSchema.parse(query);
-    const regex = new RegExp(parsed.q, "i");
+    const regex = new RegExp(escapeRegex(parsed.q), "i");
     const [patients, households, appointments, users] = await Promise.all([
       Patient.find({ facilityRef: tenant.facilityId, $or: [{ fullName: regex }, { patientId: regex }, { phone: regex }, { "address.village": regex }] }).limit(5).lean(),
       Household.find({ facilityRef: tenant.facilityId, $or: [{ familyName: regex }, { village: regex }, { householdId: regex }] }).limit(5).lean(),
       Appointment.find({ facilityRef: tenant.facilityId, $or: [{ appointmentNumber: regex }, { patientId: regex }, { doctorName: regex }] }).limit(5).lean(),
-      User.find({ activeFacilityRef: tenant.facilityId, $or: [{ fullName: regex }, { email: regex }], isActive: true }).limit(5).lean(),
+      // Staff only: patients have their own section, and archived ones must not show up here.
+      User.find({ role: { $ne: "patient" }, activeFacilityRef: tenant.facilityId, $or: [{ fullName: regex }, { email: regex }], isActive: true }).limit(5).lean(),
     ]);
 
     return {

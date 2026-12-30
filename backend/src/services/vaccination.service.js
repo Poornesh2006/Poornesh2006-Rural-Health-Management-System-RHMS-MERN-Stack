@@ -1,5 +1,5 @@
-import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
+import { beginWork } from "../db/transaction.js";
 import { Patient } from "../models/patient.model.js";
 import { VaccineBatch } from "../models/vaccine-batch.model.js";
 import { Vaccine } from "../models/vaccine.model.js";
@@ -45,7 +45,7 @@ export const vaccinationService = {
     const parsed = vaccinePayloadSchema.parse(payload);
     const vaccine = await vaccinationRepository.createVaccine({
       ...parsed,
-      vaccineCode: generateVaccineCode(),
+      vaccineCode: await generateVaccineCode(),
     });
     await auditService.record({ actor, action: "vaccine_created", resourceType: "vaccine", resourceId: vaccine.vaccineCode });
     return vaccine;
@@ -180,8 +180,8 @@ export const vaccinationService = {
   async administerVaccination(payload, actor) {
     ensureRole(actor, [ROLES.ADMIN, ROLES.HEALTH_WORKER, ROLES.DOCTOR]);
     const parsed = administerVaccinationSchema.parse(payload);
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    const work = await beginWork();
+    const { session } = work;
     try {
       const patient = await Patient.findOne({ patientId: parsed.patientId }).session(session);
       if (!patient) {
@@ -264,7 +264,7 @@ export const vaccinationService = {
           adverseEventNotes: parsed.adverseEventNotes,
           nextDoseDate,
           scheduleReference: schedule?._id || null,
-          certificateNumber: generateCertificateNumber(),
+          certificateNumber: await generateCertificateNumber(),
           notes: parsed.notes,
           village: patient.address?.village || "",
         },
@@ -285,11 +285,12 @@ export const vaccinationService = {
         },
       ], { session });
 
-      await session.commitTransaction();
+      await work.commit();
 
       await notificationService.create({
-        title: "Vaccination administered",
-        description: `${vaccine.vaccineName} dose ${record.doseNumber} recorded for ${patient.patientId}`,
+        titleKey: "staffAlert.vaccinated.title",
+        messageKey: "staffAlert.vaccinated.message",
+        vars: { vaccine: vaccine.vaccineName, dose: record.doseNumber, patientId: patient.patientId },
         audienceRole: ROLES.HEALTH_WORKER,
         entityType: "vaccination",
         entityId: record.certificateNumber,
@@ -300,10 +301,10 @@ export const vaccinationService = {
       await auditService.record({ actor, action: "vaccination_administered", resourceType: "vaccination", resourceId: record.certificateNumber });
       return record.toObject();
     } catch (error) {
-      await session.abortTransaction();
+      await work.abort();
       throw error;
     } finally {
-      session.endSession();
+      work.end();
     }
   },
 
