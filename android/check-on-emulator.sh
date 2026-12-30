@@ -14,6 +14,8 @@ adb shell dumpsys package com.android.chrome | grep -m1 versionName
 adb shell "echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome
 
+# A slow emulator shows "isn't responding" boxes for its own apps on top of ours.
+adb shell settings put global hide_error_dialogs 1
 check "installs" "adb install rhms.apk | grep -q Success"
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 sleep 20
