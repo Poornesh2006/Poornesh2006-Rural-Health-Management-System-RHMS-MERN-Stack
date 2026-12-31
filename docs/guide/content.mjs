@@ -95,7 +95,7 @@ page("users", "Sign in", `${patient}${row(phone("login-phone", { from: 1, cap: "
 
 page("users", "Book a visit", `${patient}${row(phone("book-1", { from: 1, cap: "Open Visits" }), phone("book-2", { from: 2, cap: "Doctor, day, time" }), phone("book-3", { from: 5, cap: "Your reason" }), phone("book-4", { from: 7, cap: "Booked" }))}
   ${steps(["Tap <b>Visits</b> at the bottom, then <b>Book a visit</b>.", "Choose a doctor.", "Choose a day.", "Choose a free time. Taken times are grey.", "Write why you are coming.", "Tap <b>Book this time</b>.", "Your visit is in the list, and a message confirms it.", "Plans changed? Tap <b>Cancel</b>, up to one hour before."])}
-  ${await film("booking", "Booking a visit", 20)}`, { id: "booking" });
+  ${await film("booking", "Booking a visit", 21)}`, { id: "booking" });
 
 page("users", "Prescriptions and medicines", `${patient}${row(phone("prescriptions-phone", { from: 1, cap: "My record, Prescriptions" }), phone("medicines-phone", { cap: "Home, Today's medicines" }), phone("timeline-phone", { cap: "My record, Timeline" }))}
   ${steps(["Open <b>My record</b>, then <b>Prescriptions</b>. Tap <b>Download prescription</b> to save it as a PDF.", "On the home page, tap <b>Taken</b> after each dose. Pressed by mistake? Tap Undo.", "The <b>Timeline</b> tab shows every visit, report and medicine in order."])}
@@ -185,7 +185,7 @@ page("users", "Administrator: overview and analytics", `${admin}${shot("insights
 page("users", "Message Center", `${admin}${shot("messages-1", { from: 1, cap: "Message Center" })}
   ${steps(["<b>Sent messages</b> lists everything the app has sent.", "<b>Delivery rate</b> shows how many arrived.", "<b>Connections</b> shows which services are switched on."])}
   ${shot("messages-log", { cap: "Each message, with its result. A failed one can be sent again." })}
-  ${await film("message-center", "The Message Center", 29)}`, { id: "message-center", cls: "dense" });
+  ${await film("message-center", "The Message Center", 30)}`, { id: "message-center", cls: "dense" });
 
 page("users", "Wording and announcements", `${admin}${row(shot("templates-1", { zoom: PAGE, from: 1, cap: "Message wording" }), shot("templates-2", { zoom: [14, 0, 72, 100], from: 2, cap: "Edit with a live preview" }))}
   ${steps(["Choose a channel and a language, then press <b>Edit</b>.", "Change the words. The preview shows what the patient will see."])}
@@ -344,7 +344,7 @@ page("credits", "Contact and credits", `${opener("credits")}
   <div class="by"><p>${project.name}</p><h3>Project team</h3>${project.team.map((person) => `<p class="member"><b>${person.registerNumber}</b> – ${person.name}</p>`).join("")}<p>${project.department}</p></div>
   ${cards([
     ["cloud", "The live site", `<a href="https://rhms-village-clinic.onrender.com">rhms-village-clinic.onrender.com</a>`, "teal"],
-    ["play", "This guide, with films", `<a href="https://rhms-village-clinic.onrender.com/guide/">rhms-village-clinic.onrender.com/guide</a>`, "amber"],
+    ["play", "This guide, with films", `<a href="https://rhms-village-clinic.onrender.com/guide/how-to/">rhms-village-clinic.onrender.com/guide/how-to</a>`, "amber"],
     ["file", "The code", `<a href="https://github.com/Poornesh2006/Poornesh2006-Rural-Health-Management-System-RHMS-MERN-Stack">The project on GitHub</a>`, "blue"],
     ["chat", "Contact", `Open an <a href="https://github.com/Poornesh2006/Poornesh2006-Rural-Health-Management-System-RHMS-MERN-Stack/issues">issue on GitHub</a> with a question or an idea`, "rose"],
   ], "two")}

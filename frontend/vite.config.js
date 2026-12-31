@@ -23,7 +23,7 @@ const siteFiles = {
     tags: process.env.VITE_API_URL ? [{ tag: "link", attrs: { rel: "preconnect", href: new URL(process.env.VITE_API_URL).origin, crossorigin: "" } }] : [],
   }),
   generateBundle() {
-    const pages = ["/", "/about", "/download", "/signup", "/login", "/privacy", "/terms", "/guide/"];
+    const pages = ["/", "/about", "/download", "/signup", "/login", "/privacy", "/terms", "/guide/", "/guide/how-to/", "/guide/videos/"];
     this.emitFile({ type: "asset", fileName: "offline.html", source: offlinePage() });
     this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\nDisallow: /stop/\nSitemap: ${siteUrl}/sitemap.xml\n` });
     this.emitFile({

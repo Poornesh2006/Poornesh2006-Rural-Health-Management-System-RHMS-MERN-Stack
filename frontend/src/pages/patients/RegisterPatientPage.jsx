@@ -107,7 +107,6 @@ export function RegisterPatientPage() {
       <form className="space-y-6" onSubmit={handleSubmit}>
         <PatientFormFields form={formState} onChange={(field, value) => setFormState((current) => ({ ...current, [field]: value }))} onCheck={runDuplicateCheck} />
 
-        {checkingDuplicates ? <p className="text-sm text-[var(--color-foreground-muted)]">{tr("modulesPage.checkingSimilarPatientRecords")}</p> : null}
         {duplicateMatches.length ? (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
             <div className="flex items-start gap-3">
@@ -139,6 +138,8 @@ export function RegisterPatientPage() {
             <Button asChild className="w-full" size="lg" variant="secondary">{tr("modulesPage.backPatientList")}</Button>
           </Link>
         </div>
+        {/* Below the buttons: above them, it would push the button away while it is being pressed. */}
+        {checkingDuplicates ? <p className="text-sm text-[var(--color-foreground-muted)]">{tr("modulesPage.checkingSimilarPatientRecords")}</p> : null}
       </form>
     </div>
   );

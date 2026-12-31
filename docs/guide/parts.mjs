@@ -5,7 +5,6 @@ import QRCode from "qrcode";
 import { icon, logo, scene } from "./art.mjs";
 import { LIVE, SHOTS } from "./settings.mjs";
 
-export const GUIDE = `${LIVE}/guide/`;
 const shots = JSON.parse(readFileSync(join(SHOTS, "positions.json"), "utf8"));
 export const used = new Map();
 /** Parts of a computer screen worth showing larger: the page without its menu, or the open window. */
@@ -71,12 +70,10 @@ export const p = (text) => `<p>${text}</p>`;
 export const cards = (items, cls = "") => `<div class="cards ${cls}">${items.map(([name, title, text, color = "teal"]) => `<div class="card c-${color}"><span class="chip">${icon(name, 22)}</span><h4>${title}</h4><p>${text}</p></div>`).join("")}</div>`;
 export const role = (name, who, color) => `<p class="role c-${color}">${icon(name, 17)} ${who}</p>`;
 
-export const FILMS = [];
 /** A film: plays on the web page; on paper a picture, a QR code and a link. */
 export async function film(name, title, seconds) {
-  const link = `${GUIDE}#film-${name}`;
-  FILMS.push(name);
+  const link = `${LIVE}/guide/videos/#${name}`;
   const code = await QRCode.toString(link, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0b4f4a", light: "#ffffff" } });
-  return `<aside class="film" id="film-${name}"><div class="poster"><img src="films/${name}.jpg" alt="Still from the film: ${title}" loading="lazy"><span>${icon("play", 34)}</span></div><video controls playsinline preload="none" poster="films/${name}.jpg" src="films/${name}.mp4"></video><div class="scan"><p class="watch">Watch it</p><h4>${title}</h4><p>${seconds} seconds, no sound. <span class="paper">Scan the code, or open:</span></p><p class="paper"><a href="${link}">${link.replace("https://", "")}</a></p></div><a class="qr paper" href="${link}" aria-label="Open the film">${code}</a></aside>`;
+  return `<aside class="film" id="film-${name}"><div class="poster"><img src="../videos/films/${name}.jpg" alt="Still from the film: ${title}" loading="lazy"><span>${icon("play", 34)}</span></div><video controls playsinline preload="none" poster="../videos/films/${name}.jpg" src="../videos/films/${name}.mp4"></video><div class="scan"><p class="watch">Watch it</p><h4>${title}</h4><p>${seconds} seconds, no sound. <span class="paper">Scan the code, or open:</span></p><p class="paper"><a href="${link}">${link.replace("https://", "")}</a></p></div><a class="qr paper" href="${link}" aria-label="Open the film">${code}</a></aside>`;
 }
 export { icon, logo, scene };

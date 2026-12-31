@@ -1,5 +1,5 @@
 /*
- * Films the five short walkthroughs with Playwright (start serve.mjs, then
+ * Films the short walkthroughs with Playwright (start serve.mjs, then
  * capture.mjs first). The real app runs inside a drawn phone or laptop.
  *   FFMPEG=path/to/ffmpeg node docs/guide/walkthroughs.mjs [name ...]
  */
@@ -227,6 +227,41 @@ await film("install", { title: "Install it on your phone", role: "patient", star
   await s.screen("");
   await s.say("It opens full screen, and still opens without internet.", 1200);
   await s.tap(s.app.getByRole("link", { name: "Health" }).last(), 2200);
+});
+
+await film("registration", { title: "Front desk: register a new patient", role: "receptionist", desktop: true, start: "/patients/register", steps: 5 }, async (s) => {
+  await s.say("Open Register Patient and type the name.", 200);
+  await s.write(s.app.getByLabel("First name").first(), "Thenmozhi");
+  await s.write(s.app.getByLabel("Last name or initial").first(), "G");
+  await s.say("Add the gender, date of birth, phone and village.", 200);
+  await s.choose(s.app.getByLabel("Gender").first(), "female");
+  await s.point(s.app.getByLabel("Date of birth").first());
+  await s.app.getByLabel("Date of birth").first().fill("1984-06-18");
+  await s.write(s.app.getByLabel("Phone").first(), "9755500146");
+  await s.write(s.app.getByLabel("Village").first(), "Kalguddapatti");
+  await s.say("Press Create patient record.", 200);
+  await s.tap(s.app.getByRole("button", { name: "Create patient record" }), 2200);
+  await s.say("The patient gets an ID number that never repeats, and a QR card.", 1800);
+  await s.point(s.app.getByText(/RPHC-PAT-\d{4}-\d{6}/).first());
+  await wait(1200);
+  await s.say("From now on, one search or one scan opens the whole record.", 2600);
+});
+
+await film("admin-dashboard", { title: "Administrator: the clinic overview", role: "admin", desktop: true, start: "/", steps: 5 }, async (s) => {
+  const roll = (target) => target.evaluate((node) => window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - 100, behavior: "smooth" }));
+  await s.app.getByText("Quick actions").first().waitFor();
+  await s.say("The home page shows today: appointments, waiting patients and stock.", 2600);
+  await s.open("/insights");
+  await s.app.getByText("Visits per day").first().waitFor();
+  await s.say("Clinic overview: visits, income and messages in charts.", 2400);
+  await s.say("Change the period to see the trend.", 200);
+  await s.tap(s.app.getByText("30 days").first(), 2000);
+  await s.say("Scroll for more charts.", 200);
+  await roll(s.app.locator("h2, h3").nth(4));
+  await wait(1900);
+  await roll(s.app.locator("h2, h3").last());
+  await wait(2200);
+  await s.say("Every number is counted from the database, never typed in.", 2600);
 });
 
 await film("message-center", { title: "Administrator: the Message Center", role: "admin", desktop: true, start: "/messages", steps: 5 }, async (s) => {

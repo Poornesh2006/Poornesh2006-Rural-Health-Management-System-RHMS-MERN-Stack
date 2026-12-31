@@ -4,7 +4,9 @@ A complete clinic system for rural primary health centres: patients book visits 
 
 **Live site:** https://rhms-village-clinic.onrender.com (the free server may need a minute to wake up)
 
-**Project guide:** [read it online](https://rhms-village-clinic.onrender.com/guide/) or [open the PDF](docs/Project-Guide.pdf). It explains every role step by step, with pictures.
+**Study guide:** [read it online](https://rhms-village-clinic.onrender.com/guide/) or [open the PDF](docs/RHMS-Study-Guide.pdf). It explains the whole project: features, code, database, API, reminders and security, with [films](https://rhms-village-clinic.onrender.com/guide/videos/) and [questions for a review](docs/RHMS-Viva-QA.pdf).
+
+**How to use the app:** [read it online](https://rhms-village-clinic.onrender.com/guide/how-to/) or [open the PDF](docs/Project-Guide.pdf). It explains every role step by step, with pictures.
 
 | Patient home | Front desk check-in | Consultation |
 | --- | --- | --- |

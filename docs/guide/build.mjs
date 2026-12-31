@@ -1,7 +1,8 @@
 /*
- * Builds the guide from content.mjs:
- *   frontend/public/guide/   the web page, shown at /guide on the site
- *   docs/Project-Guide.pdf   the A4 guide
+ * Builds the how-to guide from content.mjs:
+ *   frontend/public/guide/how-to/   the web page, shown at /guide/how-to on the site
+ *   docs/Project-Guide.pdf          the A4 guide
+ * Its films are the ones of the study guide: run study/build.mjs first.
  * Reports any page whose content does not fit.
  */
 import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -10,15 +11,15 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import "./content.mjs";
-import { CHAPTERS, FILMS, logo, pages, used } from "./parts.mjs";
-import { CLINIC, HERE, LIVE, LIVE_API, ROOT, SHOTS, VIDEO } from "./settings.mjs";
+import { CHAPTERS, logo, pages, used } from "./parts.mjs";
+import { CLINIC, HERE, LIVE, LIVE_API, ROOT, SHOTS } from "./settings.mjs";
 
 const { clinic, project } = JSON.parse(readFileSync(CLINIC, "utf8"));
 const title = project.name;
-const OUT = join(ROOT, "frontend/public/guide");
+const OUT = join(ROOT, "frontend/public/guide/how-to");
 const PDF = join(ROOT, "docs/Project-Guide.pdf");
 rmSync(OUT, { recursive: true, force: true, maxRetries: 3 }); // made again below, so no old picture stays
-for (const folder of ["img", "films", "fonts"]) mkdirSync(join(OUT, folder), { recursive: true });
+for (const folder of ["img", "fonts"]) mkdirSync(join(OUT, folder), { recursive: true });
 const FIRST = 3; // cover, contents, then the first chapter
 
 const anchor = (index) => pages[index].id || (firstOf(pages[index].chapter) === index ? pages[index].chapter : `page-${index + FIRST}`);
@@ -48,12 +49,12 @@ const html = `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RHMS Project Guide</title>
 <meta name="description" content="How RHMS – Rural Primary Health and Visit History Management System works: features, step-by-step guides for each role, short films and the technology behind it.">
-<link rel="canonical" href="${LIVE}/guide/"><link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta property="og:title" content="RHMS Project Guide"><meta property="og:description" content="One app for a village clinic, explained step by step."><meta property="og:image" content="${LIVE}/guide/img/insights.jpg">
+<link rel="canonical" href="${LIVE}/guide/how-to/"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="RHMS Project Guide"><meta property="og:description" content="One app for a village clinic, explained step by step."><meta property="og:image" content="${LIVE}/guide/how-to/img/insights.jpg">
 <meta name="theme-color" content="#0f766e"><link rel="stylesheet" href="guide.css">
 </head>
 <body>
-<div class="bar">${logo(30)}<b>RHMS Guide</b><a class="home" href="/">Open the app</a><a href="#contents">Contents</a><a class="get" href="Project-Guide.pdf">PDF</a></div>
+<div class="bar">${logo(30)}<b>RHMS Guide</b><a class="home" href="/">Open the app</a><a href="../">Study guide</a><a href="#contents">Contents</a><a class="get" href="Project-Guide.pdf">PDF</a></div>
 ${coverHtml}
 ${contents}
 <main>${pages.map(section).join("\n")}</main>
@@ -79,10 +80,6 @@ for (const [file, { name, zoom }] of pictures) {
   await source.resize({ width: Math.min(target, width) }).jpeg({ quality: 82, mozjpeg: true }).toFile(join(OUT, "img", `${file}.jpg`));
 }
 await sharp(join(ROOT, "frontend/public/icons/icon-192.png")).toFile(join(OUT, "img/app-icon.png"));
-for (const name of FILMS) {
-  await sharp(join(VIDEO, name, "poster.jpg")).resize({ width: 1100 }).jpeg({ quality: 82 }).toFile(join(OUT, "films", `${name}.jpg`));
-  copyFileSync(join(ROOT, "docs/walkthroughs", `${name}.mp4`), join(OUT, "films", `${name}.mp4`));
-}
 const fonts = join(ROOT, "node_modules/@fontsource");
 for (const weight of [400, 600, 700]) copyFileSync(join(fonts, `inter/files/inter-latin-${weight}-normal.woff2`), join(OUT, `fonts/inter-${weight}.woff2`));
 for (const weight of [400, 700]) copyFileSync(join(fonts, `noto-sans-tamil/files/noto-sans-tamil-tamil-${weight}-normal.woff2`), join(OUT, `fonts/tamil-${weight}.woff2`));
