@@ -1,0 +1,293 @@
+/* Chapters 1 to 7. */
+import { PAGE } from "../parts.mjs";
+import * as draw from "./charts.mjs";
+import { beside, big, cards, chain, chapter, figure, film, flow, h, honest, icon, key, lead, list, p, phone, remember, row, say, shot, t, table, tamil, walk } from "./kit.mjs";
+
+/* ---------------------------------------------------------------- 1 */
+chapter("overview", "The project in one page", "Problem, solution, users and the 30-second pitch", "village", "teal", [
+  lead("RHMS is a web app for a village health centre. It keeps every patient's visits, medicines and test results in one place, and it reminds patients to come back and to take their medicines."),
+  figure(draw.papervsapp(), "What changes when the paper register becomes RHMS"),
+  say("RHMS is one app for a village health centre. The front desk registers a patient once and gives a health ID with a QR card. The doctor sees the full history and writes the prescription on screen. From that prescription, the system makes reminders by itself: the evening before the next visit, on the morning of the visit, and at each medicine time. It works in English and Tamil, on any phone or computer, installs like an app, and keeps opening when the internet drops. It is live today."),
+  table(["Question", "Short answer"], [
+    ["Problem", "Paper registers. History is hard to find, and patients miss follow-up visits and medicines."],
+    ["Solution", "One shared record for each patient, and automatic reminders in the patient's language."],
+    ["Users", "Administrator, doctor, nurse, village health nurse (VHN), receptionist, pharmacist, lab technician, patient."],
+    ["Main features", "Registration and health ID, booking and queue, consultation, prescription, pharmacy, laboratory, vaccination, billing, reminders, family accounts, reports."],
+    ["Built with", "React (screens), Node.js and Express (server), MongoDB (database)."],
+    ["Live at", "rhms-village-clinic.onrender.com"],
+  ]),
+  big([["8", "user roles"], ["287", "API addresses"], ["64", "database collections"], ["11", "kinds of reminder"], ["2", "languages, English and Tamil"], ["156", "screen files (React)"]]),
+  honest("Email, in-app and phone notifications are connected on the live site. SMS and WhatsApp are written in the code but **not connected**, because no SMS company account was set up. All patients on the live site are invented people."),
+  await film("system-flow"),
+  tamil(["RHMS என்பது கிராம ஆரம்ப சுகாதார நிலையத்துக்கான ஒரு செயலி. நோயாளியின் வருகை, மருந்து, பரிசோதனை முடிவுகள் அனைத்தும் ஒரே இடத்தில் இருக்கும்.", "அடுத்த வருகைக்கும் மருந்து நேரத்துக்கும் தானாகவே நினைவூட்டல் செல்லும்.", "தமிழ், ஆங்கிலம் இரண்டிலும் இயங்கும்; கைபேசியிலும் கணினியிலும் நிறுவலாம்."]),
+]);
+
+/* ---------------------------------------------------------------- 2 */
+chapter("problem", "Problem and motivation", "Why a village health centre needs this", "care", "rose", [
+  lead("A primary health centre (PHC) is often the only clinic near a village. Many of its records are still written in a paper book."),
+  cards([
+    ["file", "History is hard to find", "The doctor asks what medicine was given last time. The answer is on some page of an old book.", "amber"],
+    ["calendar", "Follow-ups are missed", "Sugar and blood pressure need regular checks. Nobody tells the patient that the date is near.", "rose"],
+    ["pill", "Medicines are skipped", "Doses are forgotten, or the strip runs out before the next visit.", "rose"],
+    ["user", "The same person twice", "A new page is started each time, so allergies written earlier are not seen.", "amber"],
+    ["cloud", "Weak internet", "A system that needs the internet all the time will stop work in a village.", "blue"],
+    ["language", "Language", "Many patients are happier reading Tamil than English.", "violet"],
+  ]),
+  h("One patient's story"),
+  p("Selvi (an invented patient in our data) has diabetes. On paper, this is what can go wrong. With RHMS, each step has an answer."),
+  table(["What can go wrong", "What RHMS does"], [
+    ["She forgets the date of her next visit", "Reminder at 6 PM the day before, and at 7 AM on the day"],
+    ["She misses the visit anyway", "At 8 PM she gets a gentle message, and the doctor gets an alert"],
+    ["She forgets her night tablet", "Reminder at the dose time, with a Taken button"],
+    ["The strip finishes early", "Refill reminder 2 days before it runs out"],
+    ["Her daughter lives in another town", "Family account: the daughter sees the record and gets the reminders"],
+    ["Her sugar is high at home", "She types the reading; the app says High and the doctor sees it"],
+  ]),
+  figure(draw.dayClock(), "When reminders go out during a day (clinic time)"),
+  h("Objectives"),
+  list(["One record for each patient, with one health ID.", "Show the full history in seconds to the doctor.", "Never lose a follow-up: reminders are made from the prescription, without extra typing.", "Easy for everyone: Tamil, large buttons, works on a small phone.", "Keep patient data private, with a role for each worker."]),
+  h("What is new in our project"),
+  list(["The **prescription itself creates the reminders**. The doctor does no extra work.", "**Family accounts**: one phone can look after parents and children, with permission.", "**Tamil everywhere**: screens, names in Tamil script, messages and announcements.", "**One website is also the app**: install it from the site, no app store needed.", "**Every message is logged**: sent, delivered or failed, with the reason."]),
+  key("The aim is not only to store records. The aim is that the patient **comes back** and **takes the medicine**."),
+  honest("We did not run a survey or measure missed visits before and after. If someone asks for numbers, say: this is a working system, and a trial in a real health centre is the next step."),
+  tamil(["காகிதப் பதிவேட்டில் பழைய விவரங்களைத் தேடுவது கடினம்; அடுத்த வருகையை நோயாளிகள் மறந்து விடுகிறார்கள்.", "RHMS ஒவ்வொரு நோயாளிக்கும் ஒரே பதிவையும், தானியங்கி நினைவூட்டலையும் தருகிறது.", "நோக்கம்: நோயாளி திரும்ப வர வேண்டும், மருந்தைச் சரியாக எடுக்க வேண்டும்."]),
+]);
+
+/* ---------------------------------------------------------------- 3 */
+const TOP = [0, 5.5, 100, 47];
+const wide = (items) => `<div class="duo" data-split>${items.map(([name, title, text, zoom = PAGE]) => `<div class="feat">${shot(name, { zoom, alt: title })}<h4>${title}</h4><p>${t(text)}</p></div>`).join("")}</div>`;
+const small = (items) => `<div class="trio3" data-split>${items.map(([name, title, text, zoom = TOP]) => `<div class="feat">${shot(name, { kind: "phone", zoom, alt: title })}<h4>${title}</h4><p>${t(text)}</p></div>`).join("")}</div>`;
+chapter("features", "Features", "Every feature, with its real screen", "book", "blue", [
+  figure(draw.featureMap(), "All features on one page"),
+  h("For patients"),
+  small([
+    ["signup-2", "Sign up", "A new patient makes an account with a phone number, an email and a 6-digit code. After that, sign in with the password or a new code."],
+    ["book-2", "Book a visit", "Pick a doctor, a day and a free time. A time that is taken cannot be pressed.", [0, 9, 100, 47]],
+    ["home-phone", "Home page", "The next visit and today's medicines are on top. That is what the patient needs first."],
+    ["medicines-phone", "Medicines", "Each dose of today with its time. Press Taken when done, or Undo after a mistake."],
+    ["reminder-settings", "Reminder choices", "Each kind of reminder can be turned on or off. Dose times can be changed to suit the family."],
+    ["notifications-phone", "Notifications", "Every reminder is also kept in the bell, so nothing is lost if the phone was off."],
+    ["timeline-phone", "Medical timeline", "Visits, medicines, results and vaccines in date order, with filters."],
+    ["prescriptions-phone", "Prescriptions", "Each prescription can be downloaded as a PDF."],
+    ["reports-phone", "Reports", "Lab results, scans and letters that the clinic uploaded (PDF or picture)."],
+    ["health-1", "Home readings", "Blood pressure, sugar, weight, temperature and pulse. The app says Normal, Low, High or urgent."],
+    ["health-chart", "Charts", "A line for a week, a month or 3 months, with the usual range marked."],
+    ["family-1", "Family accounts", "Look after a parent or child from your own phone. The other person or the clinic must agree."],
+    ["card-phone", "Clinic card", "A QR code to show at the front desk. The code holds a random number, no health details."],
+    ["bills-phone", "Bills", "What was paid, what is due, and the receipt as a PDF."],
+    ["feedback-phone", "Feedback", "One to five stars after a visit. The doctor and administrator can read it."],
+    ["home-tamil", "Tamil", "One tap changes every screen, and also the language of messages."],
+    ["home-dark", "Dark mode", "Easier on the eyes at night. The choice is saved with the account."],
+    ["offline-phone", "No internet", "The app still opens, and tells you clearly that you are offline.", [0, 0, 100, 47]],
+  ]),
+  h("At the front desk"),
+  wide([
+    ["desk-home", "Front desk home", "Who should have come, who is waiting, the average wait and the money received today."],
+    ["register", "Register a patient", "Name, age, phone, village, allergies. The app warns if the same person may already exist."],
+    ["patient-file", "Patient file", "The health ID, warnings such as allergies, and tabs for everything else."],
+    ["checkin-2", "Check-in", "Scan the QR card or type the phone number, then give a token."],
+    ["queue", "Queue", "Waiting patients in order. Urgent patients can be moved up."],
+    ["waiting-room", "Waiting-room screen", "A TV can show the tokens. It shows **no names**, for privacy.", [0, 0, 100, 100]],
+    ["appointments", "Appointments", "Confirm, move, cancel or mark as missed. The patient is told by a message."],
+    ["calendar", "Calendar", "All bookings of the week, by doctor."],
+    ["billing-3", "Bills and payment", "Add items from the price list. Take cash, UPI, card or insurance, also in parts.", [19, 0, 62, 100]],
+    ["paper-receipt", "Receipt", "A clean PDF. If the clinic has a UPI ID, the bill has a payment link.", [0, 0, 100, 43]],
+  ]),
+  h("For doctors"),
+  wide([
+    ["doctor-home", "Doctor's day", "Today's patients, follow-ups of the week, and patients who missed doses."],
+    ["consult-2", "Consultation", "Complaint, readings, diagnosis and advice on one page. Allergies stay in view."],
+    ["consult-3", "Prescription", "Medicine, dose, morning, afternoon or night, and days. This also creates the reminders."],
+    ["next-visit", "Next visit", "One date and a reason. The reminder for it is made by itself.", [19, 0, 62, 100]],
+    ["record-timeline", "Patient history", "Everything about the patient in one line of time."],
+    ["paper-prescription", "Prescription PDF", "Printed with the clinic's address and the doctor's qualification.", [0, 0, 100, 43]],
+    ["referrals", "Referrals", "Send a patient to a bigger hospital, with permission noted and a letter as PDF."],
+    ["visit-history", "Visit history", "Search all visits by patient, doctor, date or diagnosis."],
+  ]),
+  h("Pharmacy, laboratory and village work"),
+  wide([
+    ["pharmacy-work", "Pharmacy", "Waiting prescriptions, stock by batch, low-stock and expiry warnings. The batch that expires first is used first."],
+    ["lab-work", "Laboratory", "Request, sample, result, second check, then the doctor's review."],
+    ["vaccination", "Vaccination", "Vaccines, batches, who is due, and coverage by village."],
+    ["households", "Households", "The VHN groups people by family and house."],
+    ["follow-ups", "Follow-up board", "Jobs such as a home visit or a call, with a due date."],
+    ["outreach", "Village camps", "Plan a health camp in a village and note how many people came."],
+    ["handovers", "Shift handover", "Notes for the next shift, so nothing is forgotten."],
+    ["today-at-phc", "Today at the PHC", "Warnings, follow-ups and handovers of the day on one page."],
+  ]),
+  h("For the administrator"),
+  wide([
+    ["insights", "Clinic overview", "Visits, income, missed appointments, waiting time and common illnesses, in charts."],
+    ["analytics", "Analytics", "Deeper numbers for patients, pharmacy, laboratory, vaccines and villages."],
+    ["messages-log", "Message Center", "The log of every email and message: queued, sent, delivered or failed."],
+    ["templates-1", "Message wording", "Change the text of each automatic message, in both languages."],
+    ["announcement", "Announcements", "Write to everyone, a village or one patient, now or later."],
+    ["reminder-log", "Reminder log", "Which reminder went to whom, and which was skipped, with the reason."],
+    ["reports", "Reports", "Ready-made reports as PDF, Excel or CSV."],
+    ["staff", "Staff accounts", "Add workers, choose their role, turn an account off."],
+    ["clinic-settings", "Clinic settings", "Name, address, phone, hours. Changes show on every page and paper."],
+    ["feedback", "Patient feedback", "Average stars and comments, by doctor."],
+    ["alerts", "Alert Center", "Low stock, late follow-ups and other warnings."],
+    ["verification", "Check a document", "Make and check a code that proves a paper came from this clinic."],
+  ]),
+  h("Smaller or early features"),
+  p("These screens exist and save to the database, but they are simple. Know their limits."),
+  table(["Screen", "What it really does today"], [
+    ["AI review page", "Makes a draft summary with **fixed rules, not with an AI model**. English only. Staff must accept or reject it."],
+    ["Platform, Devices", "Lists of clinics, switches and registered devices. The project is used with one main clinic."],
+    ["FHIR export", "Gives records in the FHIR format (a world standard). It is not connected to any government system."],
+    ["Backups", "Saves a copy of five main collections as a file on the server. The restore button only writes down the request; a person must do the restore."],
+  ], "dense"),
+  ...(await Promise.all(["booking", "message-center"].map(film))),
+  remember("If you forget the list, walk through one visit: **book, check in, consult, prescribe, dispense, pay, remind, follow up**."),
+  tamil(["நோயாளி: முன்பதிவு, மருந்து நினைவூட்டல், தன் பதிவுகள், குடும்பக் கணக்கு, வீட்டு அளவீடுகள்.", "பணியாளர்: பதிவு, டோக்கன், ஆலோசனை, மருந்துச் சீட்டு, மருந்தகம், ஆய்வகம், தடுப்பூசி, கட்டணம்.", "நிர்வாகி: வரைபடங்கள், செய்தி மையம், அறிக்கைகள், பணியாளர் கணக்குகள்."]),
+]);
+
+/* ---------------------------------------------------------------- 4 */
+const yes = '<span class="yes">✓</span>', no = '<span class="nope">–</span>';
+// Order: admin, doctor, nurse, VHN, reception, pharmacist, lab, patient (from frontend/src/config/navigation.js)
+const rights = [["Dashboard", "11111111"], ["Own record, bookings, bills, readings", "00000001"], ["Family accounts", "00000001"], ["Patients list and file", "11111110"], ["Register a patient", "11111000"], ["Visit history", "11101000"], ["Check-in", "11111000"], ["Appointments, calendar, queue", "11101000"], ["Billing", "10001100"], ["Consultation and prescription", "11000000"], ["Pharmacy", "11000100"], ["Laboratory", "11000010"], ["Vaccination", "11110000"], ["Referrals", "11000000"], ["Today at the PHC", "11111000"], ["Households", "10010000"], ["Follow-up board", "11110000"], ["Village camps", "10010000"], ["Shift handovers", "11111110"], ["Alert Center", "11000000"], ["Check a document", "10001000"], ["Reports", "11111110"], ["Analytics, AI review", "11000000"], ["Patient feedback (read)", "11000000"], ["Reminder log", "11000000"], ["Clinic overview", "10000000"], ["Message Center", "10000000"], ["Staff accounts", "10000000"], ["Platform, devices", "10000000"], ["Notifications, settings, help", "11111111"]];
+chapter("roles", "User roles", "Who can open what", "roles", "violet", [
+  lead("There are eight roles. A person has exactly one role. The menu shows only the screens of that role, and the server checks the role again."),
+  cards([
+    ["gear", "Administrator", "Runs the clinic system: staff, prices, messages, settings, reports.", "amber"],
+    ["stethoscope", "Doctor", "Sees patients, writes prescriptions, asks for tests, sets the next visit.", "teal"],
+    ["heart", "Nurse", "Check-in, queue, vaccines, follow-up jobs.", "rose"],
+    ["family", "Health worker (VHN)", "Households, village camps, vaccines and home follow-up.", "rose"],
+    ["desk", "Receptionist", "Registers, books, gives tokens, takes payment.", "blue"],
+    ["pill", "Pharmacist", "Gives out medicines, looks after stock.", "violet"],
+    ["flask", "Lab technician", "Samples and results.", "violet"],
+    ["user", "Patient", "Only their own record, and family members they are linked to.", "teal"],
+  ], "four"),
+  h("Role and permission table"),
+  table(["Screen", "Admin", "Doctor", "Nurse", "VHN", "Recep.", "Pharm.", "Lab", "Patient"], rights.map(([name, bits]) => [name, ...[...bits].map((bit) => (bit === "1" ? yes : no))]), "dense matrix"),
+  p("The table comes from `frontend/src/config/navigation.js`, the one list that the menu and the page guards both read."),
+  h("Where a role is checked"),
+  chain([["screen", "Menu", "Hides screens of other roles", "blue"], ["lock", "Page guard", "Typing the address does not help", "blue"], ["shield", "requireRoles", "The server says 403", "teal"], ["user", "Own record check", "Patients: only their data", "teal"]]),
+  key("Hiding a button is not security. The **server check** is the real protection. We tried 387 screen and role pairs that should be blocked: none opened."),
+  honest("For some actions the server allows all staff while the menu shows them to fewer roles. Example: every staff member may correct a patient's details through the API (`PATCH /patients/:patientId`), although the menu offers it to fewer people. Patients can never reach staff addresses."),
+  h("Home page for each role"),
+  `<div class="duo" data-split>${[["admin-home", "Administrator"], ["nurse-home", "Nurse"], ["pharmacist-home", "Pharmacist"], ["lab-home", "Lab technician"], ["vhn-home", "Health worker (VHN)"], ["desk-home-tamil", "Receptionist, in Tamil"]].map(([name, title]) => `<div class="feat">${shot(name, { cap: title, alt: title })}</div>`).join("")}</div>`,
+  tamil(["எட்டு வகைப் பயனர்கள்: நிர்வாகி, மருத்துவர், செவிலியர், கிராம சுகாதார செவிலியர், வரவேற்பாளர், மருந்தாளர், ஆய்வக நுட்பர், நோயாளி.", "ஒவ்வொருவரும் தமக்கான திரைகளை மட்டுமே திறக்க முடியும்; சேவையகம் மீண்டும் சரிபார்க்கும்.", "நோயாளி தன் பதிவையும், இணைக்கப்பட்ட குடும்பத்தினரின் பதிவையும் மட்டுமே பார்க்கலாம்."]),
+]);
+
+/* ---------------------------------------------------------------- 5 */
+chapter("architecture", "System architecture", "The parts and how they talk", "technology", "blue", [
+  lead("RHMS has three layers: the **frontend** (what you see), the **backend** (the rules) and the **database** (the memory). Around them are the jobs, the message companies and the hosting."),
+  figure(draw.architecture(), "The full picture. Arrows show who talks to whom."),
+  h("How one request travels"),
+  p("Example: the receptionist opens the patients list."),
+  chain([["screen", "Screen", "React asks for /patients", "rose"], ["key", "axios", "Adds the sign-in token", "rose"], ["shield", "Middleware", "Limits, login, role", "blue"], ["gear", "Service", "The rule of the clinic", "blue"], ["database", "MongoDB", "Finds the rows", "violet"], ["check", "Answer", "JSON goes back", "teal"]]),
+  walk([
+    "The page calls `useApi(\"/patients\")`. The file `services/api.js` adds the header `Authorization: Bearer …`.",
+    "`app.js` in the backend runs the general steps: CORS, security headers, a request number, the log, and reading JSON.",
+    "`requestFlood` counts requests of this address. `tenantContextMiddleware` finds the clinic of the user.",
+    "The router sends the request to `patient.routes.js`. `requireAuth` checks the token; `requireStaff` checks the role.",
+    "The controller calls `patientService`, and the service asks the database through a repository or a model.",
+    "The answer always has the same form: `{ success, message, data }`.",
+    "If something fails, `error-handler.js` turns it into a clear message and the right number: 400, 401, 403, 404, 409 or 429.",
+  ]),
+  h("From a visit to a reminder"),
+  flow("system-flow", "The same steps as the animated diagram"),
+  h("Why it is built this way"),
+  table(["Decision", "Reason"], [
+    ["One backend program, not many small services", "A small team can understand, run and fix it. The code is still split into modules."],
+    ["Jobs run inside the API", "The free hosting plan gives one server. `RUN_JOBS_IN=worker` moves them to their own process (`worker.js`)."],
+    ["The message queue is in MongoDB", "Nothing extra to install, and no message is lost when the server restarts."],
+    ["REST for normal work, Socket.IO for live updates", "The queue screen changes at once when the next patient is called."],
+    ["The website is also the app (PWA)", "One code base for phone and computer. No app store."],
+  ]),
+  key("The three layers are separate. We can change the screens without touching the database, and change the email company without touching the screens."),
+  await film("system-flow"),
+  tamil(["மூன்று அடுக்குகள்: திரை (React), சேவையகம் (Express), தரவுத்தளம் (MongoDB).", "ஒவ்வொரு கோரிக்கையும் உள்நுழைவு, பங்கு, உள்ளீடு ஆகிய சரிபார்ப்புகளைக் கடந்தே தரவுத்தளத்தை அடையும்.", "நினைவூட்டல் வேலை ஒவ்வொரு நிமிடமும் இயங்கி, செய்திகளை வரிசையில் சேர்க்கும்."]),
+]);
+
+/* ---------------------------------------------------------------- 6 */
+const T = ["Name", "What it is", "Why and where we use it", "Another choice, and why not"];
+chapter("technology", "Technology stack", "Every language, library and service", "devices", "blue", [
+  lead("This list comes from the three `package.json` files, `render.yaml` and the `android` folder. RHMS is a **MERN** project: MongoDB, Express, React, Node.js."),
+  h("Languages"),
+  table(T, [
+    ["JavaScript (ES modules)", "The language of the web", "Frontend and backend, so the team learns one language", "TypeScript finds type mistakes early. We kept plain JavaScript to start fast; Zod checks data at run time"],
+    ["HTML and CSS", "Page structure and look", "`index.html`, `index.css`, Tailwind classes", "None: browsers need them"],
+    ["JSON", "Simple text data", "Translations (`locales/en.json`, `ta.json`), API answers", "XML is longer to read"],
+    ["YAML", "Settings text", "`render.yaml`, GitHub workflows", "Clicking in a website: cannot be reviewed"],
+    ["Gradle and Android XML", "Android build files", "`android/`: the small APK shell", "A full Kotlin app would be a second code base"],
+    ["Bash and PowerShell", "Command scripts", "Emulator check script; commands in the README", "None needed"],
+  ], "dense"),
+  h("Backend libraries"),
+  table(T, [
+    ["Node.js 22", "Runs JavaScript on a server", "All of `backend/`. Good at many small waiting tasks", "Python or Java: a second language for the team"],
+    ["Express 5", "Web framework: addresses and middleware", "`app.js`, `routes/`. Small and well known", "NestJS: more structure, more to learn"],
+    ["Mongoose 9", "Schemas and queries for MongoDB (an ODM)", "`models/`, 64 schemas with types and links", "The plain driver: no schemas or checks"],
+    ["migrate-mongo", "Versioned database changes", "`backend/migrations`, 13 files", "Changing the database by hand: no history"],
+    ["Zod 4", "Checks incoming data", "`validators/` and inside services", "Joi, express-validator: similar; Zod is short and also cleans values"],
+    ["jsonwebtoken", "Makes and checks signed tokens", "`auth.service.js`, `middlewares/auth.js`", "Server sessions only: we still keep a session list to sign a device out"],
+    ["bcryptjs", "Slow password hash", "Passwords, cost 12", "argon2 is newer but needs a compiled part; bcryptjs is pure JavaScript"],
+    ["helmet", "Security headers", "`app.js`", "Writing each header by hand"],
+    ["cors", "Allows only our website to call the API", "`app.js`, list in `CORS_ORIGIN`", "Allow all: unsafe"],
+    ["dotenv", "Reads the `.env` file", "`config/env.js`", "Node's own `--env-file`: newer"],
+    ["luxon", "Dates with time zones", "Reminder times in Asia/Kolkata", "The plain Date object: weak at time zones"],
+    ["pdfkit", "Makes PDF files", "Prescriptions, bills, reports, letters", "Printing a page with a browser: too heavy for a free server"],
+    ["write-excel-file", "Makes Excel files", "Report export", "exceljs: larger"],
+    ["multer", "Receives uploaded files", "Patient reports, 10 MB limit", "busboy: lower level"],
+    ["nodemailer", "Sends email by SMTP", "One of the email choices", "Brevo's web API is used live, because the free server blocks SMTP"],
+    ["web-push", "Phone and desktop notifications", "`push-provider.service.js`", "Firebase: ties us to Google"],
+    ["Socket.IO", "Live two-way connection", "Queue, dashboards, bell", "Asking again every few seconds: slower and wasteful"],
+    ["pino, pino-http", "Fast logs as JSON", "`config/logger.js`; hides private values", "console.log: no levels, no hiding"],
+    ["morgan", "Another request log", "**In package.json but not used.** Can be removed", "We use pino"],
+  ], "dense"),
+  h("Frontend libraries"),
+  table(T, [
+    ["React 19", "Builds screens from components", "All of `frontend/src`", "Angular: heavier. Vue: also good; React has more ready-made libraries"],
+    ["react-router-dom 7", "Page addresses inside the app", "`router.jsx`, loads each page when needed", "Next.js: needs its own server; ours is a static site"],
+    ["Vite 7", "Fast development server and build", "`vite.config.js`", "Create React App: no longer developed"],
+    ["Tailwind CSS 3, PostCSS, Autoprefixer", "Style by small class names", "All components; colours in `index.css`", "Bootstrap: sites look alike"],
+    ["axios", "Calls the API", "`services/api.js`, adds the token and renews it", "fetch: no interceptors"],
+    ["i18next, react-i18next", "Translations", "`i18n/`; Tamil file loads only when chosen", "Our own code: more bugs with plurals and fallback"],
+    ["framer-motion", "Smooth animation", "Welcome screen and small movements", "CSS alone: harder to control"],
+    ["react-icons", "Icons", "Menu and buttons", "Pictures: slower"],
+    ["qrcode", "Draws QR codes", "Clinic card, download page", "An outside website would see the code"],
+    ["jsqr", "Reads QR codes from the camera", "Check-in, when the browser has no reader of its own", "A paid scanner library"],
+    ["socket.io-client", "Browser side of Socket.IO", "`services/socket.js`", "Goes with the server library"],
+    ["vite-plugin-pwa (Workbox)", "Makes the service worker and manifest", "Install and offline", "Writing the service worker by hand"],
+    ["idb", "Easy use of IndexedDB", "`services/offline-db.js`. **Comes in with Workbox; we should list it ourselves**", "localStorage: small and only text"],
+    ["Inter and Noto Sans Tamil (Fontsource)", "Letters for English and Tamil", "Kept inside the app, so Tamil shows offline", "Google Fonts: needs the internet"],
+  ], "dense"),
+  h("Testing and build tools"),
+  table(T, [
+    ["node:test", "Node's own test runner", "`backend/tests/api.test.js`", "Jest: one more package"],
+    ["Playwright", "Drives real browsers", "`frontend/e2e`: screens, journeys, install", "Cypress: no Safari engine at this level"],
+    ["Lighthouse", "Google's marks for websites", "`frontend/e2e/lighthouse.mjs`", "Judging by eye"],
+    ["sharp", "Changes picture sizes", "App icons", "Photoshop by hand"],
+  ], "dense"),
+  h("Services"),
+  table(T, [
+    ["MongoDB Atlas", "MongoDB in the cloud", "Live database, free plan. Allows transactions", "PostgreSQL: see the question \"Why MongoDB?\" in chapter 21"],
+    ["Render", "Hosting", "Website and API, free plan, Singapore", "Vercel: good for screens, not for a server that runs all the time"],
+    ["Brevo", "Sends email", "Codes, reminders, receipts; reports back when delivered", "Resend and SendGrid are also in our code: only a setting changes"],
+    ["GitHub and GitHub Actions", "Code history and automatic checks", "`.github/workflows`: 4 workflows", "GitLab: similar"],
+    ["OpenStreetMap", "Map", "Clinic map on the public page, loaded only on request", "Google Maps: needs a key and a card"],
+    ["Twilio, MSG91, Fast2SMS, Meta", "SMS and WhatsApp companies", "**Code is ready, not connected**", "Choose one when the clinic has an account"],
+  ], "dense"),
+  key("For every technology, be ready with three things: **what it is, where it is in our code, and why not the other one**."),
+  tamil(["RHMS ஒரு MERN திட்டம்: MongoDB, Express, React, Node.js.", "ஒரே மொழி (JavaScript) திரைக்கும் சேவையகத்துக்கும் பயன்படுகிறது.", "மின்னஞ்சல்: Brevo. தளம்: Render. தரவுத்தளம்: MongoDB Atlas. SMS இன்னும் இணைக்கப்படவில்லை."]),
+]);
+
+/* ---------------------------------------------------------------- 7 */
+const tree = (rows) => `<ul class="tree" data-split>${rows.map(([name, text]) => `<li><b>${name}</b><span>${t(text)}</span></li>`).join("")}</ul>`;
+chapter("structure", "Folders and code", "Where everything is", "book", "amber", [
+  lead("The project is a **monorepo**: one Git repository with two npm workspaces, `frontend` and `backend`."),
+  h("Top level"),
+  tree([["frontend/", "The website (React)"], ["backend/", "The server (Express) and database code"], ["android/", "Small shell that makes the APK"], ["docs/", "Documents, this guide, films in `docs/walkthroughs`"], ["scripts/", "`go-live.mjs` (hosting), `android-app.mjs` (app version)"], [".github/workflows/", "Automatic checks, Android build, keep-awake timer"], ["render.yaml", "How the two live services are set up"], ["CLAUDE.md", "Rules for changing the project"], ["CHANGELOG.md", "What changed in each version"], ["package.json", "Workspaces and short commands"]]),
+  h("Backend"),
+  tree([["backend/src/server.js", "Starts everything: database, HTTP, live updates, jobs"], ["  worker.js", "Runs only the jobs, for a bigger setup"], ["  app.js", "The order of the middleware"], ["  routes/index.js", "Joins 29 routers under `/api/v1`"], ["  routes/v1/", "27 files: address, role check, controller"], ["  controllers/", "Read the request, call a service, send the answer"], ["  services/", "The real rules. The heart of the backend"], ["  services/channels/", "Keeps a preview of messages for channels that are not connected"], ["  validators/", "14 files of Zod checks"], ["  models/", "64 Mongoose schemas, one for each collection"], ["  models/plugins/", "Soft delete, and names written in one way"], ["  repositories/", "Longer database queries"], ["  middlewares/", "Login, roles, limits, uploads, errors"], ["  socket/", "Live updates"], ["  locales/", "Server texts in English and Tamil"], ["  constants/", "Roles, times, limits, health ranges"], ["  seed/", "Builds the starting data"], ["  scripts/", "Seed, database check, documents, first administrator"], ["backend/migrations/", "13 steps that build the database"], ["backend/tests/", "39 server checks"]]),
+  h("Frontend"),
+  tree([["frontend/src/main.jsx", "Starts React"], ["  router.jsx", "All page addresses"], ["  config/navigation.js", "Screens and the roles that may open them"], ["  layouts/", "Frames for public, sign-in and signed-in pages"], ["  pages/", "One folder for each part of the app"], ["  components/ui/", "Buttons, dialogs, tables, badges"], ["  components/…", "Bigger parts: booking, consultation, install, family"], ["  context/", "Who is signed in, internet state, family member, theme"], ["  hooks/", "`useApi` loads data; `useLanguage` changes language"], ["  services/", "`api.js`, `offline-db.js`, `socket.js`"], ["  i18n/locales/", "`en.json` and `ta.json`"], ["  utils/", "Dates, names, install, downloads"], ["frontend/public/", "Icons, push code, this guide, the APK"], ["frontend/e2e/", "Browser checks"], ["frontend/vite.config.js", "Build, manifest, service worker"]]),
+  h("The path of a feature"),
+  p("Every feature uses the same path. Learn it once and you can find anything."),
+  chain([["screen", "pages/", "Screen", "rose"], ["cloud", "api.js", "Call", "rose"], ["gear", "routes/v1", "Address and role", "blue"], ["user", "controllers", "In and out", "blue"], ["check", "services", "Rules", "blue"], ["database", "models", "Data", "violet"]]),
+  big([["24,362", "lines in backend/src"], ["21,219", "lines in frontend/src"], ["77", "service files"]]),
+  remember("Asked where something is? Say the module name and add **.routes.js, .controller.js, .service.js or .model.js**. For example: `appointment.service.js`."),
+  tamil(["ஒரே களஞ்சியத்தில் இரண்டு பகுதிகள்: frontend (திரை), backend (சேவையகம்).", "பாதை: page → api.js → routes → controller → service → model.", "விதிகள் அனைத்தும் services கோப்புறையில் உள்ளன."]),
+]);

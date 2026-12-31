@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.1.2 - 2026-12-31
+
+- Study guide of the whole project at /guide and as a PDF, with 218 questions and answers for a review, also as a PDF of their own
+- Films and animated diagrams at /guide/videos; the guide for users is now at /guide/how-to
+- The save button on "Register patient" stays in its place while the app looks for the same person
+
 ## v2.1.1 - 2026-12-30
 
 - Marking a follow-up done, or removing a medicine, supplier, lab test or vaccine, no longer empties its other details

@@ -1,0 +1,287 @@
+Clinic name, address, hours and doctors for the public pages
+Newest Android and web app versions
+A person's message choices, opened from the "stop messages" link
+Save those choices without signing in
+Delivery reports from the email or SMS company
+Handshake that WhatsApp asks for when the webhook is set up
+Wakes the background jobs (called by the keep-awake timer)
+Price list for bills
+Add a price
+Change a price
+Money received today, this month, and still due
+Search and list bills
+Make a bill for a patient
+One bill with its items and payments
+Bill or receipt as a PDF
+Record a payment (cash, UPI, card, insurance)
+Cancel a bill, with a reason
+Patient ratings and comments
+Log of every email, SMS, WhatsApp and phone message
+How many were sent, delivered or failed
+Which channels are connected
+Wording of the automatic messages
+Change a wording
+Go back to the original wording
+Count who would get an announcement
+Announcements written so far
+Write an announcement for now or later
+Cancel an announcement that has not gone out
+Do-not-contact list
+Add a number or address to it
+Take one off the list
+Send a message again
+Turns written names into Tamil or English for display
+Every version of the installable app
+Add a new app version
+Change an app version
+Appointments with filters (day, doctor, status)
+Appointments for the month or week view
+Book for a patient at the desk
+One appointment
+Confirm it
+Patient has arrived: adds them to the queue
+Cancel it, with a reason
+Mark that the patient did not come
+Move it to a new time (makes a new appointment)
+Main numbers of the clinic
+Patients by age, gender and village
+Appointments by status and day
+Waiting times
+Visits per doctor
+Medicines given and stock
+Lab work and turnaround
+Vaccines given
+Health picture of each village
+Most common diagnoses over time
+Follow-ups done and missed
+Records with missing details
+Who did what in the system
+Sign in with email, phone or patient ID and password
+Swap the refresh token for a new access token
+Sign out on this device
+Ask for a one-time code
+Sign in with that code
+Check the code for a forgotten password
+Set the new password
+Patient makes their own account
+Who am I?
+My language
+Save my language
+My theme and display choices
+Save them
+Change my password
+Devices where I am signed in
+Sign one device out
+Sign out everywhere else
+Open a visit for the patient in the room
+Save the visit, prescription, lab requests and next visit together
+Numbers for the staff home page
+Front desk home: arrivals, queue, money
+Charts for the clinic overview
+The doctor's day
+Free times of a doctor on a date
+Doctors with department and room
+One doctor's appointments and queue on a day
+Set working days, hours and breaks
+My doctor profile
+Save my doctor profile
+Any doctor's profile
+Save any doctor's profile
+Lab test catalogue
+Add a lab test
+Change a lab test
+Hide a lab test
+Lab requests with filters
+One lab request with sample and results
+Lab has seen the request
+Record the sample
+Ask for a new sample
+Start the work
+Enter the result
+A second look before the doctor sees it
+Doctor has read the result
+Lab results of a patient
+Lab numbers for today
+My own profile
+Visits, medicines, lab results and vaccines of the patient
+Everything in date order
+My prescription as a PDF
+My bills
+My bill as a PDF
+Visits I can rate, and my ratings
+Rate a visit
+My token and how many are ahead
+Change my phone, email or address
+My report files
+My bookings
+Book a visit
+Cancel my booking
+Open one of my report files
+My next visit and medicines
+My doses for a day
+Mark a dose as taken
+Undo that mark
+How regularly I took my medicines
+Which reminders I want, and when
+Save those choices
+Send one reminder to me now, to check it works
+My readings, ranges and plan
+Add a BP, sugar, weight, temperature or pulse reading
+Remove a reading I added
+People I manage, and people who manage me
+Add a family member without a login
+Ask to manage someone who has a record
+Say yes or no to such a request
+Change the relation
+End the link
+Log of reminders
+Reminders sent, waiting and failed
+Ways reminders can go out
+Clear the message preview
+Run the reminder check now
+Try a failed reminder again
+My notifications
+Mark all as read
+Mark one as read
+My notification choices
+Save them
+Public key needed for phone notifications
+Turn on notifications on this device
+Turn them off
+Check that a printed document is genuine
+Family households
+Add a household
+One household with its members
+Follow-up jobs for staff
+Add a follow-up job
+Change its status
+Notes from one shift to the next
+Write a handover note
+Accept or close it
+Warnings (low stock, overdue follow-ups)
+Raise a warning
+Acknowledge or solve it
+Counts of incomplete records
+Make a checkable code for a document
+Search patients, tokens and villages together
+Search and list patients
+Look for the same person before saving
+Register a patient
+Removed (archived) patients
+Bring a patient back
+Patient's history in date order
+Prescription as a PDF
+Correct a patient's details
+Remove a patient (kept, but hidden)
+Allergies, conditions, visits and medicines on one page
+Uploaded files of a patient
+Upload a report (PDF or picture)
+Open a report file
+Remove a report
+Patient's home readings
+Add a reading at the clinic
+Remove a reading
+What the patient should check at home, and when
+Stop that plan
+One patient's record
+Family links of a patient
+Clinic approves a family link
+Clinic ends a family link
+Does this patient have an app login?
+Make a login for the patient
+Give a temporary password
+Turn the login off
+Turn it on again
+Next visit and medicines set by the doctor
+Set the next visit
+Cancel the next visit
+Add a medicine course (makes every dose time)
+Change a medicine
+Stop a medicine
+Medicine catalogue
+Add a medicine
+Change a medicine
+Hide a medicine
+Stock of one medicine
+Batches with expiry dates
+Suppliers
+Add a supplier
+Change a supplier
+Hide a supplier
+Add new stock with batch and expiry
+Correct the stock, with a reason
+Medicines running low
+Batches close to expiry
+Prescriptions waiting at the pharmacy
+One prescription with stock
+Hand out medicines (stock goes down)
+Ask the doctor to allow another medicine
+Doctor says yes
+Doctor says no
+Prescriptions of a patient
+What was handed out to a patient
+Pharmacy numbers for today
+Organisation, facilities and switches for this user
+Work in another facility
+Permissions given by patients
+Record a permission
+Take the permission back
+Referrals to other hospitals
+Refer a patient
+Accepted, completed or closed
+Referral letter as a PDF
+Records in FHIR format
+State of outside connections
+Draft summary of a visit (made by rules, checked by staff)
+Pairs of records that may be the same person
+Staff accept or reject a draft
+List of drafts and decisions
+Registered devices
+Register a device
+Block a device
+Village health camps
+Plan a camp
+Waiting-room screen: token numbers only
+Today's queue
+Find a patient by QR card, ID or phone at check-in
+Doctors working today, with waiting count
+Give a token without a booking
+Call the next patient
+Change a token's status
+Move an urgent patient up
+Look at a report before downloading it
+Download it as Excel or PDF
+Kinds of report
+My saved report settings
+Save report settings
+Change them
+Remove them
+Clinic name and address for signed-in pages
+The clinic details form
+Save the clinic details
+System switches
+Save the switches
+List of backups
+Make a backup
+Ask for a restore (recorded, done by hand)
+Staff accounts
+Add a staff member
+Change role, name, or turn the account off
+Give a staff member a new password
+Vaccines
+Add a vaccine
+Change a vaccine
+Hide a vaccine
+Add vaccine stock
+Vaccine batches
+Which vaccine is due at which age
+Add a schedule
+Record a vaccination
+A patient's vaccinations
+What is due for a patient
+Record a side effect
+Vaccinations by village
+Batches low or expiring
+Visit history with search
+Save a visit directly
+Visits of one patient

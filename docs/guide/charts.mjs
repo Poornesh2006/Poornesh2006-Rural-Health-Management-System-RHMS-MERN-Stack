@@ -58,9 +58,9 @@ export const sameDay = () => `<ol class="day">${[
   ["13:39", "Delivery reports for email", "The app now learns whether each email arrived.", "check", "violet"],
 ].map(([time, title, text, name, color]) => `<li class="c-${color}"><time>${time}</time><span class="round">${icon(name, 20)}</span><div><h4>${title}</h4><p>${text}</p></div></li>`).join("")}</ol>`;
 
-const node = (x, y, w, h, color, title, text) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#fff" stroke="${color}" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="30" rx="12" fill="${color}"/><rect x="${x}" y="${y + 16}" width="${w}" height="14" fill="${color}"/><text x="${x + w / 2}" y="${y + 20.5}" text-anchor="middle" class="white">${title}</text>${text.map((line, index) => `<text x="${x + w / 2}" y="${y + 51 + index * 18}" text-anchor="middle" class="body">${line}</text>`).join("")}</g>`;
-const arrowDefs = '<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#64748b"/></marker></defs>';
-const line = (d, both = false) => `<path d="${d}" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#tip)"${both ? ' marker-start="url(#tip)"' : ""}/>`;
+export const node = (x, y, w, h, color, title, text) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#fff" stroke="${color}" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="30" rx="12" fill="${color}"/><rect x="${x}" y="${y + 16}" width="${w}" height="14" fill="${color}"/><text x="${x + w / 2}" y="${y + 20.5}" text-anchor="middle" class="white">${title}</text>${text.map((line, index) => `<text x="${x + w / 2}" y="${y + 51 + index * 18}" text-anchor="middle" class="body">${line}</text>`).join("")}</g>`;
+export const arrowDefs = '<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#64748b"/></marker></defs>';
+export const line = (d, both = false) => `<path d="${d}" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#tip)"${both ? ' marker-start="url(#tip)"' : ""}/>`;
 
 export const architecture = () => `<svg class="chart" viewBox="0 0 720 660" role="img" aria-label="How the parts of the system connect">${arrowDefs}
   <rect x="12" y="152" width="470" height="500" rx="18" fill="#eef6f5" stroke="#b9dcd7" stroke-dasharray="6 6"/><text x="30" y="178" class="axis">Hosted on Render</text>

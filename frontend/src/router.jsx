@@ -100,11 +100,11 @@ function Root() {
   );
 }
 
-/** "/guide" typed without the last slash: hand over to the guide, which is a page outside the app. */
+/** "/guide" or a page in it typed without the last slash: hand over to the guide, which is outside the app. */
 function ToGuide() {
   const canLeave = !window.location.pathname.endsWith("/");
   useEffect(() => {
-    if (canLeave) window.location.replace(`/guide/${window.location.hash}`);
+    if (canLeave) window.location.replace(`${window.location.pathname}/${window.location.hash}`);
   }, [canLeave]);
   return canLeave ? <LoadingBlock /> : <NotFoundPage />;
 }
@@ -121,7 +121,7 @@ const routes = [
       </PublicOnlyRoute>
     ) },
   { path: "/about", element: <AboutPage /> },
-  { path: "/guide", element: <ToGuide /> },
+  { path: "/guide/*", element: <ToGuide /> },
   { path: "/download", element: <DownloadPage /> },
   { path: "/privacy", element: <PrivacyPage /> },
   { path: "/terms", element: <TermsPage /> },

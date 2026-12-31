@@ -82,7 +82,7 @@ export function PublicLayout({ title, clinic, children }) {
             <Link className={footerLink} to="/about">{t("site.about")}</Link>
             <Link className={footerLink} to="/signup">{t("login.createAccount")}</Link>
             {/* A page of its own, outside the app, so a plain link. */}
-            <a className={footerLink} href="/guide/">{t("site.guide")}</a>
+            <a className={footerLink} href="/guide/how-to/">{t("site.guide")}</a>
             <Link className={footerLink} to="/download">{t("install.footerLink")}</Link>
             <Link className={footerLink} to="/privacy">{t("site.privacy")}</Link>
             <Link className={footerLink} to="/login">{t("login.submit")}</Link>
