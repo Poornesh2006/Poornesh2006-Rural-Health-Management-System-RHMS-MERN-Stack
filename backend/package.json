@@ -14,6 +14,7 @@
     "db:new": "migrate-mongo create",
     "db:check": "node src/scripts/db-check.js",
     "db:docs": "node src/scripts/db-docs.js",
+    "db:restore": "node src/scripts/restore-backup.js",
     "db:seed": "node src/scripts/seed.js",
     "bootstrap:admin": "node src/scripts/bootstrap-admin.js"
   },

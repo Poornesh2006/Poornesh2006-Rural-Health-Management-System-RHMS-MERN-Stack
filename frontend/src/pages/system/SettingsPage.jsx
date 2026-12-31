@@ -12,6 +12,10 @@ import { DoctorProfileCard } from "../../components/settings/DoctorProfileCard";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { formatFileSize } from "../../utils/app-releases";
+import { formatDateTime } from "../../utils/care-plan";
+import { downloadFile } from "../../utils/download";
+import { getErrorMessage, useToast } from "../../components/ui/Toast";
 import { getBreadcrumbs } from "../../utils/breadcrumbs";
 import { currentLocale } from "../../i18n";
 
@@ -25,6 +29,8 @@ export function SettingsPage() {
   const [systemSettings, setSystemSettings] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [backups, setBackups] = useState([]);
+  const [backupBusy, setBackupBusy] = useState("");
+  const toast = useToast();
   const display = useDisplaySettings();
   const welcomeEnabled = display.settings?.showWelcome ?? true;
 
@@ -45,6 +51,19 @@ export function SettingsPage() {
   useEffect(() => {
     loadData().catch(() => {});
   }, []);
+
+  /** One backup job at a time; a problem is shown as a message. */
+  async function runBackup(name, work) {
+    setBackupBusy(name);
+    try {
+      await work();
+      await loadData();
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setBackupBusy("");
+    }
+  }
 
   if (!preferences || !systemSettings) {
     return <p className="text-sm text-[var(--color-foreground-muted)]">{t("common.loading")}</p>;
@@ -180,18 +199,32 @@ export function SettingsPage() {
             <p className="text-sm text-[var(--color-foreground-muted)]">{t("common.defaultLanguage")}: {systemSettings.languageDefaults?.defaultLanguage}</p>
             {user?.role === "admin" ? (
               <div className="space-y-3">
-                <Button onClick={async () => { await saving.post("/system/backups"); await loadData(); }} size="md" type="button">
-                  {t("common.createBackup")}
+                <p className="text-sm text-[var(--color-foreground-muted)]">{t("settings.backupHelp")}</p>
+                <Button disabled={Boolean(backupBusy)} onClick={() => runBackup("create", () => saving.post("/system/backups"))} size="md" type="button">
+                  {backupBusy === "create" ? t("settings.backupRunning") : t("common.createBackup")}
                 </Button>
+                {!backups.length && <p className="text-sm text-[var(--color-foreground-muted)]">{t("settings.noBackups")}</p>}
                 {backups.map((backup) => (
                   <div key={backup._id} className="rounded-2xl border border-[var(--color-border)] p-4">
                     <p className="font-semibold text-[var(--color-foreground)]">{backup.backupNumber}</p>
-                    <p className="text-sm text-[var(--color-foreground-muted)]">{backup.status}</p>
-                    <div className="mt-3">
-                      <Button onClick={async () => { await saving.post(`/system/backups/${backup._id}/restore-request`); await loadData(); }} size="sm" type="button" variant="secondary">
-                        {t("common.requestRestore")}
-                      </Button>
-                    </div>
+                    <p className="text-sm text-[var(--color-foreground-muted)]">
+                      {[t(`settings.backupStatus.${backup.status}`), formatDateTime(backup.completedAt || backup.startedAt), formatFileSize(backup.size)].filter(Boolean).join(" · ")}
+                    </p>
+                    {backup.status === "completed" && (
+                      <p className="text-sm text-[var(--color-foreground-muted)]">
+                        {backup.encrypted ? t("settings.backupContents", { records: backup.recordCount, collections: backup.collectionCount }) : t("settings.backupNotEncrypted")}
+                      </p>
+                    )}
+                    {backup.status === "completed" && backup.encrypted && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button disabled={Boolean(backupBusy)} onClick={() => runBackup(backup._id, () => downloadFile(`/system/backups/${backup._id}/file`, `${backup.backupNumber}.rhmsbackup`))} size="sm" type="button">
+                          {t("settings.downloadBackup")}
+                        </Button>
+                        <Button disabled={Boolean(backupBusy)} onClick={() => runBackup(backup._id, () => saving.post(`/system/backups/${backup._id}/restore-request`))} size="sm" type="button" variant="secondary">
+                          {t("common.requestRestore")}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   createBackup,
+  downloadBackup,
   getClinicDetails,
   getSystemSettings,
   listBackups,
@@ -23,4 +24,5 @@ systemRouter.get("/settings", getSystemSettings);
 systemRouter.put("/settings", requireRoles("admin"), updateSystemSettings);
 systemRouter.get("/backups", requireRoles("admin"), listBackups);
 systemRouter.post("/backups", requireRoles("admin"), createBackup);
+systemRouter.get("/backups/:backupId/file", requireRoles("admin"), downloadBackup);
 systemRouter.post("/backups/:backupId/restore-request", requireRoles("admin"), requestRestore);

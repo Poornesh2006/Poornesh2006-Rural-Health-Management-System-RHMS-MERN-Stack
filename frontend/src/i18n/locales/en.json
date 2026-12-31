@@ -621,7 +621,20 @@
     "pushEnabled": "Push enabled",
     "offlineAndSync": "Offline and sync",
     "activeSessions": "Active sessions",
-    "backupCenter": "Backup center"
+    "backupCenter": "Backup center",
+    "backupHelp": "A backup is a locked copy of the whole database. Download it and keep it somewhere safe: the server does not keep files after a restart.",
+    "backupRunning": "Creating the backup…",
+    "noBackups": "No backups yet.",
+    "backupContents": "Encrypted. {{records}} records in {{collections}} collections.",
+    "backupNotEncrypted": "Old backup, not encrypted. Delete its file and create a new one.",
+    "downloadBackup": "Download",
+    "backupStatus": {
+      "queued": "Waiting",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "deleted": "Deleted"
+    }
   },
   "status": {
     "waiting": "Waiting",
