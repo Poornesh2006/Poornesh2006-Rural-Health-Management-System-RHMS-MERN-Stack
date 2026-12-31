@@ -25,6 +25,7 @@ import { buildOperations } from "../seed/build-operations.js";
 import { buildCatalogues, buildOrganisationAndStaff, buildPatients } from "../seed/build-people.js";
 import { readSignUps, restoreBlocks, restoreCounters, restoreSignUps } from "../seed/keep-sign-ups.js";
 import { createRandom } from "../seed/random.js";
+import { backupService } from "../services/backup.service.js";
 
 mongoose.set("autoIndex", false);
 
@@ -103,6 +104,11 @@ async function run() {
 
   if (signUps) await restoreBlocks(db, signUps);
 
+  // A real backup of the finished data, for the list under Settings. Its file stays
+  // on this computer, so it is only made for a database on this computer.
+  const local = ["localhost", "127.0.0.1"].includes(mongoose.connection.host);
+  const backup = local ? await backupService.createBackup(null) : null;
+
   const { lastVisit, ...careCounts } = care;
   const counts = {
     staff: Object.keys(org.staff).length,
@@ -112,6 +118,7 @@ async function run() {
     ...careCounts,
     ...operations,
     ...engagement,
+    backups: backup ? 1 : 0,
   };
   console.log("Done:");
   for (const [name, value] of Object.entries(counts)) console.log(`  ${name.padEnd(16)} ${value}`);

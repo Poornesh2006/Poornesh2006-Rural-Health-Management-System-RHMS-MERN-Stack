@@ -1,3 +1,4 @@
+import { pipeline } from "node:stream/promises";
 import { formatAddress } from "../services/clinic-info.service.js";
 import { getProjectInfo } from "../services/project-info.service.js";
 import { Facility } from "../models/facility.model.js";
@@ -34,10 +35,21 @@ export async function listBackups(_request, response, next) {
 
 export async function createBackup(request, response, next) {
   try {
-    const backup = await backupService.createBackup(request.user.sub);
+    const backup = await backupService.createBackup(request.user);
     response.json(apiResponse("Backup created successfully", backup));
   } catch (error) {
     next(error);
+  }
+}
+
+export async function downloadBackup(request, response, next) {
+  try {
+    const { stream, size, fileName } = await backupService.openBackup(request.params.backupId, request.user, request.ip);
+    response.set({ "Content-Type": "application/octet-stream", "Content-Length": size, "Content-Disposition": `attachment; filename="${fileName}"`, "Cache-Control": "no-store" });
+    await pipeline(stream, response);
+  } catch (error) {
+    if (response.headersSent) response.destroy();
+    else next(error);
   }
 }
 

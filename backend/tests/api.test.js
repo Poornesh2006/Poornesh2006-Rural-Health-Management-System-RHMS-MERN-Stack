@@ -408,3 +408,76 @@ describe("names, address and project details", () => {
     assert.equal((await api("PUT", "/system/clinic", { token: people.admin.token, body: { address: { pinCode: "63" } } })).status, 400);
   });
 });
+
+describe("backups", () => {
+  test("a backup is locked, holds everything, and can be restored", async () => {
+    const { mkdtemp, readFile, rm, writeFile } = await import("node:fs/promises");
+    const { default: os } = await import("node:os");
+    const { default: path } = await import("node:path");
+    const { default: mongoose } = await import("mongoose");
+    const { checkBackupFile, restoreBackupFile } = await import("../src/utils/backup-file.js");
+    const temporary = await mkdtemp(path.join(os.tmpdir(), "rhms-backup-"));
+    const before = env.backupStoragePath;
+    const target = mongoose.connection.useDb(`${mongoose.connection.name}_restored`).db;
+    const source = mongoose.connection.db;
+    env.backupStoragePath = temporary;
+    try {
+      await target.dropDatabase();
+      // An uploaded file and exact kinds of numbers must survive too.
+      const upload = new mongoose.mongo.GridFSBucket(source, { bucketName: "backup_check" }).openUploadStream("scan.pdf");
+      upload.end(Buffer.alloc(600000, 7));
+      await new Promise((resolve, reject) => upload.on("finish", resolve).on("error", reject));
+      await source.collection("backup_check_kinds").insertOne({ whole: new mongoose.mongo.Double(5), long: mongoose.mongo.Long.fromString("9007199254740993"), at: new Date(0) });
+
+      assert.equal((await api("POST", "/system/backups", { token: people.receptionist.token })).status, 403);
+      const made = await api("POST", "/system/backups", { token: people.admin.token });
+      assert.equal(made.status, 200, JSON.stringify(made.body));
+      const job = made.body.data;
+      assert.equal(job.encrypted, true);
+      assert.equal(job.storageLocation, undefined);
+
+      assert.equal((await api("GET", `/system/backups/${job._id}/file`, { token: people.receptionist.token })).status, 403);
+      const sent = await api("GET", `/system/backups/${job._id}/file`, { token: people.admin.token });
+      assert.equal(sent.status, 200);
+      const file = path.join(temporary, "downloaded");
+      await writeFile(file, sent.body);
+
+      // Neither the key nor a patient's details can be read in the file, in plain form or as base64.
+      for (const text of [sent.body.toString("latin1"), Buffer.from(sent.body.toString("latin1"), "base64").toString("latin1")]) {
+        for (const secret of [env.backupEncryptionKey, "Kalguddapatti", PHONE, "passwordHash"]) assert.ok(!text.includes(secret));
+      }
+      await assert.rejects(checkBackupFile(file, "another key"), /cannot be opened/);
+      for (const spoil of [(data) => { data[data.length >> 1] ^= 1; return data; }, (data) => { data[10] ^= 1; return data; }, (data) => data.subarray(0, -40)]) {
+        await writeFile(`${file}.bad`, spoil(Buffer.from(sent.body)));
+        await assert.rejects(checkBackupFile(`${file}.bad`, env.backupEncryptionKey), /cannot be opened/);
+        await assert.rejects(restoreBackupFile(`${file}.bad`, env.backupEncryptionKey, target), /cannot be opened/);
+      }
+      assert.equal((await target.listCollections().toArray()).length, 0, "a damaged file must not write anything");
+      await assert.rejects(restoreBackupFile(file, env.backupEncryptionKey, source), /not empty/);
+
+      const restored = await restoreBackupFile(file, env.backupEncryptionKey, target);
+      assert.equal(restored.records, job.recordCount);
+      const raw = async (db, name) => (await db.collection(name).find({}, { raw: true }).sort({ _id: 1 }).toArray()).map((row) => row.toString("base64"));
+      for (const { name } of await source.listCollections({ type: "collection" }).toArray()) {
+        if (name.startsWith("system.")) continue;
+        // These differ on purpose: sign-ins and codes are left out, and making the backup writes a row itself.
+        if (!["users", "backupjobs", "auditlogs", "otp_codes", "rate_limit_hits"].includes(name)) assert.deepEqual(await raw(target, name), await raw(source, name), name);
+        const indexes = async (db) => (await db.collection(name).listIndexes().toArray()).map((index) => index.name).sort();
+        assert.deepEqual(await indexes(target), await indexes(source), name);
+      }
+      const user = await target.collection("users").findOne({ role: "admin" });
+      assert.ok(user.passwordHash);
+      assert.equal(user.refreshTokens, undefined);
+      assert.equal(user.activeSessions, undefined);
+      assert.equal(await target.collection("otp_codes").countDocuments(), 0);
+
+      await rm(path.join(temporary, `${job.backupNumber}.rhmsbackup`));
+      assert.equal((await api("GET", `/system/backups/${job._id}/file`, { token: people.admin.token })).status, 410);
+      assert.ok(await readFile(file));
+    } finally {
+      env.backupStoragePath = before;
+      await target.dropDatabase();
+      await rm(temporary, { recursive: true, force: true });
+    }
+  });
+});

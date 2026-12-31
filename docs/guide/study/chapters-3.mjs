@@ -89,7 +89,7 @@ chapter("security", "Security and privacy", "Seven layers around the patient's d
   p("Keys live only in `backend/.env` on our computer and in the settings of Render. `.env` is in `.gitignore`. The file `.env.example` shows the names with empty values. The key that signs the Android app is outside the project folder."),
   h("Patient privacy"),
   list(["The waiting-room screen shows token numbers, not names.", "The QR card holds a random value, no name and no illness.", "Medical records are hidden, not erased (`deletedAt`), and an administrator can bring a patient back.", "`auditlogs` keeps who did what and when.", "Files are given only to people who may see that patient.", "A family member gets access only after a request is accepted, or by the clinic."]),
-  honest("Things to say if asked: tokens are kept in the browser's localStorage, so a successful XSS attack could read them (that is why the script rules are strict). Offline drafts are not encrypted on the device. The optional field `aadhaarNumber` exists in the database but not in our form, and it is stored as plain text. The backup file is encoded, not truly encrypted yet, and it covers five main collections. We had no outside security audit."),
+  honest("Things to say if asked: tokens are kept in the browser's localStorage, so a successful XSS attack could read them (that is why the script rules are strict). Offline drafts are not encrypted on the device. The optional field `aadhaarNumber` exists in the database but not in our form, and it is stored as plain text. Backups are encrypted (AES-256-GCM), but an administrator has to make and download them by hand. We had no outside security audit."),
   remember("**Authentication** asks: who are you? **Authorization** asks: are you allowed to do this?"),
   tamil(["கடவுச்சொல் bcrypt மூலம் மாற்றப்பட்டு சேமிக்கப்படும்; அசல் சேமிக்கப்படாது.", "ஒவ்வொரு கோரிக்கையிலும் உள்நுழைவும் பங்கும் சரிபார்க்கப்படும்.", "நோயாளி தன் பதிவையும் இணைந்த குடும்பப் பதிவையும் மட்டுமே பார்க்க முடியும்.", "ரகசிய விசைகள் .env கோப்பில் மட்டுமே; GitHub-ல் இல்லை."]),
 ]);
@@ -119,10 +119,10 @@ chapter("devices", "Works on all devices", "Phone, tablet, laptop, and without i
 /* ---------------------------------------------------------------- 14 */
 chapter("testing", "Testing", "What we check, how, and the results", "results", "blue", [
   lead("Checks run by themselves on every change. If one fails, the change does not go live."),
-  figure(draw.testTowers(), "Results of the final check, 30 December 2026."),
+  figure(draw.testTowers(), "Results of the full final check, 30 December 2026. One more server check and one more address came with the backup on 31 December."),
   h("The kinds of checks"),
   table(["Kind", "Tool", "What it does", "Command"], [
-    ["Server", "node:test", "39 checks on a real, separate database: sign-in, roles, booking, reminders, bills", "`npm test -w backend`"],
+    ["Server", "node:test", "40 checks on a real, separate database: sign-in, roles, booking, reminders, bills, backups", "`npm test -w backend`"],
     ["Browser journeys", "Playwright", "Signs up, books, prescribes, pays, like a person", "`npm run e2e -w frontend`"],
     ["Screens", "Playwright", "Opens every page on 12 screen sizes and looks for cut-off parts", "`npm run e2e -w frontend`"],
     ["Installed app", "Playwright", "Install button, opening offline, saved registration", "`npm run e2e -w frontend`"],
@@ -143,7 +143,7 @@ chapter("testing", "Testing", "What we check, how, and the results", "results", 
   h("Checked by hand"),
   list(["387 tries to open a page with the wrong role: none got in.", "Create, read, change and remove: 36 of 36 still correct after restarting the server.", "All migrations forwards, backwards and forwards again.", "Real emails in English and Tamil arrived."]),
   honest("There are no unit tests for each React component, no load test with many users, and no tool that measures how many lines are covered. We did not try it with real patients or in a real health centre."),
-  tamil(["ஒவ்வொரு மாற்றத்திலும் சோதனைகள் தானாக ஓடும்; தவறினால் நேரலைக்குச் செல்லாது.", "39 சேவையக சோதனைகளும் 286 உலாவி சோதனைகளும் வெற்றி.", "Lighthouse: போனில் 95–98, கணினியில் 100."]),
+  tamil(["ஒவ்வொரு மாற்றத்திலும் சோதனைகள் தானாக ஓடும்; தவறினால் நேரலைக்குச் செல்லாது.", "40 சேவையக சோதனைகளும் 286 உலாவி சோதனைகளும் வெற்றி.", "Lighthouse: போனில் 95–98, கணினியில் 100."]),
 ]);
 
 /* ---------------------------------------------------------------- 15 */
@@ -197,7 +197,7 @@ chapter("run", "Run it on a new laptop", "Step by step, with commands", "technol
   terminal("npm run dev:frontend"),
   p("Open `http://localhost:5173`. To stop, press **Ctrl + C** in both windows."),
   h("Other useful commands"),
-  table(["Command", "What it does"], [["`npm run db:seed -- --reset`", "Empties the local database and fills it again. **Never on the live one**"], ["`npm test -w backend`", "Server checks"], ["`npm run e2e -w frontend`", "Browser checks"], ["`npm run i18n:check -w frontend`", "Looks for missing translations"], ["`npm run db:docs`", "Writes `docs/DATABASE.md` again"], ["`npm run db:new -w backend -- name`", "Makes an empty migration"]], "dense"),
+  table(["Command", "What it does"], [["`npm run db:seed -- --reset`", "Empties the local database and fills it again. **Never on the live one**"], ["`npm test -w backend`", "Server checks"], ["`npm run e2e -w frontend`", "Browser checks"], ["`npm run i18n:check -w frontend`", "Looks for missing translations"], ["`npm run db:restore -w backend -- file`", "Checks a backup; with `--to` it fills an empty database"], ["`npm run db:docs`", "Writes `docs/DATABASE.md` again"], ["`npm run db:new -w backend -- name`", "Makes an empty migration"]], "dense"),
   h("If it does not work"),
   table(["Message", "Reason and answer"], [["npm.ps1 cannot be loaded", "PowerShell blocks scripts. Type `npm.cmd` in place of `npm`"], ["ECONNREFUSED 27017", "MongoDB is not running. Start the MongoDB service"], ["Port 5000 (or 5173) is in use", "An old window is still running. Close it"], ["Pending migrations", "Run `npm run db:migrate`"], ["The page opens, but no data", "Is the backend window running? Look for a red message there"]], "dense"),
   tamil(["Node.js 22, Git, MongoDB நிறுவவும்; பிறகு npm install.", ".env.example-ஐ .env என்று நகலெடுத்து மதிப்புகளை நிரப்பவும்.", "db:migrate, db:seed ஓட்டி, backend மற்றும் frontend இரண்டையும் தொடங்கவும்.", "http://localhost:5173 திறக்கவும்."]),
@@ -207,7 +207,7 @@ chapter("run", "Run it on a new laptop", "Step by step, with commands", "technol
 chapter("challenges", "Challenges and solutions", "Real problems from our history", "timeline", "rose", [
   lead("Examiners like this question. Every story here is in our Git history or in a comment in the code. Pick two or three and learn them well."),
   h("1. Screens with made-up data"),
-  beside(shot("admin-home", { zoom: PAGE }), [p("**Problem:** The first version showed some fixed numbers written in the frontend."), p("**Solution:** We moved every screen to the database, with 13 migrations and a seed script. The rule is now written in `CLAUDE.md`: no feature may use made-up data.")]),
+  beside(shot("admin-home", { zoom: PAGE }), [p("**Problem:** The first version showed some fixed numbers written in the frontend."), p("**Solution:** We moved every screen to the database, with migrations and a seed script. The rule is now written in `CLAUDE.md`: no feature may use made-up data.")]),
   h("2. Two people book the same time"),
   p("**Problem:** Checking \"is it free?\" and then saving is not safe. Two requests can both see \"free\"."),
   p("**Solution:** A unique index on `slotKey`. The database itself refuses the second one, and we turn that error into a friendly message with 409."),
@@ -254,13 +254,13 @@ chapter("future", "Limits and next steps", "What is not finished, said honestly"
     ["**One clinic in practice.** The database has organizations and facilities, but we tried only one centre. Some staff can do more by the API than their menu shows", "Check every query with two or more centres, and make the API as strict as the menu for each role"],
     ["Not linked to **ABHA** or the national health system", "Join the ABDM sandbox"],
     ["UPI opens the payment app, but the bank does not confirm", "A payment gateway"],
-    ["The backup file is encoded, not encrypted, covers five collections, and restoring is manual", "Real encryption (AES-256-GCM) and daily Atlas backups"],
+    ["Backups are made by hand, and restoring needs a command", "A backup every night, and daily Atlas backups"],
     ["No Play Store, no iPhone app file, no own domain name", "When the clinic wants it"],
     ["Not tried in a real health centre; no voice help for people who cannot read", "A small trial with staff; read-aloud in Tamil"],
     ["No TypeScript and no lint tool; `morgan` is installed but not used, `idb` is used but not listed", "Add both, clean up `package.json`"],
   ], "dense"),
   h("What we would build next"),
-  chain([["chat", "SMS", "For basic phones", "rose"], ["cloud", "Offline records", "For VHN visits", "blue"], ["shield", "Backup", "Encrypted, daily", "violet"], ["server", "Many centres", "One system", "teal"], ["heart", "ABHA", "National ID", "amber"]]),
+  chain([["chat", "SMS", "For basic phones", "rose"], ["cloud", "Offline records", "For VHN visits", "blue"], ["shield", "Backup", "Every night", "violet"], ["server", "Many centres", "One system", "teal"], ["heart", "ABHA", "National ID", "amber"]]),
   key("Never say that SMS works on the live site. Say: \"The SMS part is written and checked with a stand-in, but no SMS company is connected.\""),
   tamil(["SMS, WhatsApp, ABHA இணைப்பு இன்னும் இல்லை.", "இலவச சேவையகம் உறங்குவதால் நினைவூட்டல் தாமதமாகலாம்.", "அடுத்து: SMS, முழு ஆஃப்லைன் பதிவுகள், பல மையங்கள், குறியாக்கம் செய்த காப்புப்பிரதி."]),
 ]);
@@ -298,7 +298,7 @@ chapter("questions", "Questions and answers", `${total} questions, and 30 rapid-
 chapter("revision", "Quick revision sheet", "Two pages, just before the review", "care", "teal", [
   `<div class="two-cols"><div>${[
     h("In one breath"), p("RHMS is a website and app for a village health centre. It keeps every visit, reminds patients in Tamil or English, and connects the desk, doctor, pharmacy, lab and family."),
-    h("Numbers"), table(["What", "How many"], [["Roles", "8"], ["API addresses", "287"], ["Collections, indexes", "64, about 280"], ["Migrations", "13"], ["Kinds of reminder", "11"], ["Server checks", "39"], ["Browser checks", "286 passed"], ["Lighthouse", "95–98 phone, 100 computer"], ["Languages", "2"]], "dense"),
+    h("Numbers"), table(["What", "How many"], [["Roles", "8"], ["API addresses", "288"], ["Collections, indexes", "64, about 280"], ["Migrations", "14"], ["Kinds of reminder", "11"], ["Server checks", "40"], ["Browser checks", "286 passed"], ["Lighthouse", "95–98 phone, 100 computer"], ["Languages", "2"]], "dense"),
     h("Stack"), table(["Part", "Technology"], [["Screen", "React 19, Vite 7, Tailwind 3"], ["Server", "Node.js 22, Express 5, Zod 4"], ["Database", "MongoDB, Mongoose 9"], ["Live", "Socket.IO"], ["Sign-in", "JWT, bcrypt, codes"], ["App", "PWA (Workbox), TWA (APK)"], ["Hosting", "Render, Atlas, Brevo, GitHub"]], "dense"),
   ].join("")}</div><div>${[
     h("Times to remember"), table(["What", "Value"], [["Reminder job", "every 60 seconds"], ["Message worker", "every 10 seconds"], ["Tries", "3 (after 1 and 5 minutes)"], ["Quiet hours", "9 PM to 7 AM"], ["Access token", "1 hour"], ["Refresh token", "7 days staff, 30 days patients"], ["One-time code", "6 digits, 10 minutes, 5 tries"], ["Upload", "10 MB; PDF, JPG, PNG"], ["Visit reminders", "6 PM before, 7 AM on the day"], ["Doses", "8 AM, 1 PM, 8 PM"], ["Missed-visit check", "8 PM"]], "dense"),
@@ -314,6 +314,6 @@ chapter("revision", "Quick revision sheet", "Two pages, just before the review",
     h("Say it honestly"), list(["SMS and WhatsApp are **not connected**.", "The free server **sleeps**; reminders may be late.", "\"AI review\" is **rule-based**.", "The health ID is **not ABHA**.", "Offline: opening, registration, desk booking.", "All people in it are **invented**."]),
     h("Before you start"), list(["Open the live site 5 minutes early.", "Keep the PDF and the films on the laptop.", "Sign in to two windows: desk and patient.", "Decide who speaks about which part."]),
   ].join("")}</div></div>`,
-  tamil(["RHMS: கிராம சுகாதார மையத்துக்கான பதிவு, நினைவூட்டல் செயலி. MERN, 64 தொகுப்புகள், 287 முகவரிகள், 8 பங்குகள்.", "SMS இணைக்கப்படவில்லை என்பதை நேர்மையாகச் சொல்லுங்கள்."]),
+  tamil(["RHMS: கிராம சுகாதார மையத்துக்கான பதிவு, நினைவூட்டல் செயலி. MERN, 64 தொகுப்புகள், 288 முகவரிகள், 8 பங்குகள்.", "SMS இணைக்கப்படவில்லை என்பதை நேர்மையாகச் சொல்லுங்கள்."]),
 ]);
 chapters.at(-1).cls = "cheat";

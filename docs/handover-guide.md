@@ -31,12 +31,12 @@ See `docs/installation-guide.md`.
 
 ## Backup Process
 
-- Use admin-controlled backup flow
-- Verify storage path and checksum
+- Settings, Backup center, Create backup, Download. See `docs/database-backup.md`
+- Keep the file and `BACKUP_ENCRYPTION_KEY` in two different safe places
 
 ## Restore Process
 
-- Use restore request safeguard
+- Restore into a new, empty database with `npm run db:restore`
 - Always create pre-restore backup first
 
 ## User Creation And Role Management

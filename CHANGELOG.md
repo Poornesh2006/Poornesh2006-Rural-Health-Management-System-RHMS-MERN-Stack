@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.1.3 - 2026-12-31
+
+- Backups are really encrypted now (AES-256-GCM). Before, the key was written inside the file
+- A backup holds the whole database, uploaded reports included, and is opened again to prove it is complete
+- An administrator can download a backup, because the server does not keep files after a restart
+- `npm run db:restore` checks a backup and restores it into an empty database
+- Backups made before are marked "not encrypted"; delete those files
+
 ## v2.1.2 - 2026-12-31
 
 - Study guide of the whole project at /guide and as a PDF, with 218 questions and answers for a review, also as a PDF of their own

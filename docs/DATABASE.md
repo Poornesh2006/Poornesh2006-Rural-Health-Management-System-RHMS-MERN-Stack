@@ -316,7 +316,10 @@ Model `BackupJob`. Primary key `_id` (ObjectId). Has `createdAt` / `updatedAt`.
 | completedAt | Date |  | null |  |
 | status | String |  | "queued" | `queued`, `running`, `completed`, `failed`, `deleted` |
 | storageLocation | String |  | "" |  |
+| fileVersion | Number |  | 2 |  |
 | encrypted | Boolean |  | true |  |
+| collectionCount | Number |  | 0 |  |
+| recordCount | Number |  | 0 |  |
 | size | Number |  | 0 |  |
 | checksum | String |  | "" |  |
 | triggeredBy | ObjectId |  | null | → User |

@@ -263,6 +263,7 @@ System switches
 Save the switches
 List of backups
 Make a backup
+Download a backup (locked file)
 Ask for a restore (recorded, done by hand)
 Staff accounts
 Add a staff member

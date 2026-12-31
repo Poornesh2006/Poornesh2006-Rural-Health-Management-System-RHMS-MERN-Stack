@@ -172,9 +172,9 @@ E|What is a migration?|A small file that changes the database, with up and down.
 M|Why not let Mongoose create the indexes?|It would happen silently when the server starts, and could be slow or fail on live data. With a migration we decide when, and can see it in Git.
 M|What is the seed script for?|It fills an empty database with invented, realistic data for development and presentation. It must never be run with reset on a live database.
 H|How do you delete a patient's data if they ask?|The app only hides it, because medical records must usually be kept. A real clinic needs a rule about how long, and a tool to erase after that. We do not have it yet.
-H|How do you make a backup?|The best way is the backup of the paid Atlas plan. Our own button writes five main collections into a file on the server. It is encoded, not truly encrypted, and restoring is manual. We say this openly.`,
+H|How do you make a backup?|A button under Settings saves the whole database in one file. It is encrypted with AES-256-GCM, and the key is not in the file. The app opens the file again to prove it is complete. Restoring is a command, only into an empty database.`,
   "API|Addresses, methods, answers": `
-E|What is an API?|A list of addresses where the frontend asks the backend for data. Ours has 287, all under /api/v1.
+E|What is an API?|A list of addresses where the frontend asks the backend for data. Ours has 288, all under /api/v1.
 E|What is the difference between GET and POST?|GET only reads. POST creates something or starts an action.
 M|What is the difference between PUT and PATCH?|PUT saves the whole thing again, PATCH changes only some fields. We use PATCH for a patient's details.
 M|What is the difference between 401 and 403?|401: we do not know who you are, sign in. 403: we know you, but you are not allowed.
@@ -197,7 +197,7 @@ H|Which law applies to patient data in India?|The Digital Personal Data Protecti
 M|Can the administrator see everything?|Almost everything in the clinic. That is why important actions are written to auditlogs.
 H|Is the Aadhaar number stored?|Our form does not ask for it. There is an optional field in the database, and it is not encrypted. Before real use we would remove or encrypt it.`,
   "Testing and deployment|Checks, hosting, updates": `
-E|How did you test it?|39 server checks, 286 browser checks on phone, tablet and computer sizes, an Android emulator, Lighthouse, and by hand.
+E|How did you test it?|40 server checks, 286 browser checks on phone, tablet and computer sizes, an Android emulator, Lighthouse, and by hand.
 M|What is the difference between unit, integration and end-to-end tests?|A unit test checks one function. An integration test checks parts together, like our server checks with a real database. An end-to-end test uses the browser like a person, like our Playwright checks.
 M|Do your tests change real data?|No. They use their own database, which is made and removed for the run.
 M|What are your Lighthouse scores?|On the live site: performance 95 to 98 on a phone and 100 on a computer. Accessibility, best practices and SEO are 100.
@@ -265,7 +265,7 @@ const rapid = `Full form of RHMS?|Rural Primary Health and Visit History Managem
 What stack?|MERN
 Which database?|MongoDB (NoSQL), 64 collections
 How many roles?|8
-How many API addresses?|287, all under /api/v1
+How many API addresses?|288, all under /api/v1
 Library for passwords?|bcryptjs, cost 12
 How long does an access token live?|1 hour
 How long does a code work?|10 minutes, 5 tries, one use
@@ -282,7 +282,7 @@ Which email company?|Brevo
 Is SMS connected?|No, only the code is ready
 Where is the frontend hosted?|Render, static site
 Where is the database hosted?|MongoDB Atlas
-Migration tool?|migrate-mongo, 13 migrations
+Migration tool?|migrate-mongo, 14 migrations
 Browser testing tool?|Playwright
 Lighthouse on a phone?|95 to 98 for performance
 Which languages does the app speak?|English and Tamil

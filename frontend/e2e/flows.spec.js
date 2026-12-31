@@ -1,3 +1,4 @@
+import { copyFileSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import mongoose from "mongoose";
 import { signInAs } from "./helpers.js";
@@ -153,4 +154,21 @@ test("a patient can't open staff screens, and a visitor is sent to sign in", asy
     await patient.goto(path);
     await expect(patient.getByRole("heading", { level: 1 })).toContainText(/access|allowed|can't/i);
   }
+});
+
+test("an administrator makes a backup and downloads the locked file", async ({ page }) => {
+  await signInAs(page, "admin");
+  await page.goto("/settings");
+  const card = page.locator("section, div").filter({ has: page.getByRole("button", { name: "Create backup" }) }).last();
+  const before = await db.collection("backupjobs").countDocuments({ status: "completed" });
+  await card.getByRole("button", { name: "Create backup" }).click();
+  await expect.poll(() => db.collection("backupjobs").countDocuments({ status: "completed" }), { timeout: 40000 }).toBeGreaterThan(before);
+  await expect(card.getByRole("button", { name: "Create backup" })).toBeEnabled();
+  const waiting = page.waitForEvent("download");
+  await card.getByRole("button", { name: "Download", exact: true }).first().click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toMatch(/^BKP-\d+\.rhmsbackup$/);
+  const file = await download.path();
+  if (process.env.KEEP_BACKUP) copyFileSync(file, process.env.KEEP_BACKUP);
+  expect(readFileSync(file).subarray(0, 8).toString()).toBe("RHMSBKP2");
 });

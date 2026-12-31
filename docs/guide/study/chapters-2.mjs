@@ -148,7 +148,7 @@ chapter("database", "Database", "64 collections, their fields and links", "techn
   figure(draw.er(), "The 16 main collections. PK: main key. UK: unique. FK: link to another collection. 1 and N: one and many.").replace('class="fig"', 'class="fig er"'),
   key("In SQL terms, the linked part is close to third normal form. The copies are planned: a prescription must still show the doctor's name of that day."),
   h("Why migrations"),
-  p("A migration is a small program that changes the database one step, with a way back: `up` and `down`. We have 13. The tool `migrate-mongo` remembers which ones ran, in the collection `changelog`."),
+  p("A migration is a small program that changes the database one step, with a way back: `up` and `down`. We have 14. The tool `migrate-mongo` remembers which ones ran, in the collection `changelog`."),
   chain([["file", "Write", "npm run db:new", "blue"], ["play", "Run", "npm run db:migrate", "blue"], ["check", "Check", "npm run db:check", "teal"], ["server", "Live", "Runs before each start", "teal"]]),
   code("backend/migrations/20261230121911-centre-phone.js", "const CENTRE", 5, [["1", "Which row to change."], ["3", "`up`: writes the phone number, only if it is still empty."], ["5", "`down`: takes it out again."]]),
   list(["Every computer gets the same database shape.", "The change is in Git, so we can review it and see who made it.", "The live server refuses to start if a migration is missing."]),
@@ -182,7 +182,7 @@ chapter("database", "Database", "64 collections, their fields and links", "techn
 const groups = [["/auth", "Sign-in and account"], ["/public", "Public pages"], ["/me", "Patient app"], ["/family", "Family accounts"], ["/patients", "Patients"], ["/appointments", "Appointments"], ["/doctor-schedules", "Doctors and free times"], ["/queue", "Queue and check-in"], ["/consultations", "Consultation"], ["/visits", "Visits"], ["/pharmacy", "Pharmacy"], ["/laboratory", "Laboratory"], ["/vaccination", "Vaccination"], ["/billing", "Billing"], ["/feedback", "Feedback"], ["/reminders", "Reminders"], ["/notifications", "Notifications"], ["/messages", "Message Center"], ["/dashboard", "Home pages"], ["/analytics", "Analytics"], ["/reports", "Reports"], ["/operations", "Community and daily work"], ["/platform", "Platform, referrals, AI review, devices"], ["/users", "Staff accounts"], ["/system", "Clinic and system settings"], ["/app-releases", "App versions"], ["/names", "Names in Tamil"], ["/webhooks", "Reports from email and SMS companies"], ["/jobs", "Keep-awake timer"]];
 const counted = groups.reduce((sum, [prefix]) => sum + facts.api.filter((route) => route.path === prefix || route.path.startsWith(`${prefix}/`)).length, 0);
 if (counted !== facts.api.length) throw new Error(`${counted} of ${facts.api.length} addresses are in a group`);
-chapter("api", "API reference", "All 287 addresses, with real examples", "book", "amber", [
+chapter("api", "API reference", "All 288 addresses, with real examples", "book", "amber", [
   lead("An API is the list of things the frontend may ask the backend. RHMS has a **REST** API: an address for each thing, and a method for the action. Every address starts with `/api/v1`."),
   table(["Method", "Meaning", "Example"], [["GET", "Read", "`GET /patients`"], ["POST", "Create, or do an action", "`POST /patients`"], ["PUT, PATCH", "Change", "`PATCH /patients/RPHC-PAT-2026-000001`"], ["DELETE", "Remove", "`DELETE /me/health/readings/…`"]]),
   h("The form of every answer"),
@@ -191,8 +191,8 @@ chapter("api", "API reference", "All 287 addresses, with real examples", "book",
   table(["Number", "Meaning", "When"], [["200, 201", "Done, created", "Normal"], ["400", "Wrong input", "A field is missing or has the wrong form"], ["401", "Not signed in", "Token missing or too old"], ["403", "Not allowed", "Wrong role, or somebody else's record"], ["404", "Not found", "Unknown ID"], ["409", "Conflict", "The time was just booked; the name exists already"], ["429", "Too many tries", "Limits"], ["500", "Our mistake", "Written to the log; the user sees a general message"]], "dense"),
   h("How to read the cards"),
   p("Each card shows the method, the address, what it does, and who may call it. **Send** is the request body, or the part after `?`. The number is the status, followed by the `data` of the answer, shortened. The examples were recorded from the running app with invented people. Codes, tokens, emails and phone numbers are masked. A part with a colon, such as `:patientId`, is filled in by the caller."),
-  honest("282 of the 287 examples were recorded. Five were written from the code: the two webhooks, the keep-awake timer, and the two that mark or undo a dose."),
+  honest("283 of the 288 examples were recorded. Five were written from the code: the two webhooks, the keep-awake timer, and the two that mark or undo a dose."),
   ...groups.flatMap(([prefix, title]) => [h(`${title}`), api(prefix)]),
-  key("You do not need to learn 287 addresses. Learn the pattern: **/module**, **/module/:id**, **/module/:id/action**."),
-  tamil(["API என்பது திரை சேவையகத்திடம் கேட்கக்கூடியவற்றின் பட்டியல்; மொத்தம் 287 முகவரிகள்.", "GET படிக்க, POST உருவாக்க, PUT/PATCH மாற்ற, DELETE நீக்க.", "401: உள்நுழையவில்லை. 403: அனுமதி இல்லை. 409: மோதல்."]),
+  key("You do not need to learn 288 addresses. Learn the pattern: **/module**, **/module/:id**, **/module/:id/action**."),
+  tamil(["API என்பது திரை சேவையகத்திடம் கேட்கக்கூடியவற்றின் பட்டியல்; மொத்தம் 288 முகவரிகள்.", "GET படிக்க, POST உருவாக்க, PUT/PATCH மாற்ற, DELETE நீக்க.", "401: உள்நுழையவில்லை. 403: அனுமதி இல்லை. 409: மோதல்."]),
 ]);
